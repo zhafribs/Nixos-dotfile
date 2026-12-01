@@ -23,11 +23,13 @@ binds {
     Mod+8 { focus-workspace 8; }
     Mod+9 { focus-workspace 9; }
     Mod+B { spawn "firefox"; }
+    // Merge/expel a window in either direction: if the window is alone it
+    // joins the neighbouring column, if it's already in a column it pops out.
+    Mod+BracketLeft { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
     Mod+C { spawn "gnome-calculator"; }
     Mod+E { spawn "dolphin"; }
     Mod+F { maximize-column; }
-    Mod+H { focus-column-left; }
-    Mod+I { focus-workspace-up; }
     Mod+J { focus-window-down; }
     Mod+K { focus-window-up; }
     Mod+L { focus-column-right; }
