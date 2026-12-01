@@ -1,0 +1,217 @@
+// Niri configuration — ~/.config/niri is symlinked to
+// ~/nixos-btw/home/apps/niri by home-manager, so edit this file normally.
+// Validate with: niri validate -c ~/.config/niri/config.kdl
+
+input {
+    keyboard {
+        xkb {
+            layout "us"
+        }
+        numlock
+    }
+
+    touchpad {
+        tap
+        natural-scroll
+        accel-profile "flat"
+    }
+
+    mouse {
+        accel-profile "flat"
+    }
+
+    // Hover to focus, like the CachyOS Hyprland setup.
+    // No max-scroll-amount: always focus the hovered window, even if niri has
+    // to scroll it into view.
+    focus-follows-mouse
+
+    // Move the pointer to the window that takes focus (new windows included).
+    warp-mouse-to-focus
+}
+
+// Built-in laptop panel. List connectors/modes with `niri msg outputs`.
+// Set resolution with `mode`, and scaling with `scale`.
+output "eDP-1" {
+    scale 1.0
+    mode "1920x1080@60.000"
+    // transform "normal"
+    position x=0 y=0
+}
+
+// Cursor theme used by niri and Wayland/XWayland clients.
+cursor {
+    xcursor-theme "Bibata-Modern-Ice"
+    xcursor-size 24
+}
+
+layout {
+    gaps 8
+    center-focused-column "never"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        off
+    }
+
+    border {
+        width 2
+    }
+
+    shadow {
+        on
+        softness 30
+        spread 5
+        offset x=0 y=5
+        color "#0007"
+    }
+}
+
+prefer-no-csd
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// Noctalia shell (bars, launcher, notifications, lock screen, ...)
+spawn-at-startup "noctalia"
+
+// Rounded windows (pairs with Noctalia's look).
+window-rule {
+    geometry-corner-radius 10
+    clip-to-geometry true
+}
+
+// Dim inactive windows (CachyOS uses 0.85 inactive opacity).
+window-rule {
+    match is-active=false
+    opacity 0.85
+}
+
+// Noctalia's settings window floats and keeps its size.
+window-rule {
+    match app-id="dev.noctalia.Noctalia"
+    open-floating true
+    default-column-width { fixed 1080; }
+    default-window-height { fixed 920; }
+}
+
+// Window rules ported from CachyOS Noctalia (Hyprland -> niri).
+
+// Picture-in-Picture floats.
+window-rule {
+    match title=r#"^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$"#
+    open-floating true
+}
+
+// Games launched by Steam / gamescope open fullscreen.
+window-rule {
+    match app-id=r#"^steam_app_.*$"#
+    open-fullscreen true
+}
+window-rule {
+    match app-id="gamescope"
+    open-fullscreen true
+}
+
+// Steam popups.
+window-rule {
+    match app-id="steam" title="^(Friends List)$"
+    open-floating true
+}
+window-rule {
+    match app-id="steam" title=r#"^(Launching\.{3})$"#
+    open-floating true
+}
+
+// Wine/Proton helper windows.
+window-rule {
+    match app-id=r#".*\.exe$"#
+    open-floating true
+}
+
+// Calculator.
+window-rule {
+    match app-id=r#"^(org\.gnome\.Calculator|gnome-calculator)$"#
+    open-floating true
+    default-column-width { fixed 420; }
+    default-window-height { fixed 680; }
+}
+
+// (Dolphin is tiled by default; only its dialogs float via the rules below.)
+
+// Utility dialogs.
+window-rule {
+    match app-id=r#"^(qt6ct|nwg-look|kvantummanager)$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^(org\.pulseaudio\.pavucontrol|blueman-manager|nm-connection-editor)$"#
+    open-floating true
+}
+window-rule {
+    match title=r#"^(Winetricks.*|Protontricks.*|Open|Save As|Choose Files|Confirm to replace files|File Operation Progress|Authentication Required)$"#
+    open-floating true
+}
+window-rule {
+    match app-id=r#"^xdg-desktop-portal-gtk$"#
+    open-floating true
+}
+
+// Allows notification actions / window activation from Noctalia.
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+// Noctalia backdrop inside niri's overview.
+layer-rule {
+    match namespace="^noctalia-backdrop"
+    place-within-backdrop true
+}
+
+// Blur (niri >= 26.04).
+window-rule {
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+layer-rule {
+    match namespace=r#"^noctalia-(bar-[^"]+|notification|dock|panel|attached-panel|osd)$"#
+    background-effect {
+        xray false
+    }
+}
+
+layer-rule {
+    match namespace="noctalia-window-switcher"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+blur {
+    passes 3
+    offset 3.0
+    noise 0.03
+    saturation 1.0
+}
+
+include "keybinds.kdl" // Added by niri-settings
+
+include "noctalia.kdl"
+
+include "basicsettings.kdl" // Added by niri-settings
+
+include "keybinds.kdl" // Added by niri-settings

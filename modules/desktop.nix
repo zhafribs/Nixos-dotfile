@@ -1,0 +1,138 @@
+# Desktop: niri (Wayland compositor) + Noctalia shell + Noctalia greeter.
+# No KDE Plasma / SDDM.
+#
+# Noctalia shell autostarts from ~/.config/niri/config.kdl
+# (home/apps/niri/config.kdl in this repo).
+# Login screen: Noctalia Greeter on greetd.
+
+{ config, lib, pkgs, ... }:
+
+{
+  # ------------------------------------------------------- compositor ----
+  programs.niri.enable = true;
+
+  # Use the GTK portal for file dialogs (we use Dolphin as the file manager
+  # instead of Nautilus).
+  programs.niri.useNautilus = false;
+
+  # niri's NixOS module leaves XWayland disabled; Steam and most games need it.
+  programs.xwayland.enable = true;
+
+  # Run AppImages (ArtCraft Launcher installs PdfCraft/PhotoCraft/... as AppImages).
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
+  # ------------------------------------------------------ login screen ----
+  # Noctalia Greeter (greetd). This replaces SDDM; the module also enables
+  # greetd, AccountsService and Polkit.
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    settings = {
+      keyboard.layout = config.my.keyboardLayout;
+      keyboard.numlock = true;
+      session.default = "niri";
+    };
+    cursorTheme = {
+      package = pkgs.bibata-cursors;
+      name = "Bibata-Modern-Ice";
+    };
+  };
+
+  # The greeter's own wlroots compositor needs DRM/input devices.
+  users.users.greeter.extraGroups = [ "video" "render" "input" ];
+
+  # nixpkgs' noctalia-greeter module (1.7.1) does not export XDG_DATA_DIRS, so
+  # the greeter cannot see the niri session directory. Upstream's own module
+  # sets it; do the same here.
+  services.greetd.settings.default_session.command = lib.mkForce (
+    "${pkgs.coreutils}/bin/env XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share "
+    + "${config.services.displayManager.noctalia-greeter.package}/bin/noctalia-greeter-session"
+  );
+
+  # ----------------------------------------------------------- shell ----
+  # Module comes from github:noctalia-dev/noctalia (see flake.nix).
+  programs.noctalia = {
+    enable = true;
+    recommendedServices.enable = true; # NetworkManager, Bluetooth, UPower, PPD
+  };
+
+  # ----------------------------------------------------------- audio ----
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  # ------------------------------------------------- laptop services ----
+  hardware.bluetooth.enable = true;
+  hardware.bluetooth.powerOnBoot = true;
+
+  services.upower.enable = true;
+  services.power-profiles-daemon.enable = true;
+  services.fwupd.enable = true;
+  services.printing.enable = true;
+  services.libinput.enable = true;
+
+  # Expose the wallpaper stored in this repo at a stable path.
+  environment.etc."wallpapers/current.jpg".source = ../home/apps/noctalia/wallpapers/current.jpg;
+
+  # --------------------------------------------------------- session ----
+  environment.sessionVariables = {
+    NIXOS_OZONE_WL = "1";
+    XCURSOR_THEME = "Bibata-Modern-Ice";
+    XCURSOR_SIZE = "24";
+    XCURSOR_PATH = [ "/run/current-system/sw/share/icons" ];
+    QT_QPA_PLATFORM = "wayland;xcb";
+    QT_QPA_PLATFORMTHEME = "qt6ct";
+    ELECTRON_OZONE_PLATFORM_HINT = "auto";
+    BROWSER = "firefox";
+    TERM = "xterm-kitty";
+  };
+
+  environment.systemPackages = with pkgs; [
+    # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
+    kitty
+    kdePackages.dolphin
+    kdePackages.kde-cli-tools
+    gnome-text-editor
+    gnome-notes
+    gnome-calculator
+    qview
+    localsend
+
+    # Office / creative
+    onlyoffice-desktopeditors
+    artcraft-launcher
+
+    # niri config GUI with a shortcut editor
+    niri-settings
+
+    # Screenshots / clipboard / hardware
+    grim
+    slurp
+    wl-clipboard
+    brightnessctl
+    ddcutil
+    xwayland-satellite
+    hyprpicker
+    fastfetch
+
+    # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
+    nwg-look
+    qt6Packages.qt6ct
+    adw-gtk3
+    xsettingsd
+    kdePackages.breeze-icons
+    noto-fonts
+    noto-fonts-color-emoji
+
+    # Shell/desktop basics
+    bibata-cursors
+    sound-theme-freedesktop
+  ];
+}

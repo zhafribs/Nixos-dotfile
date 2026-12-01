@@ -1,0 +1,12 @@
+# Nix build symlink
+result
+result-*
+
+# Editor / home-manager backups
+*.bak
+*.bak-*
+*.hm-bak
+*.orig
+
+# direnv
+.direnv/

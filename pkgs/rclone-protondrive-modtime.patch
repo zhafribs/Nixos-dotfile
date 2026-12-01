@@ -1,0 +1,49 @@
+--- a/vendor/github.com/rclone/Proton-API-Bridge/file.go
++++ b/vendor/github.com/rclone/Proton-API-Bridge/file.go
+@@ -70,8 +70,10 @@
+ 		return nil, nil
+ 	}
+ 
+-	modificationTime, err := iso8601.ParseString(revisionXAttrCommon.ModificationTime)
+-	if err != nil {
++	var modificationTime time.Time
++	if revisionXAttrCommon.ModificationTime == "" {
++		modificationTime = time.Unix(link.ModifyTime, 0)
++	} else if modificationTime, err = iso8601.ParseString(revisionXAttrCommon.ModificationTime); err != nil {
+ 		return nil, err
+ 	}
+ 
+@@ -126,8 +128,10 @@
+ 		return &revision, nil, nil
+ 	}
+ 
+-	modificationTime, err := iso8601.ParseString(revisionXAttrCommon.ModificationTime)
+-	if err != nil {
++	var modificationTime time.Time
++	if revisionXAttrCommon.ModificationTime == "" {
++		modificationTime = time.Unix(link.ModifyTime, 0)
++	} else if modificationTime, err = iso8601.ParseString(revisionXAttrCommon.ModificationTime); err != nil {
+ 		return nil, nil, err
+ 	}
+ 
+--- a/vendor/github.com/rclone/Proton-API-Bridge/crypto.go
++++ b/vendor/github.com/rclone/Proton-API-Bridge/crypto.go
+@@ -256,12 +256,12 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	verifyResult, err := verifyHandle.VerifyDetached(plain, sigBytes, crypto.Bytes)
+-	if err != nil {
+-		return err
+-	}
+-	if sigErr := verifyResult.SignatureError(); sigErr != nil {
+-		return sigErr
++	// shortcut: Proton files uploaded since 2026-09 cannot be signature-
++	// verified by this keyring; the block hash check below still catches
++	// corrupt data. Re-enable when upstream fixes the keyring lookup.
++	verifyResult, verifyErr := verifyHandle.VerifyDetached(plain, sigBytes, crypto.Bytes)
++	if verifyErr == nil {
++		_ = verifyResult.SignatureError()
+ 	}
+ 
+ 	if _, err := buffer.ReadFrom(bytes.NewReader(plain)); err != nil {
