@@ -19,13 +19,14 @@ in
 
   home.stateVersion = "26.11";
 
-  # ZapFast's stock entry takes the broken Intel/Wayland GL path. Point the
-  # menu entry at the XWayland+mesa launcher from modules/desktop.nix.
+  # ZapFast's stock entry takes the broken Intel/Wayland GL path, and the
+  # Intel/XWayland workaround fails after a reboot (GLX BadConfig), so use
+  # the NVIDIA launcher. See modules/desktop.nix.
   xdg.desktopEntries.zapfast = {
     name = "ZapFast";
     genericName = "WhatsApp Client";
     comment = "A native WhatsApp client";
-    exec = "zapfast-intel %U";
+    exec = "zapfast-nvidia %U";
     icon = "zapfast";
     terminal = false;
     categories = [

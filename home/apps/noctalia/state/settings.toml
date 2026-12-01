@@ -83,7 +83,8 @@ enabled = [ "avivbintangaringga/nix-monitor", "tmelik/system-monitor", "kenn/key
 [shell.greeter_sync]
 auto_sync = true
 
-[theme]
+[theme.templates]
+community_ids = [ "steam" ]
 
 [wallpaper.default]
 path = "/etc/wallpapers/current.jpg"
