@@ -84,6 +84,10 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 // Noctalia shell (bars, launcher, notifications, lock screen, ...)
 spawn-at-startup "noctalia"
 
+// ZapFast in the tray. Uses the NVIDIA path: the app's own Intel/Wayland GL
+// context is broken upstream and its built-in autostart has the same bug.
+spawn-at-startup "zapfast-nvidia" "--start-hidden"
+
 // Rounded windows (pairs with Noctalia's look).
 window-rule {
     geometry-corner-radius 10
