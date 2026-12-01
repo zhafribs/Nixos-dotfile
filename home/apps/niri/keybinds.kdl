@@ -1,7 +1,6 @@
 // Keybinds live in this file (included by config.kdl).
 // View all of them:  Super+Shift+/
-// Edit/open them:    Super+Shift+K  (niri-settings GUI: Shortcuts tab)
-// Or edit this file directly, then reload with Super+Shift+R.
+// Edit them here, then reload with Super+Shift+R.
 //
 // To add one, copy a line below and change the keys/action, e.g.:
 //   Mod+Shift+G { spawn "firefox" "https://example.com"; }
