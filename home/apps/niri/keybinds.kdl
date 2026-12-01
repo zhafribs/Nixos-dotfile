@@ -67,7 +67,7 @@ binds {
     Mod+Ctrl+Right { move-column-right; }
     Mod+Ctrl+WheelScrollDown { move-column-right; }
     Mod+Ctrl+WheelScrollUp { move-column-left; }
-    Mod+Alt+W { toggle-column-tabbed-display; }
+    Mod+G { toggle-column-tabbed-display; }
 
     // #"Workspaces"
     Mod+1 { focus-workspace 1; }
