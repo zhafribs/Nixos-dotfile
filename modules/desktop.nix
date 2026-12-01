@@ -5,7 +5,7 @@
 # (home/apps/niri/config.kdl in this repo).
 # Login screen: Noctalia Greeter on greetd.
 
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, zapfast, ... }:
 
 {
   # ------------------------------------------------------- compositor ----
@@ -104,6 +104,7 @@
     gnome-calculator
     qview
     localsend
+    zapfast.packages.${pkgs.system}.default
 
     # Office / creative
     onlyoffice-desktopeditors

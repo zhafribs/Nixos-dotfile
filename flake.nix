@@ -14,6 +14,9 @@
     # that already has prebuilt binaries on the Noctalia Cachix cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
 
+    # ZapFast (WhatsApp client), builds from its own flake.
+    zapfast.url = "github:crmne/zapfast/v0.21.3";
+
     # Pinned Noctalia plugin repositories (flake = false: plain source trees).
     noctalia-official-plugins = {
       url = "github:noctalia-dev/official-plugins";
@@ -34,6 +37,7 @@
       noctalia,
       noctalia-official-plugins,
       noctalia-community-plugins,
+      zapfast,
       ...
     }:
     let
@@ -43,7 +47,7 @@
         name:
         lib.nixosSystem {
           system = "x86_64-linux";
-          specialArgs = { inherit nixos-hardware; };
+          specialArgs = { inherit nixos-hardware zapfast; };
           modules = [
             ./hosts/${name}
             ./modules
