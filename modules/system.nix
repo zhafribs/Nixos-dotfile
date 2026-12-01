@@ -102,7 +102,6 @@ in
     nixpkgs.overlays = [
       (final: prev: {
         artcraft-launcher = prev.callPackage ../pkgs/artcraft-launcher.nix { };
-        niri-settings = prev.callPackage ../pkgs/niri-settings.nix { };
 
         # Proton Drive read fixes for files created by Proton's newer clients:
         # 1. missing xattr ModificationTime broke the whole listing (#10467);

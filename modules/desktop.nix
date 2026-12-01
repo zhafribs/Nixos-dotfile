@@ -109,9 +109,6 @@
     onlyoffice-desktopeditors
     artcraft-launcher
 
-    # niri config GUI with a shortcut editor
-    niri-settings
-
     # Screenshots / clipboard / hardware
     grim
     slurp

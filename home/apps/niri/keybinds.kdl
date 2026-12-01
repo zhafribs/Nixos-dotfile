@@ -20,7 +20,6 @@ binds {
     Mod+P { spawn "hyprpicker" "-a" "-n"; }
     Mod+T { spawn "kitty"; }
     Mod+Y { spawn "gnome-text-editor" "--new-window"; }
-    Mod+Shift+K hotkey-overlay-title="Edit keybinds" { spawn "niri-settings"; }
     Mod+Shift+Return { spawn-sh "kitty -e fastfetch"; }
     Ctrl+Shift+Escape { spawn-sh "kitty -e btop"; }
 
