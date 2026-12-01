@@ -104,7 +104,7 @@
     gnome-calculator
     qview
     localsend
-    zapfast.packages.${pkgs.system}.default
+    zapfast.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     # Office / creative
     onlyoffice-desktopeditors
