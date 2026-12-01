@@ -12,7 +12,66 @@
 
 binds {
 
-    // Mod
+    // #"Applications"
+    Mod+B { spawn "firefox"; }
+    Mod+C { spawn "gnome-calculator"; }
+    Mod+E { spawn "dolphin"; }
+    Mod+N { spawn "gnome-notes"; }
+    Mod+P { spawn "hyprpicker" "-a" "-n"; }
+    Mod+T { spawn "kitty"; }
+    Mod+Y { spawn "gnome-text-editor" "--new-window"; }
+    Mod+Shift+K hotkey-overlay-title="Edit keybinds" { spawn "niri-settings"; }
+    Mod+Shift+Return { spawn-sh "kitty -e fastfetch"; }
+    Ctrl+Shift+Escape { spawn-sh "kitty -e btop"; }
+
+    // #"Noctalia"
+    Mod+V { spawn-sh "noctalia msg panel-toggle clipboard"; }
+    Mod+X { spawn-sh "noctalia msg panel-toggle control-center"; }
+    Mod+Z { spawn-sh "noctalia msg settings-toggle"; }
+    Mod+Space { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Mod+Tab { spawn-sh "noctalia msg window-switcher hold"; }
+    Mod+Shift+A { spawn-sh "noctalia msg panel-toggle control-center notifications"; }
+    Mod+Shift+L { spawn-sh "noctalia msg session lock"; }
+    Mod+Shift+Q { spawn-sh "noctalia msg panel-toggle session"; }
+    Mod+Shift+W { spawn-sh "noctalia msg panel-toggle wallpaper"; }
+    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet"; }
+    Mod+Alt+Period { spawn-sh "noctalia msg panel-toggle launcher /emo"; }
+    Alt+Tab { spawn-sh "noctalia msg window-switcher hold"; }
+    Alt+Shift+Tab { spawn-sh "noctalia msg window-switcher hold reverse"; }
+
+    // #"Windows"
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+Q { close-window; }
+    Mod+Down { focus-window-down; }
+    Mod+Up { focus-window-up; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+Shift+V { toggle-window-floating; }
+    Mod+Ctrl+Down { move-window-down; }
+    Mod+Ctrl+Up { move-window-up; }
+
+    // #"Columns"
+    Mod+F { maximize-column; }
+    Mod+L { focus-column-right; }
+    Mod+R { switch-preset-column-width; }
+    Mod+BracketLeft { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+    Mod+Comma { consume-window-into-column; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Left { focus-column-left; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Period { expel-window-from-column; }
+    Mod+Right { focus-column-right; }
+    Mod+WheelScrollDown { focus-column-right; }
+    Mod+WheelScrollUp { focus-column-left; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+    Mod+Ctrl+Left { move-column-left; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+WheelScrollDown { move-column-right; }
+    Mod+Ctrl+WheelScrollUp { move-column-left; }
+    Mod+Alt+W { toggle-column-tabbed-display; }
+
+    // #"Workspaces"
     Mod+1 { focus-workspace 1; }
     Mod+2 { focus-workspace 2; }
     Mod+3 { focus-workspace 3; }
@@ -22,44 +81,10 @@ binds {
     Mod+7 { focus-workspace 7; }
     Mod+8 { focus-workspace 8; }
     Mod+9 { focus-workspace 9; }
-    Mod+B { spawn "firefox"; }
-    // Merge/expel a window in either direction: if the window is alone it
-    // joins the neighbouring column, if it's already in a column it pops out.
-    Mod+BracketLeft { consume-or-expel-window-left; }
-    Mod+BracketRight { consume-or-expel-window-right; }
-    Mod+C { spawn "gnome-calculator"; }
-    Mod+E { spawn "dolphin"; }
-    Mod+F { maximize-column; }
-    Mod+J { focus-window-down; }
-    Mod+K { focus-window-up; }
-    Mod+L { focus-column-right; }
-    Mod+N { spawn "gnome-notes"; }
     Mod+O repeat=false { toggle-overview; }
-    Mod+P { spawn "hyprpicker" "-a" "-n"; }
-    Mod+Q { close-window; }
-    Mod+R { switch-preset-column-width; }
-    Mod+T { spawn "kitty"; }
     Mod+U { focus-workspace-down; }
-    Mod+V { spawn-sh "noctalia msg panel-toggle clipboard"; }
-    Mod+X { spawn-sh "noctalia msg panel-toggle control-center"; }
-    Mod+Y { spawn "gnome-text-editor" "--new-window"; }
-    Mod+Z { spawn-sh "noctalia msg settings-toggle"; }
-    Mod+Comma { consume-window-into-column; }
-    Mod+Down { focus-window-down; }
-    Mod+Equal { set-column-width "+10%"; }
-    Mod+Left { focus-column-left; }
-    Mod+Minus { set-column-width "-10%"; }
     Mod+Page_Down { focus-workspace-down; }
     Mod+Page_Up { focus-workspace-up; }
-    Mod+Period { expel-window-from-column; }
-    Mod+Right { focus-column-right; }
-    Mod+Space { spawn-sh "noctalia msg panel-toggle launcher"; }
-    Mod+Tab { spawn-sh "noctalia msg window-switcher hold"; }
-    Mod+Up { focus-window-up; }
-    Mod+WheelScrollDown { focus-column-right; }
-    Mod+WheelScrollUp { focus-column-left; }
-
-    // Mod+Shift
     Mod+Shift+1 { move-window-to-workspace 1; }
     Mod+Shift+2 { move-window-to-workspace 2; }
     Mod+Shift+3 { move-window-to-workspace 3; }
@@ -69,34 +94,12 @@ binds {
     Mod+Shift+7 { move-window-to-workspace 7; }
     Mod+Shift+8 { move-window-to-workspace 8; }
     Mod+Shift+9 { move-window-to-workspace 9; }
-    Mod+Shift+A { spawn-sh "noctalia msg panel-toggle control-center notifications"; }
-    Mod+Shift+E { quit; }
-    Mod+Shift+F { fullscreen-window; }
-    Mod+Shift+K hotkey-overlay-title="Edit keybinds" { spawn "niri-settings"; }
-    Mod+Shift+L { spawn-sh "noctalia msg session lock"; }
-    Mod+Shift+P { power-off-monitors; }
-    Mod+Shift+Q { spawn-sh "noctalia msg panel-toggle session"; }
-    Mod+Shift+R { switch-preset-column-width-back; }
-    Mod+Shift+V { toggle-window-floating; }
-    Mod+Shift+W { spawn-sh "noctalia msg panel-toggle wallpaper"; }
     Mod+Shift+Down { move-window-to-workspace-down; }
     Mod+Shift+Page_Down { move-workspace-down; }
     Mod+Shift+Page_Up { move-workspace-up; }
-    Mod+Shift+Return { spawn-sh "kitty -e fastfetch"; }
-    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet"; }
     Mod+Shift+Up { move-window-to-workspace-up; }
     Mod+Shift+WheelScrollDown { move-window-to-workspace-down; }
     Mod+Shift+WheelScrollUp { move-window-to-workspace-up; }
-
-    // Mod+Ctrl
-    Mod+Ctrl+Down { move-window-down; }
-    Mod+Ctrl+Left { move-column-left; }
-    Mod+Ctrl+Right { move-column-right; }
-    Mod+Ctrl+Up { move-window-up; }
-    Mod+Ctrl+WheelScrollDown { move-column-right; }
-    Mod+Ctrl+WheelScrollUp { move-column-left; }
-
-    // Mod+Ctrl+Shift
     Mod+Shift+Ctrl+1 { move-column-to-workspace 1; }
     Mod+Shift+Ctrl+2 { move-column-to-workspace 2; }
     Mod+Shift+Ctrl+3 { move-column-to-workspace 3; }
@@ -111,26 +114,17 @@ binds {
     Mod+Shift+Ctrl+WheelScrollDown { move-column-to-workspace-down; }
     Mod+Shift+Ctrl+WheelScrollUp { move-column-to-workspace-up; }
 
-    // Mod+Alt
-    Mod+Alt+V { switch-focus-between-floating-and-tiling; }
-    Mod+Alt+W { toggle-column-tabbed-display; }
-    Mod+Alt+Period { spawn-sh "noctalia msg panel-toggle launcher /emo"; }
-
-    // Ctrl
+    // #"Screenshots"
     Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+    Print { screenshot; }
 
-    // Ctrl+Shift
-    Ctrl+Shift+Escape { spawn-sh "kitty -e btop"; }
-
-    // Ctrl+Alt
+    // #"System"
+    Mod+Shift+E { quit; }
+    Mod+Shift+P { power-off-monitors; }
     Ctrl+Alt+Delete { quit; }
 
-    // Alt
-    Alt+Print { screenshot-window; }
-    Alt+Tab { spawn-sh "noctalia msg window-switcher hold"; }
-
-    // No modifier
-    Print { screenshot; }
+    // #"Hardware keys"
     XF86AudioLowerVolume allow-when-locked=true { spawn-sh "noctalia msg volume-down"; }
     XF86AudioMute allow-when-locked=true { spawn-sh "noctalia msg volume-mute"; }
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "noctalia msg volume-up"; }
@@ -138,6 +132,6 @@ binds {
     XF86MonBrightnessDown allow-when-locked=true { spawn-sh "noctalia msg brightness-down"; }
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh "noctalia msg brightness-up"; }
 
-    // Shift+Alt
-    Alt+Shift+Tab { spawn-sh "noctalia msg window-switcher hold reverse"; }
+    // #"Other"
+    Mod+Alt+V { switch-focus-between-floating-and-tiling; }
 }
