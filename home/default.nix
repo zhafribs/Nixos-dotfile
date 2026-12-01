@@ -19,6 +19,27 @@ in
 
   home.stateVersion = "26.11";
 
+  # ZapFast's stock entry takes the broken Intel/Wayland GL path. Point the
+  # menu entry at the XWayland+mesa launcher from modules/desktop.nix.
+  xdg.desktopEntries.zapfast = {
+    name = "ZapFast";
+    genericName = "WhatsApp Client";
+    comment = "A native WhatsApp client";
+    exec = "zapfast-intel %U";
+    icon = "zapfast";
+    terminal = false;
+    categories = [
+      "Network"
+      "InstantMessaging"
+      "Chat"
+    ];
+    mimeType = [
+      "x-scheme-handler/whatsapp"
+      "x-scheme-handler/wa"
+    ];
+    settings.StartupWMClass = "zapfast";
+  };
+
   # nixpkgs-unstable (27.05) with home-manager master: the release check only
   # compares version strings and would warn spuriously.
   home.enableNixpkgsReleaseCheck = false;
