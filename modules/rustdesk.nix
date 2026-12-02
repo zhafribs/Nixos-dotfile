@@ -10,13 +10,28 @@
   pkgs,
   ...
 }: let
-  # RustDesk's root service starts the per-user --server with sudo. Keep
-  # LD_LIBRARY_PATH so the user-side libdrmtap EGL converter can load the
-  # NVIDIA driver from /run/opengl-driver/lib (sudo drops it by default).
+  # RustDesk's root service starts the per-user --server with sudo. sudo
+  # filters LD_LIBRARY_PATH even with --preserve-env, so inject it explicitly
+  # through env before the rustdesk command. The user-side libdrmtap EGL
+  # converter needs the NVIDIA driver from /run/opengl-driver/lib.
   sudoShim = pkgs.writeShellScriptBin "sudo" ''
-    exec /run/wrappers/bin/sudo \
-      --preserve-env=LD_LIBRARY_PATH,GST_PLUGIN_SYSTEM_PATH_1_0 \
-      "$@"
+    args=("$@")
+    out=()
+    injected=0
+    for arg in "''${args[@]}"; do
+      case "$arg" in
+        */share/rustdesk/rustdesk)
+          if [ "$injected" = 0 ]; then
+            out+=("${pkgs.coreutils}/bin/env" \
+              "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" \
+              "GST_PLUGIN_SYSTEM_PATH_1_0=$GST_PLUGIN_SYSTEM_PATH_1_0")
+            injected=1
+          fi
+          ;;
+      esac
+      out+=("$arg")
+    done
+    exec /run/wrappers/bin/sudo "''${out[@]}"
   '';
   rustdesk = pkgs.callPackage ../pkgs/rustdesk-unattended.nix {inherit sudoShim;};
   user = config.my.username;
