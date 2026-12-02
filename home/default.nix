@@ -106,6 +106,15 @@ in
     [plugin_settings."avivbintangaringga/nix-monitor"]
     branch = "nixos-26.11"
     update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh'
+
+    # Keybind cheatsheet: force the niri parser and show what each key does.
+    [plugin_settings."kenn/keybind-cheatsheet"]
+    niri_config = "/home/zhafrisbs/nixos-btw/home/apps/niri/config.kdl"
+    compositor = "niri"
+    columns = 2
+    merge_sequential = true
+    show_actions = true
+    show_undescribed = true
   '';
 
   # CachyOS app configs. Noctalia's theme templates write into these dirs
