@@ -90,6 +90,10 @@
   // context is broken upstream and its built-in autostart has the same bug.
   spawn-at-startup "zapfast-nvidia" "--start-hidden"
 
+  // File transfer and remote desktop start hidden in the tray.
+  spawn-at-startup "localsend_app" "--hidden"
+  spawn-at-startup "rustdesk" "--tray"
+
   // Allows notification actions / window activation from Noctalia.
   debug {
       honor-xdg-activation-with-invalid-serial

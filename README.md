@@ -420,11 +420,14 @@ uncomment `warp-mouse-to-focus` in `home/niri/settings.nix` (or use
 Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to niri:
 **kitty** (terminal), **Dolphin** (files), **GNOME Text Editor**, **GNOME
 Notes**, **GNOME Calculator**, **qview** (images), Firefox, btop, OBS Studio,
-and Seahorse. Noctalia templates theme kitty/GTK/Qt from the wallpaper
-palette. Dolphin stays the file manager: it is the most feature-complete of
-the listed options and is already the MIME handler and udiskie target. Walker
-would duplicate Noctalia's launcher; superfile is a TUI companion, not a
-replacement.
+Seahorse, **LocalSend** (LAN file transfer), and **RustDesk** (remote desktop).
+Noctalia templates theme kitty/GTK/Qt from the wallpaper palette. Dolphin
+stays the file manager: it is the most feature-complete of the listed options
+and is already the MIME handler and udiskie target. Walker would duplicate
+Noctalia's launcher; superfile is a TUI companion, not a replacement.
+
+ZapFast, LocalSend (`--hidden`), and RustDesk (`--tray`) start at login in the
+tray.
 
 | Key | Action |
 | --- | --- |
