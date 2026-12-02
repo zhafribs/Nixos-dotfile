@@ -463,8 +463,8 @@ Extra binds: `Mod+Shift+Return` fastfetch, `Mod+P` color picker,
   `home/apps/`.
 - **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
-  and `rebuild` / `update` (which call `activate.sh` so the correct host is
-  detected).
+  `rebuild` / `update` (which call `activate.sh` so the correct host is
+  detected), and `push` (commit all changes and push with `git-sync.sh`).
 - **Repo tooling**: `nix fmt` (Alejandra), `nix develop` (alejandra, statix,
   deadnix, nh, nom, glow), `nix flake check --no-build`, and
   `nix run nixpkgs#statix -- check .`.

@@ -15,6 +15,7 @@
         top = "btop";
         rebuild = "bash ~/nixos-btw/activate.sh";
         update = "nix flake update --flake ~/nixos-btw && bash ~/nixos-btw/activate.sh";
+        push = "bash ~/nixos-btw/scripts/git-sync.sh";
       };
 
       interactiveShellInit = ''
