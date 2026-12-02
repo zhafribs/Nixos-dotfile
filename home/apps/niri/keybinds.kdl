@@ -37,8 +37,6 @@ binds {
     Alt+Shift+Tab { spawn-sh "noctalia msg window-switcher hold reverse"; }
 
     // #"Windows"
-    Mod+J { focus-window-down; }
-    Mod+K { focus-window-up; }
     Mod+Q { close-window; }
     Mod+Down { focus-window-down; }
     Mod+Up { focus-window-up; }
