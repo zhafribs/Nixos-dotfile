@@ -53,7 +53,8 @@ binds {
     // keybind, so the follow-up goes through the IPC.
     Mod+BracketLeft repeat=false { spawn-sh "niri msg action consume-or-expel-window-left; sleep 0.05; niri msg action focus-column-right"; }
     Mod+BracketRight repeat=false { spawn-sh "niri msg action consume-or-expel-window-right; sleep 0.05; niri msg action focus-column-left"; }
-    Mod+Comma { consume-window-into-column; }
+    // Keep the pointer side focused after the right window is consumed.
+    Mod+Comma repeat=false { spawn-sh "niri msg action consume-window-into-column; sleep 0.05; niri msg action focus-column-right"; }
     Mod+Equal { set-column-width "+10%"; }
     Mod+Left { focus-column-left; }
     Mod+Minus { set-column-width "-10%"; }
