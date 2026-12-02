@@ -148,14 +148,10 @@ in
       extraGroups = [
         "networkmanager"
         "wheel"
-        "ydotool"
       ];
       shell = pkgs.fish;
     };
 
-    # ydotool: inject real (uinput) pointer motion so niri re-runs
-    # focus-follows-mouse after a layout change (see the niri helper script).
-    programs.ydotool.enable = true;
 
     programs.fish.enable = true;
 

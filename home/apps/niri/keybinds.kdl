@@ -48,15 +48,13 @@ binds {
     // #"Columns"
     Mod+F { maximize-column; }
     Mod+R { switch-preset-column-width; }
-    // Move/merge, then let focus-follows-mouse pick the window under the
-    // pointer (ydotool nudge; see scripts/niri-pointer-focus.sh).
-    Mod+BracketLeft repeat=false { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-or-expel-window-left"; }
-    Mod+BracketRight repeat=false { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-or-expel-window-right"; }
-    Mod+Comma repeat=false { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-window-into-column"; }
-    Mod+Period repeat=false { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh expel-window-from-column"; }
+    Mod+BracketLeft { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+    Mod+Comma { consume-window-into-column; }
     Mod+Equal { set-column-width "+10%"; }
     Mod+Left { focus-column-left; }
     Mod+Minus { set-column-width "-10%"; }
+    Mod+Period { expel-window-from-column; }
     Mod+Right { focus-column-right; }
     Mod+WheelScrollDown { focus-column-right; }
     Mod+WheelScrollUp { focus-column-left; }
