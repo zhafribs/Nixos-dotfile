@@ -27,11 +27,12 @@
 
   # CachyOS lives on the same SSD: partition 1 is its ESP, partition 2 is its
   # btrfs root. Chainload CachyOS's own Limine so its kernels and snapshots stay
-  # managed by CachyOS.
+  # managed by CachyOS. The GUID is the GPT partition UUID of CachyOS's ESP, so
+  # the entry keeps working if the partition number changes.
   boot.loader.limine.extraEntries = ''
     /CachyOS
-        comment: CachyOS Limine on partition 1 of this disk
+        comment: CachyOS Limine on the shared SSD
         protocol: efi
-        path: boot(1):/EFI/limine/limine_x64.efi
+        path: guid(00f205df-5a40-465b-b602-66482328f08b):/EFI/limine/limine_x64.efi
   '';
 }

@@ -95,20 +95,27 @@ my.boot.loader = "systemd-boot"; # or "grub"
 ### CachyOS on the same disk
 
 The desktop host adds a `CachyOS` entry that chainloads CachyOS's own Limine
-from partition 1 of the same SSD:
+from its ESP on the same SSD:
 
 ```nix
 boot.loader.limine.extraEntries = ''
   /CachyOS
-      comment: CachyOS Limine on partition 1 of this disk
+      comment: CachyOS Limine on the shared SSD
       protocol: efi
-      path: boot(1):/EFI/limine/limine_x64.efi
+      path: guid(00f205df-5a40-465b-b602-66482328f08b):/EFI/limine/limine_x64.efi
 '';
 ```
 
+The GUID is CachyOS's **GPT partition UUID**, not its filesystem UUID, so the
+entry does not depend on the partition number. Get it with:
+
+```bash
+lsblk -o NAME,PARTUUID
+```
+
 Selecting `CachyOS` opens CachyOS's own Limine menu, so its kernels and
-snapshots stay managed by CachyOS. If CachyOS's ESP is not partition 1, change
-`boot(1)` in `hosts/intel-nvidia/default.nix`.
+snapshots stay managed by CachyOS. If CachyOS's ESP is recreated, update the
+GUID in `hosts/intel-nvidia/default.nix`.
 
 NixOS Limine and CachyOS both use the firmware entry name `Limine`. The last
 installer wins that entry; keep the old `Linux Boot Manager` entry as a
