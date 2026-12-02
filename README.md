@@ -398,7 +398,8 @@ Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` and
 refresh script runs at login.
 
 Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
-focuses it; Discord opens there automatically.
+launches Discord (or focuses the running instance); the rule places it on that
+workspace.
 
 Refresh rate is not hardcoded. `home/apps/niri/scripts/output-refresh.sh`
 runs at login, picks the highest refresh rate for each monitor's current
@@ -442,7 +443,7 @@ replacement.
 | `Mod+Shift+/` | keybind cheatsheet (Noctalia panel) |
 | `Mod+V` | clipboard history |
 | `Mod+Shift+Q` | session menu |
-| `Mod+Ctrl+D` | Discord workspace |
+| `Mod+Ctrl+D` | Discord (opens on its workspace) |
 | `Mod+O` | niri overview |
 | `Alt+Tab` | Noctalia window switcher |
 | `Mod+Shift+L` | lock screen |

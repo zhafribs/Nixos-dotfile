@@ -267,8 +267,8 @@
           action = "focus-workspace-up";
         };
         "Mod+Ctrl+D" = {
-          title = "Discord workspace";
-          action = ''focus-workspace "discord"'';
+          title = "Discord";
+          action = ''spawn "discord"'';
         };
         "Mod+Shift+1" = {
           title = "Move window to workspace 1";
