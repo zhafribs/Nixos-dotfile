@@ -327,6 +327,16 @@ If `~/.config/<app>` already exists, home-manager keeps it as
 The niri config lives in `home/apps/niri/config.kdl` and is symlinked to
 `~/.config/niri` by home-manager. Edit it normally; niri reloads on save.
 
+Refresh rate is not hardcoded. `home/apps/niri/scripts/output-refresh.sh`
+runs at login, picks the highest refresh rate for each monitor's current
+resolution, and re-applies when outputs change or the config reloads. That
+gives 75 Hz on the desktop monitor and 60 Hz on the laptop panel with no
+per-machine setting. Run it manually after connecting a new monitor if needed:
+
+```bash
+~/.config/niri/scripts/output-refresh.sh
+```
+
 Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to niri:
 **kitty** (terminal), **Dolphin** (files), **GNOME Text Editor**, **GNOME
 Notes**, **GNOME Calculator**, **qview** (images), Firefox, and btop. Noctalia

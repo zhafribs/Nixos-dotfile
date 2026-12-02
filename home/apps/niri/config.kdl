@@ -33,12 +33,10 @@ input {
     workspace-auto-back-and-forth
 }
 
-// Built-in laptop panel. List connectors/modes with `niri msg outputs`.
-// Set resolution with `mode`, and scaling with `scale`.
+// Built-in laptop panel. Refresh rate is chosen per monitor at login by
+// scripts/output-refresh.sh, so do not hardcode @60 here.
 output "eDP-1" {
     scale 1.0
-    mode "1920x1080@60.000"
-    // transform "normal"
     position x=0 y=0
 }
 
@@ -89,6 +87,9 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 // Noctalia shell (bars, launcher, notifications, lock screen, ...)
 spawn-at-startup "noctalia"
+
+// Match every monitor's highest refresh rate for its current resolution.
+spawn-at-startup "sh" "-c" "exec ~/.config/niri/scripts/output-refresh.sh --watch"
 
 // ZapFast in the tray. Uses the NVIDIA path: the app's own Intel/Wayland GL
 // context is broken upstream and its built-in autostart has the same bug.
