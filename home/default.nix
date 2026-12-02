@@ -15,11 +15,7 @@ let
   repo = "${config.home.homeDirectory}/nixos-btw";
 in
 {
-  imports = [
-    ./portal.nix
-    ./proton-drive.nix
-    ./rustdesk.nix
-  ];
+  imports = [ ./proton-drive.nix ];
 
   home.stateVersion = "26.11";
 

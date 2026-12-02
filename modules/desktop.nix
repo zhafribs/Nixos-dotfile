@@ -22,19 +22,6 @@ in
   # instead of Nautilus).
   programs.niri.useNautilus = false;
 
-  # Generic portal backend: the GNOME portal only has ScreenCast under niri;
-  # this one implements RemoteDesktop (input injection) via wlr protocols,
-  # which RustDesk needs to be controlled from another device.
-  xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-generic ];
-  xdg.portal.config.niri = {
-    "org.freedesktop.impl.portal.RemoteDesktop" = [ "generic" ];
-    "org.freedesktop.impl.portal.ScreenCast" = [
-      "generic"
-      "gnome"
-    ];
-    "org.freedesktop.impl.portal.InputCapture" = [ "generic" ];
-  };
-
   # niri's NixOS module leaves XWayland disabled; Steam and most games need it.
   programs.xwayland.enable = true;
 
@@ -124,7 +111,6 @@ in
     gnome-calculator
     qview
     localsend
-    rustdesk-flutter
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
       exec nvidia-offload ${zapfastPkg}/bin/zapfast "$@"

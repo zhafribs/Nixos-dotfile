@@ -104,9 +104,6 @@ in
       proton-drive.overlays.default
 
       (final: prev: {
-        # Portal backend 2.0.4: 1.3.0 cannot feed frames into PipeWire.
-        xdg-desktop-portal-generic = prev.callPackage ../pkgs/xdg-desktop-portal-generic.nix { };
-
         # localsend 1.18.0: the generated wrapper quotes the zlib path inside
         # LD_LIBRARY_PATH, so libz.so.1 is not found and the app never starts.
         # Wrap the wrapper with a correct library path in front.
