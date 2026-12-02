@@ -11,7 +11,7 @@
       PartOf = [ "graphical-session.target" ];
     };
     Service = {
-      ExecStart = "-e/libexec/xdg-desktop-portal-generic";
+      ExecStart = "${pkgs.xdg-desktop-portal-generic}/libexec/xdg-desktop-portal-generic";
       # Always share the first output; no picker dialog to wait for.
       Environment = [ "XDP_GENERIC_AUTO_SELECT=first" "RUST_LOG=info" ];
       Restart = "on-failure";
