@@ -3,7 +3,7 @@
 # Everything CPU/GPU-specific comes from the host file (hosts/<name>/default.nix)
 # plus the matching profiles from nixos-hardware.
 
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, artcraft, ... }:
 
 let
   cfg = config.my;
@@ -100,9 +100,9 @@ in
     nixpkgs.config.allowUnfree = true;
 
     nixpkgs.overlays = [
-      (final: prev: {
-        artcraft-launcher = prev.callPackage ../pkgs/artcraft-launcher.nix { };
+      artcraft.overlays.default
 
+      (final: prev: {
         # Proton Drive read fixes for files created by Proton's newer clients:
         # 1. missing xattr ModificationTime broke the whole listing (#10467);
         # 2. block signatures that the current keyring cannot verify broke

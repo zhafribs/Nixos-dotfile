@@ -10,6 +10,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # ArtCraft suite (photocraft, cadcraft, deckcraft, ...): prebuilt apps,
+    # packaged by the community repo with desktop entries and icons.
+    artcraft = {
+      url = "github:Devitek/artcraft-nixos";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Noctalia desktop shell. The `cachix` branch points at the latest commit
     # that already has prebuilt binaries on the Noctalia Cachix cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
@@ -31,6 +38,7 @@
       nixpkgs,
       nixos-hardware,
       home-manager,
+      artcraft,
       noctalia,
       noctalia-official-plugins,
       noctalia-community-plugins,
@@ -43,7 +51,7 @@
         name:
         lib.nixosSystem {
           system = "x86_64-linux";
-          specialArgs = { inherit nixos-hardware; };
+          specialArgs = { inherit nixos-hardware artcraft; };
           modules = [
             ./hosts/${name}
             ./modules

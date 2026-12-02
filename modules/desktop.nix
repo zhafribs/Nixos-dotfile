@@ -121,7 +121,22 @@ in
 
     # Office / creative
     onlyoffice-desktopeditors
-    artcraft-launcher
+
+    # ArtCraft creative suite (prebuilt apps from the community flake)
+    artcraft.photocraft
+    artcraft.vectorcraft
+    artcraft.filmcraft
+    artcraft.lightcraft
+    artcraft.effectcraft
+    artcraft.designcraft
+    artcraft.figcraft
+    artcraft.soundcraft
+    artcraft.pdfcraft
+    artcraft.gridcraft
+    artcraft.wordcraft
+    artcraft.deckcraft
+    artcraft.cadcraft
+    artcraft.craft-anything
 
     # Screenshots / clipboard / hardware
     grim
