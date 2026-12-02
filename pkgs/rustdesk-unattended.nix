@@ -116,9 +116,13 @@ stdenv.mkDerivation {
         cp -r "usr/share/$dir" "$out/share/"
       fi
     done
+    # The root service starts the user --server with `sudo`. NixOS keeps the
+    # setuid sudo in /run/wrappers/bin, which is not in systemd's default PATH,
+    # so add it explicitly or the service never starts its user server.
     makeWrapper "$out/share/rustdesk/rustdesk" "$out/bin/rustdesk" \
       --prefix LD_LIBRARY_PATH : "$out/lib:/run/opengl-driver/lib" \
       --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${gst_all_1.gstreamer}/lib/gstreamer-1.0:${pipewire}/lib/gstreamer-1.0:${gst_all_1.gst-plugins-base}/lib/gstreamer-1.0" \
+      --prefix PATH : "/run/wrappers/bin:/run/current-system/sw/bin" \
       --prefix PATH : ${
       lib.makeBinPath [
         curl
