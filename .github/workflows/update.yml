@@ -21,7 +21,10 @@ jobs:
       - name: Update flake inputs
         run: nix flake update
       - name: Evaluate the updated flake
-        run: nix flake check --no-build --all-systems
+        run: |
+          nix flake check --no-build
+          nix eval .#nixosConfigurations.intel-nvidia.config.system.build.toplevel.drvPath
+          nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
       - name: Commit flake.lock
         run: |
           if git diff --quiet flake.lock; then

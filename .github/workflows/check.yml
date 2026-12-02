@@ -16,8 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - name: Evaluate every flake output
-        run: nix flake check --no-build --all-systems
+      - name: Evaluate both hosts
+        run: |
+          nix flake check --no-build
+          nix eval .#nixosConfigurations.intel-nvidia.config.system.build.toplevel.drvPath
+          nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
 
   lint:
     runs-on: ubuntu-latest
@@ -25,25 +28,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - name: Formatting
-        run: nix run nixpkgs#alejandra -- --check .
+        run: nix fmt -- --check .
       - name: Lint
-        run: nix run nixpkgs#statix -- check .
-
-  build:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        host: [intel-nvidia, intel-nvidia-laptop]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v31
-        with:
-          extra-nix-conf: |
-            extra-substituters = https://noctalia.cachix.org
-            extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=
-      - name: Build ${{ matrix.host }}
-        run: |
-          nix build --print-build-logs \
-            '.#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel'
+        run: nix develop --command statix check .

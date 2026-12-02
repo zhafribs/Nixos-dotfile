@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - name: Format with Alejandra
-        run: nix run nixpkgs#alejandra -- .
+        run: nix fmt -- .
       - name: Commit if changed
         run: |
           if git diff --quiet; then
