@@ -115,3 +115,6 @@ type = "0rgl/localsend-plus:widget"
 
 [widget.widget_3]
 type = "mera/localsend:widget"
+[plugin_settings."avivbintangaringga/nix-monitor"]
+branch = "nixos-unstable"
+update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen'

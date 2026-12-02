@@ -100,6 +100,12 @@ in
     kind = "git"
     location = "https://github.com/noctalia-dev/community-plugins"
     enabled = true
+
+    # Nix Monitor: make the panel's Update button run our flake update
+    # instead of doing nothing (update_command defaults to empty).
+    [plugin_settings."avivbintangaringga/nix-monitor"]
+    branch = "nixos-unstable"
+    update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen'
   '';
 
   # CachyOS app configs. Noctalia's theme templates write into these dirs
