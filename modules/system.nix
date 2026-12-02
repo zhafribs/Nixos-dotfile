@@ -3,7 +3,7 @@
 # Everything CPU/GPU-specific comes from the host file (hosts/<name>/default.nix)
 # plus the matching profiles from nixos-hardware.
 
-{ config, lib, pkgs, artcraft, ... }:
+{ config, lib, pkgs, artcraft, proton-drive, ... }:
 
 let
   cfg = config.my;
@@ -101,11 +101,9 @@ in
 
     nixpkgs.overlays = [
       artcraft.overlays.default
+      proton-drive.overlays.default
 
-      (final: prev: {
-        # Unofficial Proton Drive desktop (GUI + Rust sync engine).
-        proton-drive-gui = prev.callPackage ../pkgs/proton-drive-gui.nix { };
-      })
+      (final: prev: {      })
     ];
 
     nix.settings = {

@@ -17,6 +17,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Proton Drive desktop (GUI + sync engine), your own flake.
+    proton-drive = {
+      url = "github:zhafribs/Proton-Drive-Linux-Cli";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Noctalia desktop shell. The `cachix` branch points at the latest commit
     # that already has prebuilt binaries on the Noctalia Cachix cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
@@ -39,6 +45,7 @@
       nixos-hardware,
       home-manager,
       artcraft,
+      proton-drive,
       noctalia,
       noctalia-official-plugins,
       noctalia-community-plugins,
@@ -51,7 +58,7 @@
         name:
         lib.nixosSystem {
           system = "x86_64-linux";
-          specialArgs = { inherit nixos-hardware artcraft; };
+          specialArgs = { inherit nixos-hardware artcraft proton-drive; };
           modules = [
             ./hosts/${name}
             ./modules

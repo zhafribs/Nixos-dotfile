@@ -151,6 +151,26 @@
         "type": "github"
       }
     },
+    "proton-drive": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796192437,
+        "narHash": "sha256-d1mwMYy4SoAznzBV9VH9UI8oSznodgaNzJ5lTpD3SPk=",
+        "owner": "zhafribs",
+        "repo": "Proton-Drive-Linux-Cli",
+        "rev": "8b8b83b06d9ca3db8aa30ab2dac1434c465fbbbf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhafribs",
+        "repo": "Proton-Drive-Linux-Cli",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "artcraft": "artcraft",
@@ -159,7 +179,8 @@
         "nixpkgs": "nixpkgs_2",
         "noctalia": "noctalia",
         "noctalia-community-plugins": "noctalia-community-plugins",
-        "noctalia-official-plugins": "noctalia-official-plugins"
+        "noctalia-official-plugins": "noctalia-official-plugins",
+        "proton-drive": "proton-drive"
       }
     }
   },

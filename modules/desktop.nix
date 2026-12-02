@@ -120,7 +120,7 @@ in
     onlyoffice-desktopeditors
 
     # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
-    proton-drive-gui
+    proton-drive
 
     # ArtCraft creative suite (prebuilt apps from the community flake)
     artcraft.photocraft
