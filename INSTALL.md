@@ -39,6 +39,17 @@ If `~/nixos-btw` already exists, skip the first command.
 > **Private repo?** GitHub will ask for a username and password. Use your
 > GitHub username and a **personal access token** as the password. A normal
 > GitHub password does not work.
+>
+> Or use browser login instead. Run these once per machine, then clone
+> normally:
+>
+> ```bash
+> nix-shell -p gh
+> gh auth login --web
+> gh auth setup-git
+> ```
+>
+> Approve the one-time code in the browser. Git now uses that login.
 
 ---
 

@@ -161,6 +161,7 @@ in
     environment.systemPackages = with pkgs; [
       opencode
       git
+      gh
       nodejs_22
       python3
       uv
