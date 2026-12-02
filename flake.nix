@@ -10,6 +10,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # ArtCraft suite (photocraft, cadcraft, deckcraft, ...): prebuilt apps,
     # packaged by the community repo with desktop entries and icons.
     artcraft = {
@@ -38,43 +43,61 @@
     };
   };
 
-  outputs =
-    {
-      self,
-      nixpkgs,
-      nixos-hardware,
-      home-manager,
-      artcraft,
-      proton-drive,
-      noctalia,
-      noctalia-official-plugins,
-      noctalia-community-plugins,
-      ...
-    }:
-    let
-      inherit (nixpkgs) lib;
+  outputs = {
+    self,
+    nixpkgs,
+    nixos-hardware,
+    home-manager,
+    stylix,
+    artcraft,
+    proton-drive,
+    noctalia,
+    noctalia-official-plugins,
+    noctalia-community-plugins,
+    ...
+  }: let
+    inherit (nixpkgs) lib;
+    local = import ./local.nix;
 
-      mkHost =
-        name:
-        lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = { inherit nixos-hardware artcraft proton-drive; };
-          modules = [
-            ./hosts/${name}
-            ./modules
-            home-manager.nixosModules.home-manager
-            noctalia.nixosModules.default
-            {
-              home-manager.extraSpecialArgs = {
-                inherit noctalia-official-plugins noctalia-community-plugins;
-              };
-            }
-          ];
-        };
+    mkHost = name:
+      lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {inherit nixos-hardware artcraft proton-drive local;};
+        modules = [
+          ./hosts/${name}
+          ./modules
+          stylix.nixosModules.stylix
+          home-manager.nixosModules.home-manager
+          noctalia.nixosModules.default
+          {
+            home-manager.extraSpecialArgs = {
+              inherit local noctalia-official-plugins noctalia-community-plugins;
+            };
+          }
+        ];
+      };
 
-      hostDirs = lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts);
+    hostDirs = lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts);
+  in {
+    nixosConfigurations = lib.mapAttrs' (name: _: lib.nameValuePair name (mkHost name)) hostDirs;
+
+    formatter.x86_64-linux = let
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
     in
-    {
-      nixosConfigurations = lib.mapAttrs' (name: _: lib.nameValuePair name (mkHost name)) hostDirs;
+      pkgs.writeShellScriptBin "nix-fmt" ''
+        if [ "$#" -eq 0 ]; then set -- .; fi
+        exec ${pkgs.alejandra}/bin/alejandra "$@"
+      '';
+
+    devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
+      packages = with nixpkgs.legacyPackages.x86_64-linux; [
+        alejandra
+        statix
+        deadnix
+        nh
+        nix-output-monitor
+        glow
+      ];
     };
+  };
 }

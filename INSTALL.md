@@ -21,6 +21,9 @@ cd ~/nixos-btw
 bash install.sh
 ```
 
+If your username, timezone, or Git identity differ from the defaults, edit
+`local.nix` before running `install.sh`.
+
 What happens:
 
 1. The OpenCode skill collection is installed into `~/.config/opencode`.
@@ -112,6 +115,9 @@ findmnt /mnt
 nix-shell -p git
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
 ```
+
+If your username, timezone, or Git identity differ from the defaults, edit
+`local.nix` before installing.
 
 If GitHub asks for a password, use a **personal access token**, not your
 account password.

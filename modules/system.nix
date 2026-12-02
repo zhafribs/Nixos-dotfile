@@ -2,34 +2,38 @@
 #
 # Everything CPU/GPU-specific lives in modules/hardware.nix and the profile
 # chosen by the host (hosts/<name>/profile.nix -> profiles/<cpu>-<gpu>.nix).
-
-{ config, lib, pkgs, artcraft, proton-drive, ... }:
-
-let
-  cfg = config.my;
-in
 {
+  config,
+  lib,
+  pkgs,
+  artcraft,
+  proton-drive,
+  local,
+  ...
+}: let
+  cfg = config.my;
+in {
   options.my = {
     username = lib.mkOption {
       type = lib.types.str;
-      default = "zhafrisbs";
+      default = local.username;
       description = "Primary user account name.";
     };
 
     userDescription = lib.mkOption {
       type = lib.types.str;
-      default = "";
+      default = local.fullName;
       description = "GECOS / full name for the primary user.";
     };
 
     timeZone = lib.mkOption {
       type = lib.types.str;
-      default = "Asia/Kuala_Lumpur";
+      default = local.timeZone;
     };
 
     keyboardLayout = lib.mkOption {
       type = lib.types.str;
-      default = "us";
+      default = local.keyboardLayout;
     };
 
     kernel = lib.mkOption {
@@ -71,7 +75,9 @@ in
 
   config = {
     boot.kernelPackages =
-      if cfg.kernel == "latest" then pkgs.linuxPackages_latest else pkgs.linuxPackages;
+      if cfg.kernel == "latest"
+      then pkgs.linuxPackages_latest
+      else pkgs.linuxPackages;
 
     boot.loader.systemd-boot.enable = cfg.boot.loader == "systemd-boot";
     boot.loader.systemd-boot.configurationLimit = 10;
@@ -103,9 +109,36 @@ in
 
     networking.networkmanager.enable = true;
 
+    # Hardware and networking services.
+    services.fprintd.enable = true;
+    services.hardware.bolt.enable = true;
+    services.udisks2.enable = true;
+
+    services.avahi = {
+      enable = true;
+      nssmdns4 = true;
+      openFirewall = true;
+    };
+    services.resolved.enable = true;
+
+    services.openssh = {
+      enable = true;
+      openFirewall = true;
+      settings = {
+        PasswordAuthentication = false;
+        PermitRootLogin = "no";
+        AllowUsers = [cfg.username];
+      };
+    };
+
+    services.tailscale = {
+      enable = true;
+      openFirewall = true;
+    };
+
     # LocalSend discovery/transfer (TCP + UDP, including multicast).
-    networking.firewall.allowedTCPPorts = [ 53317 ];
-    networking.firewall.allowedUDPPorts = [ 53317 ];
+    networking.firewall.allowedTCPPorts = [53317];
+    networking.firewall.allowedUDPPorts = [53317];
 
     time.timeZone = cfg.timeZone;
 
@@ -134,8 +167,8 @@ in
         # Wrap the wrapper with a correct library path in front.
         localsend = final.symlinkJoin {
           name = "localsend-${prev.localsend.version}";
-          paths = [ prev.localsend ];
-          nativeBuildInputs = [ final.makeWrapper ];
+          paths = [prev.localsend];
+          nativeBuildInputs = [final.makeWrapper];
           postBuild = ''
             wrapProgram $out/bin/localsend_app \
               --prefix LD_LIBRARY_PATH : "${final.zlib}/lib"
@@ -156,7 +189,7 @@ in
       ];
 
       # Prebuilt Noctalia shell binaries (see flake.nix).
-      extra-substituters = [ "https://noctalia.cachix.org" ];
+      extra-substituters = ["https://noctalia.cachix.org"];
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
       ];
@@ -177,7 +210,6 @@ in
       ];
       shell = pkgs.fish;
     };
-
 
     programs.fish.enable = true;
 

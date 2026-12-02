@@ -2,25 +2,23 @@
 # CPU: Intel Core i7-7700HQ (Kaby Lake)
 # GPU: Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus, no MUX)
 #
-# The hardware mix lives in profile.nix, which activate.sh regenerates from
-# this machine's detection. Edit user preferences here.
-
-{ config, lib, pkgs, ... }:
-
+# Identity comes from ../../local.nix. Edit that once for every host.
 {
+  config,
+  lib,
+  pkgs,
+  local,
+  ...
+}: {
   imports = [
     ./hardware-configuration.nix
     ./profile.nix
   ];
 
-  networking.hostName = "nixos";
+  networking.hostName = local.hostName;
   system.stateVersion = "26.11";
 
   my = {
-    username = "zhafrisbs";
-    userDescription = "Zhafri Syazwi Bin Sukri";
-    timeZone = "Asia/Kuala_Lumpur";
-    keyboardLayout = "us";
     gaming.enable = true;
 
     # Kaby Lake: Intel's legacy OpenCL runtime.

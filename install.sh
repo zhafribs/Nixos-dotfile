@@ -98,8 +98,8 @@ fi
 
 # -------------------------------------------------------------- install ----
 if command -v opencode >/dev/null 2>&1; then
-  echo "Installing OpenCode skills ..."
-  bash "$REPO/scripts/opencode-skills.sh"
+  echo "Syncing OpenCode skill repositories ..."
+  bash "$REPO/scripts/opencode-skills.sh" --vendor-only
 else
   echo "opencode is not installed yet; the rebuild will install it."
 fi

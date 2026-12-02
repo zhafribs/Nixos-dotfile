@@ -3,9 +3,7 @@
 #
 # Selected automatically by activate.sh, or explicitly:
 #   bash ~/nixos-btw/activate.sh intel-amd-laptop
-{ nixos-hardware, ... }:
-
-{
+{nixos-hardware, ...}: {
   imports = [
     nixos-hardware.nixosModules.common-cpu-intel-cpu-only
     nixos-hardware.nixosModules.common-gpu-amd

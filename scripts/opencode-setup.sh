@@ -1,22 +1,15 @@
 #!/usr/bin/env bash
-# Re-install the OpenCode integrations used on this machine.
-# Safe to run more than once.
+# Re-sync the OpenCode skill repositories.
+#
+# The OpenCode config, AGENTS.md, skills and MCP servers are managed by Home
+# Manager in home/opencode.nix. This script only clones/updates the vendor
+# repos that the declarative skill symlinks point at.
 set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
-CFG="$HOME/.config/opencode/opencode.jsonc"
 
-grep -q '"gitmcp"' "$CFG" 2>/dev/null ||
-  opencode mcp add gitmcp --global --url https://gitmcp.io/docs
+bash "$REPO/scripts/opencode-skills.sh" --vendor-only
 
-grep -q '"context7"' "$CFG" 2>/dev/null ||
-  opencode mcp add context7 --global --url https://mcp.context7.com/mcp
-
-bash "$REPO/scripts/opencode-skills.sh"
-
-echo
-echo "OpenCode integrations ready:"
-opencode mcp list
-opencode plugin list
+echo "OpenCode config and skills are managed by Home Manager (home/opencode.nix)."

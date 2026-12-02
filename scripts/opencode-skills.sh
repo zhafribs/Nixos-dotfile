@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Install the OpenCode skill collection permanently.
 #
-#   bash scripts/opencode-skills.sh            # install or update
-#   bash scripts/opencode-skills.sh --check    # exit 1 if anything is missing
-#   bash scripts/opencode-skills.sh --ensure   # install only when missing
+#   bash scripts/opencode-skills.sh              # install/update + write config
+#   bash scripts/opencode-skills.sh --vendor-only # only clone/update skill repos
+#   bash scripts/opencode-skills.sh --check-vendor # exit 1 if repos are missing
+#   bash scripts/opencode-skills.sh --ensure      # legacy: install if missing
 #
-# Repos are cloned/updated under ~/.config/opencode/skills-vendor and the
-# curated skills in scripts/opencode-skills.json are registered in
-# ~/.config/opencode/opencode.jsonc. Ponytail is always installed as a plugin.
+# Home Manager owns opencode.json and the skill symlinks (home/opencode.nix).
+# Use --vendor-only from activation; the legacy modes remain for manual use.
 set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
@@ -22,16 +22,20 @@ PROJECT_SKILL="$REPO/.opencode/skills/nixos-btw/SKILL.md"
 
 usage() {
   cat <<'EOF'
-Usage: opencode-skills.sh [--check|--ensure]
+Usage: opencode-skills.sh [--vendor-only|--check-vendor|--check|--ensure]
 
-  (no option)  clone/update every skill repo and register the curated skills
-  --check      verify the install; exit 1 with the missing pieces
-  --ensure     install only if --check fails (safe to call from activate.sh)
+  (no option)     clone/update every skill repo and write the legacy config
+  --vendor-only   clone/update every skill repo only (Home Manager owns config)
+  --check-vendor  verify the vendor repos/skills exist; exit 1 if missing
+  --check         verify the legacy config + vendor install
+  --ensure        legacy: install only if --check fails
 EOF
 }
 
 case "${1:-}" in
   "" | install) ;;
+  --vendor-only) MODE=vendor ;;
+  --check-vendor) MODE=check-vendor ;;
   --check) MODE=check ;;
   --ensure) MODE=ensure ;;
   -h | --help) usage; exit 0 ;;
@@ -54,6 +58,37 @@ SKILL_DIRS=()
 for rel in "${SKILL_RELS[@]}"; do
   SKILL_DIRS+=("$VENDOR/$rel")
 done
+
+check_vendor() {
+  local ok=1
+  local line name dir
+
+  for line in "${REPO_LINES[@]}"; do
+    name="${line%%$'\t'*}"
+    [ -d "$VENDOR/$name" ] || {
+      echo "missing repo: $VENDOR/$name"
+      ok=0
+    }
+  done
+
+  for dir in "${SKILL_DIRS[@]}"; do
+    [ -f "$dir/SKILL.md" ] || {
+      echo "missing skill: $dir"
+      ok=0
+    }
+  done
+
+  [ -f "$PROJECT_AGENTS" ] || {
+    echo "missing project file: $PROJECT_AGENTS"
+    ok=0
+  }
+  [ -f "$PROJECT_SKILL" ] || {
+    echo "missing project skill: $PROJECT_SKILL"
+    ok=0
+  }
+
+  [ "$ok" = 1 ]
+}
 
 check_installed() {
   local ok=1
@@ -116,6 +151,14 @@ if (problems.length) {
   [ "$ok" = 1 ]
 }
 
+if [ "${MODE:-install}" = "check-vendor" ]; then
+  if check_vendor; then
+    echo "OpenCode skill repositories are installed."
+    exit 0
+  fi
+  exit 1
+fi
+
 if [ "${MODE:-install}" = "check" ]; then
   if check_installed; then
     echo "OpenCode skills are installed."
@@ -135,12 +178,15 @@ if [ "${MODE:-install}" = "ensure" ]; then
   echo "OpenCode skills missing; installing them now."
 fi
 
-if ! command -v opencode >/dev/null 2>&1; then
-  echo "error: opencode is not installed yet. Rebuild first, then run this again." >&2
-  exit 1
+if [ "${MODE:-install}" = "vendor" ]; then
+  mkdir -p "$VENDOR"
+else
+  if ! command -v opencode >/dev/null 2>&1; then
+    echo "error: opencode is not installed yet. Rebuild first, then run this again." >&2
+    exit 1
+  fi
+  mkdir -p "$VENDOR" "$(dirname "$CFG")"
 fi
-
-mkdir -p "$VENDOR" "$(dirname "$CFG")"
 
 # ------------------------------------------------------------ vendor repos ----
 for line in "${REPO_LINES[@]}"; do
@@ -158,6 +204,11 @@ for line in "${REPO_LINES[@]}"; do
     git clone --depth 1 --quiet "$url" "$dest"
   fi
 done
+
+if [ "${MODE:-install}" = "vendor" ]; then
+  echo "OpenCode skill repositories are up to date."
+  exit 0
+fi
 
 # ------------------------------------------------------- ponytail plugin ----
 if ! grep -q '@dietrichgebert/ponytail' "$CFG" 2>/dev/null; then

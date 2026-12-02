@@ -1,0 +1,7 @@
+# Two statix lints are disabled because they fight idiomatic NixOS-module style:
+#   - empty_pattern: flags the conventional `{ ... }:` module header.
+#   - repeated_keys: flags readable dotted paths like `boot.loader.systemd-boot.*`.
+disabled = [
+  "empty_pattern",
+  "repeated_keys",
+]

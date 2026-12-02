@@ -5,13 +5,13 @@
 Run this preflight first:
 
 ```bash
-bash scripts/opencode-skills.sh --check
+bash scripts/opencode-skills.sh --check-vendor
 ```
 
 If it exits non-zero, install the skills and reload OpenCode before editing:
 
 ```bash
-bash scripts/opencode-skills.sh
+bash scripts/opencode-skills.sh --vendor-only
 ```
 
 Then continue. Do not change this repo with the skill collection missing.
@@ -74,6 +74,8 @@ OpenCode config.
 - After Nix changes, evaluate every affected host:
   `nix eval .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`,
   plus `nix flake show`.
+- Before claiming done, run `nix fmt` and `nix flake check --no-build`.
+  Lint with `nix run nixpkgs#statix -- check .`.
 - After shell changes, run `bash -n`.
 - Never regenerate or delete `hosts/<name>/hardware-configuration.nix` without
   confirming the current disk and keeping a backup. Disk UUIDs are destructive.

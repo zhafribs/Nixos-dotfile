@@ -2,25 +2,23 @@
 # CPU: Intel Core i5-12400F (Alder Lake, no iGPU)
 # GPU: NVIDIA GeForce RTX 4060 (AD107, Ada Lovelace, 8 GB)
 #
-# The hardware mix lives in profile.nix, which activate.sh regenerates from
-# this machine's detection. Edit user preferences here.
-
-{ config, lib, pkgs, ... }:
-
+# Identity comes from ../../local.nix. Edit that once for every host.
 {
+  config,
+  lib,
+  pkgs,
+  local,
+  ...
+}: {
   imports = [
     ./hardware-configuration.nix
     ./profile.nix
   ];
 
-  networking.hostName = "nixos";
+  networking.hostName = local.hostName;
   system.stateVersion = "26.05";
 
   my = {
-    username = "zhafrisbs";
-    userDescription = "Zhafri Syazwi bin Sukri";
-    timeZone = "Asia/Kuala_Lumpur";
-    keyboardLayout = "us";
     kernel = "latest";
     gaming.enable = true;
   };

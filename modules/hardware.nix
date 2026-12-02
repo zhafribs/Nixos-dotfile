@@ -10,10 +10,12 @@
 # Everything is conditional, so a machine without an NVIDIA card never gets
 # NVIDIA drivers, a desktop never gets laptop services, and an Intel CPU with
 # no iGPU does not pull in Intel GPU packages.
-
-{ config, lib, pkgs, ... }:
-
-let
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   cfg = config.my.hardware;
 
   isLaptop = cfg.formFactor == "laptop";
@@ -33,12 +35,11 @@ let
   nvidiaIsModern = cfg.nvidia.generation == "auto" || !nvidiaIsLegacy;
 
   nvidiaPackage =
-    if cfg.nvidia.generation == "auto" then
-      config.boot.kernelPackages.nvidiaPackages.production
-    else if nvidiaIsLegacy then
-      config.boot.kernelPackages.nvidiaPackages.${nvidiaLegacyPackages.${cfg.nvidia.generation}}
-    else
-      config.boot.kernelPackages.nvidiaPackages.production;
+    if cfg.nvidia.generation == "auto"
+    then config.boot.kernelPackages.nvidiaPackages.production
+    else if nvidiaIsLegacy
+    then config.boot.kernelPackages.nvidiaPackages.${nvidiaLegacyPackages.${cfg.nvidia.generation}}
+    else config.boot.kernelPackages.nvidiaPackages.production;
 
   # Intel iGPU support for profiles that deliberately import the CPU-only
   # module (hybrid Intel + NVIDIA/AMD machines). The nixos-hardware
@@ -46,7 +47,11 @@ let
   # here keeps i5-12400F-style machines (no iGPU) free of Intel GPU packages.
   intelGpuPackages = with pkgs; [
     intel-media-driver
-    (if cfg.intelComputeRuntime == "legacy" then intel-compute-runtime-legacy1 else intel-compute-runtime)
+    (
+      if cfg.intelComputeRuntime == "legacy"
+      then intel-compute-runtime-legacy1
+      else intel-compute-runtime
+    )
     vpl-gpu-rt
     intel-vaapi-driver
   ];
@@ -54,8 +59,7 @@ let
     pkgsi686Linux.intel-media-driver
     pkgsi686Linux.intel-vaapi-driver
   ];
-in
-{
+in {
   options.my.hardware = {
     cpu = lib.mkOption {
       type = lib.types.enum [
@@ -203,9 +207,11 @@ in
 
     # Intel VA-API (only when an Intel GPU exists). Override
     # my.hardware.intelVaapiDriver = null on very old hardware.
-    environment.sessionVariables.LIBVA_DRIVER_NAME = lib.mkIf (
-      cfg.intelIgpu && cfg.intelVaapiDriver != null
-    ) cfg.intelVaapiDriver;
+    environment.sessionVariables.LIBVA_DRIVER_NAME =
+      lib.mkIf (
+        cfg.intelIgpu && cfg.intelVaapiDriver != null
+      )
+      cfg.intelVaapiDriver;
 
     hardware.nvidia = lib.mkIf hasNvidia {
       modesetting.enable = true;

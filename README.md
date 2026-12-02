@@ -186,20 +186,25 @@ Only `profile.nix` and `hardware-configuration.nix` are machine-generated.
 
 ```
 nixos-btw/
-├── flake.nix                 # nixpkgs + nixos-hardware + home-manager
+├── flake.nix                 # nixpkgs + nixos-hardware + home-manager + stylix
 ├── flake.lock
+├── local.nix                 # username, hostname, timezone, git identity
 ├── current-host              # last activated host (reused when it matches this disk)
 ├── install.sh                # one-command installer (existing NixOS or --fresh)
 ├── activate.sh               # detect + create host + nixos-rebuild switch
 ├── INSTALL.md                # copy-paste install guide for normal users
 ├── AGENTS.md                 # project skill policy (Ponytail + verification)
+├── statix.toml               # lint config
+├── .envrc                    # `use flake` for direnv/nix-direnv
+├── .github/workflows/        # eval, lint, build, update, format
 ├── .opencode/
 │   └── skills/nixos-btw/     # project skill loaded when working here
 ├── docs/
 │   └── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
 ├── modules/
 │   ├── hardware.nix          # CPU/GPU/form-factor options + conditional config
-│   ├── system.nix            # boot, Nix, network, locale, users, CLI tools
+│   ├── theming.nix           # Stylix palette, fonts, cursor
+│   ├── system.nix            # boot, Nix, network, locale, users, services
 │   ├── desktop.nix           # niri + Noctalia + greeter + PipeWire, Bluetooth, power
 │   ├── gaming.nix            # Steam, Proton-GE, MangoHud, Goverlay, GameMode, Gamescope
 │   └── home.nix              # home-manager wiring
@@ -216,6 +221,9 @@ nixos-btw/
 │   └── intel-nvidia-laptop/
 ├── home/
 │   ├── default.nix           # per-user config + dotfile symlinks
+│   ├── cli.nix               # fish, starship, zoxide, fzf, bat, lsd, direnv, nh
+│   ├── opencode.nix          # HM-managed OpenCode config + curated skills
+│   ├── opencode-AGENTS.md    # global OpenCode instructions
 │   └── apps/                 # real, editable app configs
 └── scripts/
     ├── lib.sh                # detection + host helpers
@@ -223,8 +231,8 @@ nixos-btw/
     ├── new-host.sh           # create a named host
     ├── detect-boot-entries.py # scan ESPs and add other-OS Limine entries
     ├── opencode-skills.json  # checked-in skill repo + curated skill manifest
-    ├── opencode-skills.sh    # install/update/check the OpenCode skill collection
-    ├── opencode-setup.sh     # MCPs + skills + Ponytail
+    ├── opencode-skills.sh    # clone/update/check the OpenCode skill repos
+    ├── opencode-setup.sh     # sync the vendor skill repos
     └── ...
 ```
 
@@ -447,6 +455,21 @@ niri msg action load-config-file
 Extra binds: `Mod+Shift+Return` fastfetch, `Mod+P` color picker,
 `Mod+Tab` Noctalia window switcher.
 
+### Theming, CLI and dev tooling
+
+- **Stylix** supplies the base16 palette, system fonts (JetBrains Mono Nerd
+  Font, Noto Sans/Serif/Emoji) and the Bibata cursor. Noctalia still owns
+  kitty/GTK/Qt/btop colors because those configs are symlinked from
+  `home/apps/`.
+- **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
+  direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
+  and `rebuild` / `update` for `nh`.
+- **Repo tooling**: `nix fmt` (Alejandra), `nix develop` (alejandra, statix,
+  deadnix, nh, nom, glow), `nix flake check --no-build`, and
+  `nix run nixpkgs#statix -- check .`.
+- **CI**: `.github/workflows/check.yml` evaluates, lints and builds both hosts;
+  `update.yml` updates the lock weekly; `format.yml` is a manual formatter.
+
 ## Gaming
 
 Installed: Steam (32-bit), Proton-GE, MangoHud, **Goverlay**, vkBasalt,
@@ -481,17 +504,18 @@ bash ~/nixos-btw/activate.sh
 
 ## OpenCode integrations
 
-These live in the user's OpenCode config, not in NixOS.
+OpenCode is managed declaratively by Home Manager in `home/opencode.nix`.
 
-Global config: `~/.config/opencode/opencode.jsonc`.
-
-- **GitMCP** — `https://gitmcp.io/docs` (remote MCP, query any GitHub repo)
-- **Context7** — `https://mcp.context7.com/mcp` (remote MCP, library docs)
-- **Ponytail** — `@dietrichgebert/ponytail` plugin, always-on lazy senior dev
-- **Curated skills** — 28 registered skills from the vendored repos below.
-  The complete repos live in `~/.config/opencode/skills-vendor/`; unregistered
-  skills can still be loaded by ID or read directly.
-- **Project skill** — `~/nixos-btw/.opencode/skills/nixos-btw` plus
+- **Config** — `~/.config/opencode/opencode.json`.
+- **Global instructions** — `~/.config/opencode/AGENTS.md`, generated from
+  `home/opencode-AGENTS.md`.
+- **Skills** — `~/.config/opencode/skills/<id>` symlinks to the curated
+  vendor repos. The complete repos live in
+  `~/.config/opencode/skills-vendor/`.
+- **Ponytail** — `@dietrichgebert/ponytail` plugin.
+- **MCP** — GitMCP (`https://gitmcp.io/docs`) and Context7
+  (`https://mcp.context7.com/mcp`), both remote.
+- **Project policy** — `~/nixos-btw/.opencode/skills/nixos-btw` plus
   `~/nixos-btw/AGENTS.md` enforce the project workflow and skill policy.
 
 Installed repos: Ponytail, Graphify, API Anything, GitHub Spec Kit,
@@ -502,34 +526,32 @@ Cloudflare Security Audit, and RTK.
 Superpowers and the other collections are installed as skills only, not as
 always-on plugins, so they do not fight Ponytail's ruleset.
 
-The skill list is checked in at `scripts/opencode-skills.json`. A new machine
-does not need to rediscover the repos: `install.sh` and `activate.sh` call
-`scripts/opencode-skills.sh --ensure`, which reads that manifest and installs
-anything missing.
+The skill list is checked in at `scripts/opencode-skills.json`. Home Manager
+owns the config and skill symlinks; `scripts/opencode-skills.sh --vendor-only`
+only clones/updates the vendor repos. `install.sh` and `activate.sh` call it
+automatically.
 
 Before changing this repo, the project `AGENTS.md` requires:
 
 ```bash
-bash ~/nixos-btw/scripts/opencode-skills.sh --check
+bash ~/nixos-btw/scripts/opencode-skills.sh --check-vendor
 ```
 
-If it fails, install first:
+If it fails, sync the vendor repos first:
 
 ```bash
-bash ~/nixos-btw/scripts/opencode-skills.sh
+bash ~/nixos-btw/scripts/opencode-skills.sh --vendor-only
 ```
 
-Re-install everything (MCPs + skills + Ponytail):
+Re-sync the vendor repos:
 
 ```bash
 bash ~/nixos-btw/scripts/opencode-setup.sh
 ```
 
-Only update/register the skills:
-
-```bash
-bash ~/nixos-btw/scripts/opencode-skills.sh
-```
+If an old hand-written `~/.config/opencode/opencode.jsonc` exists, Home Manager
+moves it to `opencode.jsonc.hm-backup` on the first activation because
+`.jsonc` takes precedence over the managed `opencode.json`.
 
 `python3`, `uv`, and `pnpm` are in `modules/system.nix` for the tool-backed
 skills. The Spec Kit and Graphify CLIs install to `~/.local/bin/specify` and

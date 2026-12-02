@@ -8,14 +8,31 @@
 #   * the same config follows you to another machine.
 #
 # Add a new app by creating ./apps/<app>/ and linking it below.
-
-{ config, pkgs, noctalia-official-plugins, noctalia-community-plugins, ... }:
-
-let
-  repo = "${config.home.homeDirectory}/nixos-btw";
-in
 {
-  imports = [ ./proton-drive.nix ];
+  config,
+  pkgs,
+  noctalia-official-plugins,
+  noctalia-community-plugins,
+  ...
+}: let
+  repo = "${config.home.homeDirectory}/nixos-btw";
+in {
+  imports = [
+    ./proton-drive.nix
+    ./cli.nix
+    ./opencode.nix
+  ];
+
+  # Noctalia templates own these app configs (they are symlinked from
+  # home/apps), so keep Stylix away from them.
+  stylix.targets = {
+    gtk.enable = false;
+    qt.enable = false;
+    kitty.enable = false;
+    btop.enable = false;
+    kde.enable = false;
+    opencode.enable = false;
+  };
 
   home.stateVersion = "26.11";
 
@@ -119,8 +136,6 @@ in
 
   # CachyOS app configs. Noctalia's theme templates write into these dirs
   # (kitty theme, btop theme, GTK css, Qt colors), so keep them in the repo.
-  xdg.configFile."fish".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/fish";
   xdg.configFile."kitty".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/kitty";
   xdg.configFile."btop".source =

@@ -313,8 +313,8 @@ sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
 if [ "${EUID:-$(id -u)}" -eq 0 ]; then
   echo "warning: run activate.sh as your user, not root; skipping OpenCode skills." >&2
 elif command -v opencode >/dev/null 2>&1; then
-  bash "$REPO/scripts/opencode-skills.sh" --ensure || \
-    echo "warning: could not verify/install OpenCode skills." >&2
+  bash "$REPO/scripts/opencode-skills.sh" --vendor-only || \
+    echo "warning: could not sync OpenCode skill repos." >&2
 fi
 
 echo

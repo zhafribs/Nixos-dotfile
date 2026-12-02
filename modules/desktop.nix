@@ -4,10 +4,12 @@
 # Noctalia shell autostarts from ~/.config/niri/config.kdl
 # (home/apps/niri/config.kdl in this repo).
 # Login screen: Noctalia Greeter on greetd.
-
-{ config, lib, pkgs, ... }:
-
-let
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
   # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
   # is not reliable across boots. Running it on the dGPU works consistently,
@@ -19,8 +21,7 @@ let
     if config.hardware.nvidia.prime.offload.enable
     then "nvidia-offload ${zapfastPkg}/bin/zapfast"
     else "${zapfastPkg}/bin/zapfast";
-in
-{
+in {
   # ------------------------------------------------------- compositor ----
   programs.niri.enable = true;
 
@@ -54,7 +55,7 @@ in
   };
 
   # The greeter's own wlroots compositor needs DRM/input devices.
-  users.users.greeter.extraGroups = [ "video" "render" "input" ];
+  users.users.greeter.extraGroups = ["video" "render" "input"];
 
   # nixpkgs' noctalia-greeter module (1.7.1) does not export XDG_DATA_DIRS, so
   # the greeter cannot see the niri session directory. Upstream's own module
@@ -99,7 +100,7 @@ in
     NIXOS_OZONE_WL = "1";
     XCURSOR_THEME = "Bibata-Modern-Ice";
     XCURSOR_SIZE = "24";
-    XCURSOR_PATH = [ "/run/current-system/sw/share/icons" ];
+    XCURSOR_PATH = ["/run/current-system/sw/share/icons"];
     QT_QPA_PLATFORM = "wayland;xcb";
     QT_QPA_PLATFORMTHEME = "qt6ct";
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
@@ -116,6 +117,10 @@ in
     gnome-notes
     gnome-calculator
     qview
+    imv
+    mpv
+    converseen
+    discord
     localsend
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
