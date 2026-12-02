@@ -108,6 +108,11 @@ update_command = "cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw
 
 [plugin_settings."kenn/keybind-cheatsheet"]
 niri_config = "/home/zhafrisbs/nixos-btw/home/apps/niri/config.kdl"
+compositor = "niri"
+columns = 2
+merge_sequential = true
+show_actions = true
+show_undescribed = true
 
 [plugins]
 enabled = [ "avivbintangaringga/nix-monitor", "tmelik/system-monitor", "kenn/keybind-cheatsheet" ]

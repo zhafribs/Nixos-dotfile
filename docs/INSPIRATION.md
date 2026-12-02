@@ -103,10 +103,11 @@ instead of plain `warp-mouse-to-focus`.
 | MateusAquino/nixconf | `blackbartblues/keymap` Noctalia panel on `F1`, plus per-bind overlay titles |
 | Mohamed-Badry/nixos-dotfiles | `kenn/keybind-cheatsheet` Noctalia panel (same as this repo had) |
 
-This repo now uses niri's native overlay on `Mod+Shift+/`. It is instant, has no
-plugin dependency, and shows the hardcoded important binds plus binds with a
-`hotkey-overlay-title`. If you want a full searchable panel instead, the
-`blackbartblues/keymap` plugin from `nixconf` is the closest alternative.
+This repo keeps the maintained `kenn/keybind-cheatsheet` plugin and tunes it
+(`compositor = "niri"`, `show_actions = true`, 2 columns, merged numbered runs).
+`nixconf`'s `blackbartblues/keymap` panel is richer, but it is marked deprecated
+upstream, so it is not the default. The native niri overlay is still available
+through `niri msg action show-hotkey-overlay` if you want a no-plugin fallback.
 
 ## Bigger features, only if needed
 

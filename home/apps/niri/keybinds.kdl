@@ -31,7 +31,7 @@ binds {
     Mod+Shift+L { spawn-sh "noctalia msg session lock"; }
     Mod+Shift+Q { spawn-sh "noctalia msg panel-toggle session"; }
     Mod+Shift+W { spawn-sh "noctalia msg panel-toggle wallpaper"; }
-    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { show-hotkey-overlay; }
+    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet"; }
     Mod+Alt+Period { spawn-sh "noctalia msg panel-toggle launcher /emo"; }
     Alt+Tab { spawn-sh "noctalia msg window-switcher hold"; }
     Alt+Shift+Tab { spawn-sh "noctalia msg window-switcher hold reverse"; }
