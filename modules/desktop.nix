@@ -8,10 +8,10 @@
 { config, lib, pkgs, ... }:
 
 let
-  # ZapFast 0.21.3 cannot create a GL context on the Intel GPU under native
-  # Wayland (glutin rejects mesa's EGL display handle). It works two ways:
-  #   - XWayland + mesa GLX (Intel, no dGPU wake-up)  -> default
-  #   - native Wayland on the NVIDIA GPU (nvidia-offload)
+  # ZapFast cannot create a GL context on the Intel GPU under native Wayland
+  # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
+  # is not reliable across boots. Running it on the dGPU works consistently,
+  # so that is the only launcher we install.
   zapfastPkg = pkgs.zapfast;
 in
 {
@@ -112,9 +112,6 @@ in
     qview
     localsend
     zapfastPkg
-    (writeShellScriptBin "zapfast-intel" ''
-      exec env -u WAYLAND_DISPLAY __GLX_VENDOR_LIBRARY_NAME=mesa ${zapfastPkg}/bin/zapfast "$@"
-    '')
     (writeShellScriptBin "zapfast-nvidia" ''
       exec nvidia-offload ${zapfastPkg}/bin/zapfast "$@"
     '')
