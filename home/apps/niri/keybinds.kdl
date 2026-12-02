@@ -48,8 +48,9 @@ binds {
     // #"Columns"
     Mod+F { maximize-column; }
     Mod+R { switch-preset-column-width; }
-    Mod+BracketLeft { consume-or-expel-window-left; }
-    Mod+BracketRight { consume-or-expel-window-right; }
+    // After the move, re-run focus-follows-mouse under the stationary cursor.
+    Mod+BracketLeft { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-or-expel-window-left"; }
+    Mod+BracketRight { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-or-expel-window-right"; }
     Mod+Comma { consume-window-into-column; }
     Mod+Equal { set-column-width "+10%"; }
     Mod+Left { focus-column-left; }

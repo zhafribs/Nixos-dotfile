@@ -142,6 +142,7 @@ in
     grim
     slurp
     wl-clipboard
+    wlrctl
     brightnessctl
     ddcutil
     xwayland-satellite
