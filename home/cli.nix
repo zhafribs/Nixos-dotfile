@@ -13,8 +13,8 @@
       shellAliases = {
         cat = "bat";
         top = "btop";
-        rebuild = "nh os switch";
-        update = "nh os switch --update";
+        rebuild = "bash ~/nixos-btw/activate.sh";
+        update = "nix flake update --flake ~/nixos-btw && bash ~/nixos-btw/activate.sh";
       };
 
       interactiveShellInit = ''
