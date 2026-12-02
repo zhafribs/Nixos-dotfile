@@ -107,7 +107,7 @@ branch = "nixos-26.11"
 update_command = "cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh"
 
 [plugin_settings."kenn/keybind-cheatsheet"]
-niri_config = "/home/zhafrisbs/nixos-btw/home/apps/niri/config.kdl"
+niri_config = "/home/zhafrisbs/.config/niri/config.kdl"
 compositor = "niri"
 columns = 2
 merge_sequential = true

@@ -28,3 +28,6 @@ To add an app:
 
 If `~/.config/<app>` already exists, home-manager moves it to
 `~/.config/<app>.hm-backup` and replaces it with the link.
+
+Exception: `home/apps/niri/` only keeps the live pieces (`noctalia.kdl`,
+`scripts/`). The main niri config is generated from `home/niri/*.nix`.

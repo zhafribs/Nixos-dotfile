@@ -21,6 +21,7 @@ in {
     ./proton-drive.nix
     ./cli.nix
     ./opencode.nix
+    ./niri
   ];
 
   # Noctalia templates own these app configs (they are symlinked from
@@ -76,9 +77,7 @@ in {
   xdg.configFile."MangoHud".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/MangoHud";
 
-  # Niri config (Noctalia autostart + keybinds).
-  xdg.configFile."niri".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/niri";
+  # niri config is generated from ./niri/*.nix (see home/niri/default.nix).
 
   # Noctalia hand-written config. Keep it as a single file so extra generated
   # fragments (plugin sources) can live next to it.
@@ -126,7 +125,7 @@ in {
 
     # Keybind cheatsheet: force the niri parser and show what each key does.
     [plugin_settings."kenn/keybind-cheatsheet"]
-    niri_config = "/home/zhafrisbs/nixos-btw/home/apps/niri/config.kdl"
+    niri_config = "${config.home.homeDirectory}/.config/niri/config.kdl"
     compositor = "niri"
     columns = 2
     merge_sequential = true

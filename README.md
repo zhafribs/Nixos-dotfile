@@ -224,6 +224,7 @@ nixos-btw/
 │   ├── cli.nix               # fish, starship, zoxide, fzf, bat, lsd, direnv, nh
 │   ├── opencode.nix          # HM-managed OpenCode config + curated skills
 │   ├── opencode-AGENTS.md    # global OpenCode instructions
+│   ├── niri/                 # niri settings/binds/rules as .nix
 │   └── apps/                 # real, editable app configs
 └── scripts/
     ├── lib.sh                # detection + host helpers
@@ -371,6 +372,9 @@ If `~/.config/<app>` already exists, home-manager keeps it as
 `~/.config/<app>.hm-backup` and replaces it with the symlink. See
 `home/apps/README.md`.
 
+Exception: niri is generated from `home/niri/*.nix`; only its live pieces
+(`noctalia.kdl`, `scripts/`) stay symlinked from `home/apps/niri/`.
+
 ## Desktop: niri + Noctalia
 
 - **Compositor**: `niri` (scrollable tiling Wayland compositor) from nixpkgs.
@@ -380,9 +384,21 @@ If `~/.config/<app>` already exists, home-manager keeps it as
   (`services.displayManager.noctalia-greeter`). SDDM and KDE Plasma are gone.
 - **XWayland**: enabled explicitly (the niri module leaves it off) so Steam and
   X11 games work.
+- **Keyring**: GNOME Keyring (libsecret) with **Seahorse** for inspecting and
+  managing stored passwords/keys.
+- **Flatpak**: `services.flatpak` is enabled, so Flatpak apps and runtimes work
+  without extra setup.
+- **OBS Studio**: installed for screen recording and streaming.
 
-The niri config lives in `home/apps/niri/config.kdl` and is symlinked to
-`~/.config/niri` by home-manager. Edit it normally; niri reloads on save.
+The niri config is generated from `home/niri/*.nix`: `settings.nix` (input,
+output, layout, autostart), `binds.nix` (keybinds as data), and `rules.nix`
+(window/layer rules). Home Manager renders them to `~/.config/niri/config.kdl`.
+Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` and
+`scripts/` stay live symlinks because Noctalia rewrites the palette and the
+refresh script runs at login.
+
+Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
+focuses it; Discord opens there automatically.
 
 Refresh rate is not hardcoded. `home/apps/niri/scripts/output-refresh.sh`
 runs at login, picks the highest refresh rate for each monitor's current
@@ -397,31 +413,36 @@ per-machine setting. Run it manually after connecting a new monitor if needed:
 Focus follows the mouse only for windows already fully on screen
 (`focus-follows-mouse max-scroll-amount="0%"`), so hovering a partially
 visible window does not scroll the view. Pointer warping is off by default;
-uncomment `warp-mouse-to-focus` in `home/apps/niri/config.kdl` (or use
+uncomment `warp-mouse-to-focus` in `home/niri/settings.nix` (or use
 `warp-mouse-to-focus mode="center-xy"`) if you want it.
 
 Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to niri:
 **kitty** (terminal), **Dolphin** (files), **GNOME Text Editor**, **GNOME
-Notes**, **GNOME Calculator**, **qview** (images), Firefox, and btop. Noctalia
-templates theme kitty/GTK/Qt from the wallpaper palette.
+Notes**, **GNOME Calculator**, **qview** (images), Firefox, btop, OBS Studio,
+and Seahorse. Noctalia templates theme kitty/GTK/Qt from the wallpaper
+palette. Dolphin stays the file manager: it is the most feature-complete of
+the listed options and is already the MIME handler and udiskie target. Walker
+would duplicate Noctalia's launcher; superfile is a TUI companion, not a
+replacement.
 
 | Key | Action |
 | --- | --- |
-| `Mod+Return` | kitty terminal |
+| `Mod+B` | Firefox |
 | `Mod+E` | Dolphin |
-| `Mod+T` | GNOME Text Editor |
+| `Mod+T` | kitty terminal |
+| `Mod+Y` | GNOME Text Editor |
 | `Mod+N` | GNOME Notes |
 | `Mod+C` | GNOME Calculator |
-| `Mod+W` | Firefox |
 | `Ctrl+Shift+Escape` | btop (in kitty) |
 | `Mod+Space` | Noctalia launcher |
 | `Mod+Z` | Noctalia settings |
 | `Mod+X` | Noctalia control center |
-| `Mod+A` | notifications |
+| `Mod+Shift+A` | notifications |
 | `Mod+Shift+W` | wallpaper panel |
 | `Mod+Shift+/` | keybind cheatsheet (Noctalia panel) |
 | `Mod+V` | clipboard history |
-| `Mod+Alt+C` | session menu |
+| `Mod+Shift+Q` | session menu |
+| `Mod+Ctrl+D` | Discord workspace |
 | `Mod+O` | niri overview |
 | `Alt+Tab` | Noctalia window switcher |
 | `Mod+Shift+L` | lock screen |
@@ -446,14 +467,14 @@ restarts the shell):
 bash ~/nixos-btw/scripts/noctalia-reset.sh
 ```
 
-Then reload niri for new window rules/keybinds:
+Then rebuild and reload niri for new window rules/keybinds:
 
 ```bash
+bash ~/nixos-btw/activate.sh
 niri msg action load-config-file
 ```
 
-Extra binds: `Mod+Shift+Return` fastfetch, `Mod+P` color picker,
-`Mod+Tab` Noctalia window switcher.
+Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 
 ### Theming, CLI and dev tooling
 
@@ -466,8 +487,9 @@ Extra binds: `Mod+Shift+Return` fastfetch, `Mod+P` color picker,
   `rebuild` / `update` (which call `activate.sh` so the correct host is
   detected), and `push` (commit all changes and push with `git-sync.sh`).
 - **Repo tooling**: `nix fmt` (Alejandra), `nix develop` (alejandra, statix,
-  deadnix, nh, nom, glow), `nix flake check --no-build`, and
-  `nix run nixpkgs#statix -- check .`.
+  deadnix, nh, nom, glow, gitleaks), `nix flake check --no-build`, and
+  `nix run nixpkgs#statix -- check .`. `gitleaks detect --source .` scans the
+  repo for committed secrets.
 - **CI**: `.github/workflows/check.yml` evaluates, lints and builds both hosts;
   `update.yml` updates the lock weekly; `format.yml` is a manual formatter.
 

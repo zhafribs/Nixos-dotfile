@@ -1,8 +1,8 @@
 # Desktop: niri (Wayland compositor) + Noctalia shell + Noctalia greeter.
 # No KDE Plasma / SDDM.
 #
-# Noctalia shell autostarts from ~/.config/niri/config.kdl
-# (home/apps/niri/config.kdl in this repo).
+# Noctalia shell autostarts from the generated ~/.config/niri/config.kdl
+# (rendered from home/niri/*.nix).
 # Login screen: Noctalia Greeter on greetd.
 {
   config,
@@ -37,6 +37,9 @@ in {
     enable = true;
     binfmt = true;
   };
+
+  # Screen recording / streaming. Add plugins with programs.obs-studio.plugins.
+  programs.obs-studio.enable = true;
 
   # ------------------------------------------------------ login screen ----
   # Noctalia Greeter (greetd). This replaces SDDM; the module also enables

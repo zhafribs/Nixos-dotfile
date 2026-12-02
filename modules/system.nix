@@ -121,6 +121,13 @@ in {
     };
     services.resolved.enable = true;
 
+    # App secrets / libsecret (Chromium, Electron, SSH askpass).
+    services.gnome.gnome-keyring.enable = true;
+    programs.seahorse.enable = true;
+
+    # Flatpak runtime for apps that are not packaged in nixpkgs.
+    services.flatpak.enable = true;
+
     services.openssh = {
       enable = true;
       openFirewall = true;
@@ -234,6 +241,7 @@ in {
       unzip
       file
       btop
+      gitleaks
     ];
   };
 }

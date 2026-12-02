@@ -97,6 +97,7 @@
         nh
         nix-output-monitor
         glow
+        gitleaks
       ];
     };
   };
