@@ -34,6 +34,14 @@ in {
     # RustDesk ID/password instead of generating a new one. Later service
     # updates are left alone.
     preStart = ''
+      # The official .deb dlopens the absolute path
+      # /usr/lib/rustdesk/libdrmtap.so.0. Put the packaged helper there so
+      # DRM capture is not disabled at startup.
+      ${pkgs.coreutils}/bin/mkdir -p /usr/lib/rustdesk
+      ${pkgs.coreutils}/bin/ln -sfn \
+        ${rustdesk}/lib/libdrmtap.so.0 \
+        /usr/lib/rustdesk/libdrmtap.so.0
+
       if [ ! -f /root/.config/rustdesk/RustDesk.toml ] \
         && [ -f ${home}/.config/rustdesk/RustDesk.toml ]; then
         ${pkgs.coreutils}/bin/install -d -m 700 /root/.config/rustdesk
