@@ -6,7 +6,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }: let
   manifest = builtins.fromJSON (builtins.readFile ../scripts/opencode-skills.json);
@@ -41,10 +40,6 @@ in {
     inherit skills;
     context = ./opencode-AGENTS.md;
   };
-
-  home.activation.opencodeSkills = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    ${pkgs.bash}/bin/bash ${../scripts/opencode-skills.sh} --vendor-only || true
-  '';
 
   # OpenCode prefers opencode.jsonc over HM's opencode.json. Move an old
   # hand-written .jsonc aside once so the declarative config takes effect.
