@@ -8,7 +8,7 @@
   stylix = {
     enable = true;
     polarity = "dark";
-    base16Scheme = "${pkgs.base16-schemes}/share/themes/catppuccin-mocha.yaml";
+    base16Scheme = ./catppuccin-mocha.yaml;
     image = ../home/apps/noctalia/wallpapers/current.jpg;
 
     fonts = {
