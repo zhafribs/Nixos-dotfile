@@ -195,8 +195,21 @@ for line in "${REPO_LINES[@]}"; do
   dest="$VENDOR/$name"
   if [ -d "$dest/.git" ]; then
     echo "Updating $name"
-    git -C "$dest" pull --ff-only --depth 1 >/dev/null 2>&1 || \
-      echo "  warning: could not update $name; keeping the existing checkout" >&2
+    if ! git -C "$dest" pull --ff-only --depth 1 >/dev/null 2>&1; then
+      branch="$(git -C "$dest" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+      # Upstream occasionally force-pushes, which makes a shallow clone
+      # "diverge". Vendor checkouts are read-only, so if the worktree is clean
+      # reset it to the remote branch. Dirty checkouts are left untouched.
+      if [ -n "$branch" ] && [ "$branch" != "HEAD" ] \
+        && [ -z "$(git -C "$dest" status --porcelain 2>/dev/null)" ] \
+        && git -C "$dest" fetch --depth 1 origin "$branch" >/dev/null 2>&1; then
+        echo "  upstream diverged; resetting clean checkout to origin/$branch"
+        git -C "$dest" reset --hard "origin/$branch" >/dev/null 2>&1 || \
+          echo "  warning: could not update $name; keeping the existing checkout" >&2
+      else
+        echo "  warning: could not update $name; keeping the existing checkout" >&2
+      fi
+    fi
   elif [ -e "$dest" ]; then
     echo "Keeping existing $dest (not a git checkout)"
   else
