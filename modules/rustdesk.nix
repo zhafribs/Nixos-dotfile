@@ -33,6 +33,7 @@
     done
     exec /run/wrappers/bin/sudo "''${out[@]}"
   '';
+  libdrmtap = pkgs.callPackage ../pkgs/libdrmtap.nix {};
   rustdesk = pkgs.callPackage ../pkgs/rustdesk-unattended.nix {inherit sudoShim;};
   user = config.my.username;
   home = config.users.users.${user}.home;
@@ -62,7 +63,7 @@ in {
       # DRM capture is not disabled at startup.
       ${pkgs.coreutils}/bin/mkdir -p /usr/lib/rustdesk
       ${pkgs.coreutils}/bin/ln -sfn \
-        ${rustdesk}/lib/libdrmtap.so.0 \
+        ${libdrmtap}/lib/libdrmtap.so.0 \
         /usr/lib/rustdesk/libdrmtap.so.0
 
       if [ ! -f /root/.config/rustdesk/RustDesk.toml ] \
