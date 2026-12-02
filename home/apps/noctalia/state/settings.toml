@@ -5,7 +5,6 @@ ui_scale = 0.95000000670552254
 
 [bar.default]
 background_opacity = 0.69999998435378075
-center = [ "spacer_1", "clock", "keybinds", "widget_2", "widget_3" ]
 end = [
     "media",
     "spacer_1",
@@ -14,7 +13,7 @@ end = [
     "workspaces",
     "spacer_1",
     "tray",
-    "widget",
+    "keybinds",
     "notifications",
     "brightness",
     "bluetooth",
@@ -74,6 +73,10 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
         show_unlock_hint = true
         show_weather = true
 
+[plugin_settings."avivbintangaringga/nix-monitor"]
+branch = "nixos-unstable"
+update_command = "cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen"
+
 [plugin_settings."kenn/keybind-cheatsheet"]
 niri_config = "/home/zhafrisbs/nixos-btw/home/apps/niri/config.kdl"
 
@@ -107,14 +110,5 @@ type = "kenn/keybind-cheatsheet:keybinds"
 [widget.launcher]
 enabled = false
 
-[widget.widget]
-type = "blackbartblues/keymap:widget"
-
-[widget.widget_2]
-type = "0rgl/localsend-plus:widget"
-
-[widget.widget_3]
-type = "mera/localsend:widget"
-[plugin_settings."avivbintangaringga/nix-monitor"]
-branch = "nixos-unstable"
-update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen'
+[widget.spacer_1]
+enabled = false

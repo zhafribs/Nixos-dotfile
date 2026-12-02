@@ -167,7 +167,7 @@ in
       pciutils
       usbutils
       lm_sensors
-      nvtop
+      nvtopPackages.full
       curl
       wget
       unzip

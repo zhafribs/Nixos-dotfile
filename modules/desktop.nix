@@ -111,6 +111,7 @@ in
     gnome-calculator
     qview
     localsend
+    rustdesk-flutter
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
       exec nvidia-offload ${zapfastPkg}/bin/zapfast "$@"
