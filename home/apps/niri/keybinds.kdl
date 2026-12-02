@@ -48,9 +48,11 @@ binds {
     // #"Columns"
     Mod+F { maximize-column; }
     Mod+R { switch-preset-column-width; }
-    // After the move, re-run focus-follows-mouse under the stationary cursor.
-    Mod+BracketLeft { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-or-expel-window-left"; }
-    Mod+BracketRight { spawn-sh "$HOME/nixos-btw/scripts/niri-pointer-focus.sh consume-or-expel-window-right"; }
+    // After the move, focus the column that took the place where the window
+    // was (the one the pointer usually sits over). niri allows one action per
+    // keybind, so the follow-up goes through the IPC.
+    Mod+BracketLeft repeat=false { spawn-sh "niri msg action consume-or-expel-window-left; sleep 0.05; niri msg action focus-column-right"; }
+    Mod+BracketRight repeat=false { spawn-sh "niri msg action consume-or-expel-window-right; sleep 0.05; niri msg action focus-column-left"; }
     Mod+Comma { consume-window-into-column; }
     Mod+Equal { set-column-width "+10%"; }
     Mod+Left { focus-column-left; }
