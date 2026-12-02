@@ -25,8 +25,9 @@ input {
     // to scroll it into view.
     focus-follows-mouse
 
-    // Move the pointer to the window that takes focus (new windows included).
-    warp-mouse-to-focus
+    // warp-mouse-to-focus removed: niri also warps when the MRU window regains
+    // focus after closing one (Mod+Q), which yanks the pointer back. Re-add
+    // this line if the jump to newly opened windows is missed.
 }
 
 // Built-in laptop panel. List connectors/modes with `niri msg outputs`.
