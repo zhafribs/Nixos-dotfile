@@ -104,7 +104,7 @@ in
     # Nix Monitor: make the panel's Update button run our flake update
     # instead of doing nothing (update_command defaults to empty).
     [plugin_settings."avivbintangaringga/nix-monitor"]
-    branch = "nixos-unstable"
+    branch = "nixos-26.11"
     update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen'
   '';
 

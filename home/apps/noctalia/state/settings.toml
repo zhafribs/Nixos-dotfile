@@ -74,7 +74,7 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
         show_weather = true
 
 [plugin_settings."avivbintangaringga/nix-monitor"]
-branch = "nixos-unstable"
+branch = "nixos-26.11"
 update_command = "cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen"
 
 [plugin_settings."kenn/keybind-cheatsheet"]
