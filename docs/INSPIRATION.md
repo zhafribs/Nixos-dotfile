@@ -90,6 +90,24 @@ focus-follows-mouse max-scroll-amount="0%"
 to focus it. If you want cursor warping, use `warp-mouse-to-focus mode="center-xy"`
 instead of plain `warp-mouse-to-focus`.
 
+## Keybind cheatsheet patterns
+
+| Repo | How it shows the cheatsheet |
+| --- | --- |
+| volnixos | niri native overlay: `Mod+Slash { show-hotkey-overlay; }` |
+| Spike-dotfiles | niri native overlay: `Mod+Shift+Slash { show-hotkey-overlay; }` |
+| nixeljam | niri native overlay: `Mod+Shift+Slash { show-hotkey-overlay; }` |
+| spitfire05/nixos-dotfiles | niri native overlay via home-manager |
+| MonkyMars/dotfiles | native overlay with `hotkey-overlay-title="Show Hotkeys"` |
+| Atemo-C/NixOS-configuration | native overlay on `Super+H` |
+| MateusAquino/nixconf | `blackbartblues/keymap` Noctalia panel on `F1`, plus per-bind overlay titles |
+| Mohamed-Badry/nixos-dotfiles | `kenn/keybind-cheatsheet` Noctalia panel (same as this repo had) |
+
+This repo now uses niri's native overlay on `Mod+Shift+/`. It is instant, has no
+plugin dependency, and shows the hardcoded important binds plus binds with a
+`hotkey-overlay-title`. If you want a full searchable panel instead, the
+`blackbartblues/keymap` plugin from `nixconf` is the closest alternative.
+
 ## Bigger features, only if needed
 
 - **`disko`** (nixeljam, ctknightdev, volnixos) — declarative disk layout.

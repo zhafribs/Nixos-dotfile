@@ -411,6 +411,7 @@ templates theme kitty/GTK/Qt from the wallpaper palette.
 | `Mod+X` | Noctalia control center |
 | `Mod+A` | notifications |
 | `Mod+Shift+W` | wallpaper panel |
+| `Mod+Shift+/` | niri hotkey overlay (cheatsheet) |
 | `Mod+V` | clipboard history |
 | `Mod+Alt+C` | session menu |
 | `Mod+O` | niri overview |
