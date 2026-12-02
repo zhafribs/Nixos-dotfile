@@ -1,29 +1,323 @@
 #!/usr/bin/env bash
 # Build and activate this flake on the current machine.
 #
-#   bash ~/nixos-btw/activate.sh            # host from ./current-host
-#   bash ~/nixos-btw/activate.sh otherpc    # explicit host
+#   bash ~/nixos-btw/activate.sh
+#       Detect this machine's CPU/GPU, then use (or create) the host named
+#       after the matching profile, e.g. intel-nvidia or intel-nvidia-laptop.
+#
+#   bash ~/nixos-btw/activate.sh intel-nvidia
+#       Force a profile (creates hosts/intel-nvidia if it does not exist).
+#
+#   bash ~/nixos-btw/activate.sh my-custom-host
+#       Use an existing directory under hosts/.
 #
 # /etc/nixos is intentionally not used or modified: the flake in this folder
 # is the single source of truth.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HOST="${1:-$(cat "$REPO/current-host" 2>/dev/null || echo omen)}"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
+REPO="$(cd "$SCRIPT_DIR" && pwd)"
+HOSTS_DIR="$REPO/hosts"
+PROFILES_DIR="$REPO/profiles"
+# shellcheck source=scripts/lib.sh
+source "$REPO/scripts/lib.sh"
 
-if [ ! -d "$REPO/hosts/$HOST" ]; then
-  echo "Unknown host '$HOST'. Available hosts:" >&2
-  find "$REPO/hosts" -mindepth 1 -maxdepth 1 -type d -printf '  %f\n' >&2
+usage() {
+  cat <<'EOF'
+Usage: activate.sh [options] [host-or-profile]
+
+  (no argument)              detect this machine and use/create its profile host
+  <profile>                  e.g. intel-nvidia, intel-nvidia-laptop, amd-amd
+  <host>                     an existing directory under hosts/
+
+Options:
+  -d, --detect               show the detected hardware/profile and exit
+  -l, --list                 list profiles and hosts, then exit
+  -r, --regenerate           regenerate hardware-configuration.nix
+  -f, --force                switch even if the host's disk UUIDs differ
+      --host NAME            host directory to use/create
+      --profile NAME         profile to write into the host
+  -h, --help                 show this help
+
+Examples:
+  bash ~/nixos-btw/activate.sh
+  bash ~/nixos-btw/activate.sh intel-nvidia-laptop
+  bash ~/nixos-btw/activate.sh --host work-pc --profile amd-amd
+EOF
+}
+
+die() {
+  echo "error: $*" >&2
   exit 1
+}
+
+validate_profile() {
+  [ -f "$PROFILES_DIR/$1.nix" ] || die "unknown profile '$1' (see --list)"
+}
+
+resolve_alias() {
+  case "$1" in
+    omen) echo intel-nvidia-laptop ;;
+    msi-home) echo intel-nvidia ;;
+    *) echo "$1" ;;
+  esac
+}
+
+machine_suffix() {
+  local id
+  id=$(cat /etc/machine-id 2>/dev/null || true)
+  [ -n "$id" ] || id=$(hostname 2>/dev/null || echo pc)
+  printf '%s' "$id" | tr -cd '[:alnum:]' | cut -c1-8
+}
+
+list_profiles() {
+  echo "Profiles:"
+  local file name desc
+  while IFS= read -r file; do
+    name=$(basename "$file" .nix)
+    desc=$(sed -n '1s/^# *//p' "$file")
+    printf '  %-24s %s\n' "$name" "$desc"
+  done < <(find "$PROFILES_DIR" -maxdepth 1 -name '*.nix' | sort)
+}
+
+list_hosts() {
+  echo "Hosts:"
+  local dir name prof marker rc
+  for dir in "$HOSTS_DIR"/*/; do
+    [ -d "$dir" ] || continue
+    name=$(basename "$dir")
+    prof=$(host_profile "$dir" 2>/dev/null || true)
+    [ -n "$prof" ] || prof="(no profile)"
+    if host_matches_machine "$dir"; then rc=0; else rc=$?; fi
+    case "$rc" in
+      0) marker="  <- this machine" ;;
+      2) marker="  (disk check unavailable)" ;;
+      *) marker="" ;;
+    esac
+    printf '  %-24s %s%s\n' "$name" "$prof" "$marker"
+  done
+  if [ -f "$REPO/current-host" ]; then
+    echo
+    printf 'Current host: %s\n' "$(cat "$REPO/current-host")"
+  fi
+}
+
+show_detection() {
+  echo "Detected hardware:"
+  bash "$REPO/scripts/detect-hardware.sh" --human
+  echo
+  local candidate="$HOSTS_DIR/$DETECTED_PROFILE"
+  if [ -d "$candidate" ]; then
+    if host_matches_machine "$candidate"; then
+      echo "Existing host '$DETECTED_PROFILE' matches this disk."
+    else
+      local rc=$?
+      if [ "$rc" = 1 ]; then
+        echo "Host '$DETECTED_PROFILE' exists but belongs to another disk; a suffixed host will be created."
+      else
+        echo "Host '$DETECTED_PROFILE' exists; disk match could not be verified."
+      fi
+    fi
+  else
+    echo "Host '$DETECTED_PROFILE' does not exist yet; it will be created."
+  fi
+}
+
+# ------------------------------------------------------------ arguments ----
+mode=activate
+force=0
+regenerate=0
+host_override=""
+profile_arg=""
+positional=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -d | --detect)
+      mode=detect
+      shift
+      ;;
+    -l | --list)
+      mode=list
+      shift
+      ;;
+    -f | --force)
+      force=1
+      shift
+      ;;
+    -r | --regenerate)
+      regenerate=1
+      shift
+      ;;
+    --host)
+      host_override="${2:-}"
+      [ -n "$host_override" ] || die "--host needs a name"
+      shift 2
+      ;;
+    --profile)
+      profile_arg="${2:-}"
+      [ -n "$profile_arg" ] || die "--profile needs a name"
+      shift 2
+      ;;
+    --)
+      shift
+      positional="${1:-}"
+      break
+      ;;
+    -*)
+      die "unknown option '$1' (try --help)"
+      ;;
+    *)
+      [ -z "$positional" ] || die "too many arguments"
+      positional="$1"
+      shift
+      ;;
+  esac
+done
+
+detect_hardware
+
+if [ "$DETECTED_GPU" = nvidia ] && [ "$DETECTED_NVIDIA_GENERATION" = auto ]; then
+  echo "warning: unknown NVIDIA generation; assuming Turing or newer." >&2
+  echo "         Override with NVIDIA_GENERATION=pascal (or kepler, maxwell, ...)." >&2
 fi
 
-echo "$HOST" > "$REPO/current-host"
+case "$mode" in
+  list)
+    list_profiles
+    echo
+    list_hosts
+    exit 0
+    ;;
+  detect)
+    show_detection
+    exit 0
+    ;;
+esac
 
-# NIX_CONFIG makes --flake work even before flakes are enabled in the system.
-sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
-  nixos-rebuild switch --flake "$REPO#$HOST"
+# -------------------------------------------------------- pick the host ----
+profile=""
+host=""
+
+if [ -n "$profile_arg" ]; then
+  profile_arg=$(resolve_alias "$profile_arg")
+  validate_profile "$profile_arg"
+  profile="$profile_arg"
+fi
+
+if [ -n "$positional" ]; then
+  positional=$(resolve_alias "$positional")
+  if [ -d "$HOSTS_DIR/$positional" ]; then
+    host="$positional"
+    if [ -z "$profile" ]; then
+      profile=$(host_profile "$HOSTS_DIR/$host" 2>/dev/null || true)
+      [ -n "$profile" ] || die "host '$host' has no profile; use --profile <name>"
+    fi
+  elif [ -f "$PROFILES_DIR/$positional.nix" ]; then
+    [ -n "$profile" ] || profile="$positional"
+    host="${host_override:-$positional}"
+  else
+    die "unknown host or profile '$positional' (see --list)"
+  fi
+fi
+
+if [ -n "$host_override" ] && [ -z "$host" ]; then
+  host="$host_override"
+  if [ -z "$profile" ] && [ -d "$HOSTS_DIR/$host" ]; then
+    profile=$(host_profile "$HOSTS_DIR/$host" 2>/dev/null || true)
+  fi
+fi
+
+# No explicit host: reuse current-host when it really belongs to this disk
+# (this preserves custom host names), otherwise fall back to auto-detection.
+if [ -z "$host" ] && [ -z "$profile" ] && [ -f "$REPO/current-host" ]; then
+  current=$(cat "$REPO/current-host" 2>/dev/null || true)
+  if [ -n "$current" ] && [ -d "$HOSTS_DIR/$current" ] &&
+    host_matches_machine "$HOSTS_DIR/$current"; then
+    host="$current"
+    profile=$(host_profile "$HOSTS_DIR/$host" 2>/dev/null || true)
+  fi
+fi
+
+if [ -z "$host" ]; then
+  # Auto mode: name the host after the detected profile.
+  [ -n "$profile" ] || profile="$DETECTED_PROFILE"
+  validate_profile "$profile"
+  host="$profile"
+
+  if [ -d "$HOSTS_DIR/$host" ]; then
+    if host_matches_machine "$HOSTS_DIR/$host"; then
+      : # same machine
+    else
+      rc=$?
+      if [ "$rc" = 1 ]; then
+        # Same profile, different machine (e.g. two identical laptops).
+        base="$profile-$(machine_suffix)"
+        host="$base"
+        if [ -d "$HOSTS_DIR/$host" ] && ! host_matches_machine "$HOSTS_DIR/$host"; then
+          host="$base-$RANDOM"
+        fi
+        echo "Profile host '$profile' belongs to another disk; using '$host'."
+      else
+        echo "warning: could not verify that '$host' belongs to this disk." >&2
+      fi
+    fi
+  fi
+fi
+
+[ -n "$profile" ] || die "could not determine a profile; pass one explicitly (see --list)"
+validate_profile "$profile"
+
+host_dir="$HOSTS_DIR/$host"
+
+# --------------------------------------------------- create / update host ----
+if [ -d "$host_dir" ]; then
+  if host_matches_machine "$host_dir"; then
+    : # ok
+  else
+    rc=$?
+    if [ "$rc" = 1 ] && [ "$force" != 1 ]; then
+      die "host '$host' was generated for a different disk (UUID mismatch).
+Use --force to switch anyway, or --host <new-name> to create a separate host."
+    fi
+    [ "$rc" = 2 ] && echo "warning: could not verify the disk UUIDs of host '$host'." >&2
+  fi
+
+  if [ "$regenerate" = 1 ]; then
+    generate_hardware_config "$host_dir" 1
+  fi
+else
+  generate_hardware_config "$host_dir" 0
+  write_host_default "$host_dir" "$host"
+fi
+
+# profile.nix is always regenerated so bus IDs / GPU generation stay current.
+write_profile_nix "$host_dir" "$profile"
+
+echo "$host" >"$REPO/current-host"
 
 echo
-echo "Activated host '$HOST'."
+echo "Activating host '$host' (profile: $profile) ..."
+# NIX_CONFIG makes --flake work even before flakes are enabled in the system.
+# "path:" makes Nix include freshly generated, not-yet-committed host files
+# (a plain path inside a git repo would only see tracked files).
+sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
+  nixos-rebuild switch --flake "path:$REPO#$host"
+
+# Keep the user's OpenCode skill collection in sync with this repo.
+if [ "${EUID:-$(id -u)}" -eq 0 ]; then
+  echo "warning: run activate.sh as your user, not root; skipping OpenCode skills." >&2
+elif command -v opencode >/dev/null 2>&1; then
+  bash "$REPO/scripts/opencode-skills.sh" --ensure || \
+    echo "warning: could not verify/install OpenCode skills." >&2
+fi
+
+echo
+echo "Activated host '$host'."
 echo "Reboot if the kernel or GPU driver changed:"
 echo "    sudo reboot"

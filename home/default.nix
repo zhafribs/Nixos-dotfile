@@ -105,7 +105,7 @@ in
     # instead of doing nothing (update_command defaults to empty).
     [plugin_settings."avivbintangaringga/nix-monitor"]
     branch = "nixos-26.11"
-    update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && sudo nixos-rebuild switch --flake ~/nixos-btw#omen'
+    update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh'
   '';
 
   # CachyOS app configs. Noctalia's theme templates write into these dirs

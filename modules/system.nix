@@ -1,7 +1,7 @@
 # Machine-independent base: boot, Nix, networking, locale, users, CLI tools.
 #
-# Everything CPU/GPU-specific comes from the host file (hosts/<name>/default.nix)
-# plus the matching profiles from nixos-hardware.
+# Everything CPU/GPU-specific lives in modules/hardware.nix and the profile
+# chosen by the host (hosts/<name>/profile.nix -> profiles/<cpu>-<gpu>.nix).
 
 { config, lib, pkgs, artcraft, proton-drive, ... }:
 
@@ -162,6 +162,9 @@ in
       opencode
       git
       nodejs_22
+      python3
+      uv
+      pnpm
       glib
       dconf
       pciutils

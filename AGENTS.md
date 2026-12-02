@@ -1,0 +1,89 @@
+# Project instructions — NixOS flake (`~/nixos-btw`)
+
+## Before changing anything
+
+Run this preflight first:
+
+```bash
+bash scripts/opencode-skills.sh --check
+```
+
+If it exits non-zero, install the skills and reload OpenCode before editing:
+
+```bash
+bash scripts/opencode-skills.sh
+```
+
+Then continue. Do not change this repo with the skill collection missing.
+
+## Mandatory skill policy
+
+Ponytail is the default coding style for this repository. On every coding task,
+use the `ponytail` skill (installed as an always-on OpenCode plugin): the
+smallest change that fully solves the task, no unrequested abstraction,
+options, config, or dependencies.
+
+Load the relevant installed skill before acting:
+
+| Task | Skills |
+| --- | --- |
+| Plan / design | `brainstorming`, `writing-plans` |
+| Debug a bug | `systematic-debugging` or `diagnosing-bugs`; `investigate-first` for ambiguous/intermittent failures |
+| Implement | `implement` (hidden; load by ID), `surgical-patch` |
+| Verify before claiming done | `verification-before-completion` |
+| Review | `ponytail-review`, `code-review`, `requesting-code-review` |
+| Security | `security-audit` for audits, `security-and-hardening` for changes |
+| Docs | `documentation-and-adrs`, `humanizer` |
+| Understand the codebase | `graphify` or `understand` when it is worth the setup |
+| Diagrams | `archify` |
+| UI/design (only for UI work) | `impeccable`, `ui-ux-pro-max` |
+| External site data | `api-anything` |
+| Desktop GUI automation | `agent-desktop` (needs its CLI) |
+
+Do not load UI/design, desktop-automation, or spec-kit skills for ordinary NixOS
+work. Do not load a skill just because it exists.
+
+### Hidden / on-demand skills
+
+The vendor clones contain the full collections. Some skills are hidden from the
+model list by upstream frontmatter (`disable-model-invocation: true`), including
+`implement`, `to-spec`, and most of the Matt Pocock, Addy Osmani, and
+Superpowers collections. Load them explicitly by ID when needed. If a required
+skill is not registered, read its `SKILL.md` under
+`~/.config/opencode/skills-vendor/` and follow it; ask before changing the
+OpenCode config.
+
+### Tool-backed skills
+
+- `graphify` uses `uv` (installed) and `~/.local/bin/graphify`.
+- `understand` uses `node` and `pnpm` (installed).
+- `ui-ux-pro-max` uses `python3` (installed).
+- `impeccable` and `archify` use their bundled scripts with `node`.
+- `api-anything` uses `npx`.
+- `agent-desktop` needs its CLI; ask before installing it.
+- Spec Kit CLI: `~/.local/bin/specify`; docs in
+  `~/.config/opencode/skills-vendor/spec-kit/docs/integrations/opencode.md`.
+  Do not run `specify init --here --force` in this repo without confirmation.
+
+## Project workflow
+
+- Read `README.md`, `modules/hardware.nix`, `profiles/`, and the target
+  `hosts/<name>/` before changing hardware logic.
+- Keep hardware variation in `profiles/` and `my.hardware` options, not in the
+  desktop modules.
+- After Nix changes, evaluate every affected host:
+  `nix eval .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`,
+  plus `nix flake show`.
+- After shell changes, run `bash -n`.
+- Never regenerate or delete `hosts/<name>/hardware-configuration.nix` without
+  confirming the current disk and keeping a backup. Disk UUIDs are destructive.
+- Rebuild with `bash ~/nixos-btw/activate.sh`; it detects the matching host and
+  refuses to switch a host whose disk UUIDs do not match.
+- Report what was verified and what was not.
+
+## Installed skill sources
+
+- Vendor clones: `~/.config/opencode/skills-vendor/`
+- OpenCode config: `~/.config/opencode/opencode.jsonc`
+- Reinstall/update: `bash ~/nixos-btw/scripts/opencode-skills.sh`
+- Ponytail plugin: `@dietrichgebert/ponytail`

@@ -24,7 +24,7 @@ To add an app:
      config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/<app>";
    ```
 
-4. `sudo nixos-rebuild switch --flake ~/nixos-btw#omen`
+4. `bash ~/nixos-btw/activate.sh`
 
 If `~/.config/<app>` already exists, home-manager moves it to
 `~/.config/<app>.hm-backup` and replaces it with the link.

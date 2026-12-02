@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# Install the OpenCode skill collection permanently.
+#
+#   bash scripts/opencode-skills.sh            # install or update
+#   bash scripts/opencode-skills.sh --check    # exit 1 if anything is missing
+#   bash scripts/opencode-skills.sh --ensure   # install only when missing
+#
+# Repos are cloned/updated under ~/.config/opencode/skills-vendor and the
+# curated skills in scripts/opencode-skills.json are registered in
+# ~/.config/opencode/opencode.jsonc. Ponytail is always installed as a plugin.
+set -euo pipefail
+
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
+REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+VENDOR="$HOME/.config/opencode/skills-vendor"
+CFG="$HOME/.config/opencode/opencode.jsonc"
+GLOBAL_AGENTS="$HOME/.config/opencode/AGENTS.md"
+MANIFEST="$REPO/scripts/opencode-skills.json"
+PROJECT_AGENTS="$REPO/AGENTS.md"
+PROJECT_SKILL="$REPO/.opencode/skills/nixos-btw/SKILL.md"
+
+usage() {
+  cat <<'EOF'
+Usage: opencode-skills.sh [--check|--ensure]
+
+  (no option)  clone/update every skill repo and register the curated skills
+  --check      verify the install; exit 1 with the missing pieces
+  --ensure     install only if --check fails (safe to call from activate.sh)
+EOF
+}
+
+case "${1:-}" in
+  "" | install) ;;
+  --check) MODE=check ;;
+  --ensure) MODE=ensure ;;
+  -h | --help) usage; exit 0 ;;
+  *) echo "unknown option: $1" >&2; usage; exit 2 ;;
+esac
+
+[ -f "$MANIFEST" ] || { echo "missing manifest: $MANIFEST" >&2; exit 1; }
+
+mapfile -t REPO_LINES < <(node -e '
+const m = require(process.argv[1]);
+for (const r of m.repos) console.log(`${r.name}\t${r.url}`);
+' "$MANIFEST")
+
+mapfile -t SKILL_RELS < <(node -e '
+const m = require(process.argv[1]);
+for (const s of m.skills) console.log(s);
+' "$MANIFEST")
+
+SKILL_DIRS=()
+for rel in "${SKILL_RELS[@]}"; do
+  SKILL_DIRS+=("$VENDOR/$rel")
+done
+
+check_installed() {
+  local ok=1
+
+  command -v opencode >/dev/null 2>&1 || {
+    echo "missing: opencode"
+    ok=0
+  }
+
+  local line name dir
+  for line in "${REPO_LINES[@]}"; do
+    name="${line%%$'\t'*}"
+    [ -d "$VENDOR/$name" ] || {
+      echo "missing repo: $VENDOR/$name"
+      ok=0
+    }
+  done
+
+  for dir in "${SKILL_DIRS[@]}"; do
+    [ -f "$dir/SKILL.md" ] || {
+      echo "missing skill: $dir"
+      ok=0
+    }
+  done
+
+  [ -f "$PROJECT_AGENTS" ] || {
+    echo "missing project file: $PROJECT_AGENTS"
+    ok=0
+  }
+  [ -f "$PROJECT_SKILL" ] || {
+    echo "missing project skill: $PROJECT_SKILL"
+    ok=0
+  }
+  [ -f "$GLOBAL_AGENTS" ] || {
+    echo "missing global instructions: $GLOBAL_AGENTS"
+    ok=0
+  }
+
+  if [ -f "$CFG" ]; then
+    node -e '
+const fs = require("fs");
+const [file, ...skills] = process.argv.slice(1);
+const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+const problems = [];
+if (!(cfg.plugins || []).includes("@dietrichgebert/ponytail"))
+  problems.push("config: missing @dietrichgebert/ponytail plugin");
+const have = new Set(cfg.skills || []);
+const missing = skills.filter((s) => !have.has(s));
+if (missing.length) problems.push(`config: ${missing.length} skill paths not registered`);
+if (problems.length) {
+  for (const p of problems) console.error(p);
+  process.exit(1);
+}
+' "$CFG" "${SKILL_DIRS[@]}" || ok=0
+  else
+    echo "missing config: $CFG"
+    ok=0
+  fi
+
+  [ "$ok" = 1 ]
+}
+
+if [ "${MODE:-install}" = "check" ]; then
+  if check_installed; then
+    echo "OpenCode skills are installed."
+    exit 0
+  fi
+  exit 1
+fi
+
+if [ "${MODE:-install}" = "ensure" ]; then
+  if ! command -v opencode >/dev/null 2>&1; then
+    echo "opencode is not available yet; run this after the first NixOS switch." >&2
+    exit 0
+  fi
+  if check_installed; then
+    exit 0
+  fi
+  echo "OpenCode skills missing; installing them now."
+fi
+
+if ! command -v opencode >/dev/null 2>&1; then
+  echo "error: opencode is not installed yet. Rebuild first, then run this again." >&2
+  exit 1
+fi
+
+mkdir -p "$VENDOR" "$(dirname "$CFG")"
+
+# ------------------------------------------------------------ vendor repos ----
+for line in "${REPO_LINES[@]}"; do
+  name="${line%%$'\t'*}"
+  url="${line#*$'\t'}"
+  dest="$VENDOR/$name"
+  if [ -d "$dest/.git" ]; then
+    echo "Updating $name"
+    git -C "$dest" pull --ff-only --depth 1 >/dev/null 2>&1 || \
+      echo "  warning: could not update $name; keeping the existing checkout" >&2
+  elif [ -e "$dest" ]; then
+    echo "Keeping existing $dest (not a git checkout)"
+  else
+    echo "Cloning $name"
+    git clone --depth 1 --quiet "$url" "$dest"
+  fi
+done
+
+# ------------------------------------------------------- ponytail plugin ----
+if ! grep -q '@dietrichgebert/ponytail' "$CFG" 2>/dev/null; then
+  opencode plugin add @dietrichgebert/ponytail
+fi
+
+# ------------------------------------------------------------- config ----
+SKILLS_JSON=$(printf '"%s",' "${SKILL_DIRS[@]}")
+SKILLS_JSON="[${SKILLS_JSON%,}]"
+CFG="$CFG" VENDOR="$VENDOR" SKILLS_JSON="$SKILLS_JSON" node <<'EOF'
+const fs = require("fs");
+const file = process.env.CFG;
+const vendor = process.env.VENDOR;
+const extra = JSON.parse(process.env.SKILLS_JSON);
+
+let raw = fs.readFileSync(file, "utf8");
+raw = raw
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+const cfg = JSON.parse(raw);
+cfg.$schema = "https://opencode.ai/config.json";
+cfg.plugins = Array.from(new Set([...(cfg.plugins || []), "@dietrichgebert/ponytail"]));
+// Replace managed vendor entries; keep user-added skill paths.
+cfg.skills = Array.from(new Set([
+  ...(cfg.skills || []).filter((s) => !s.startsWith(vendor)),
+  ...extra,
+]));
+
+fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
+EOF
+
+# ------------------------------------------------------ global AGENTS.md ----
+if [ ! -f "$GLOBAL_AGENTS" ]; then
+  cat >"$GLOBAL_AGENTS" <<'EOF'
+# Global OpenCode instructions
+
+- Ponytail is the default coding style. Load the `ponytail` skill on coding
+  tasks: the smallest change that fully solves the task, no unrequested
+  abstraction or options.
+- Installed skill sources live in `~/.config/opencode/skills-vendor/`.
+- Inside `~/nixos-btw`, load the `nixos-btw` project skill and follow its
+  policy. That project requires Ponytail on every coding task.
+- When a task matches a skill in the available list, load it with the `skill`
+  tool before acting. Do not load UI/design, desktop-automation, or spec-kit
+  skills unless the task is actually about those areas.
+- Tool-backed skills: `uv`, `python3`, and `pnpm` are installed. `specify` and
+  `graphify` are at `~/.local/bin/`; use the full path or add that directory to
+  PATH when a skill needs them.
+EOF
+  echo "Created $GLOBAL_AGENTS"
+else
+  echo "Keeping existing $GLOBAL_AGENTS"
+fi
+
+# ------------------------------------------------------------- verify ----
+if check_installed; then
+  echo "OpenCode skills are installed."
+else
+  echo "warning: verification still reports missing pieces" >&2
+  exit 1
+fi
+
+echo "Vendor repos: $VENDOR"
+echo "Curated skills: ${#SKILL_DIRS[@]}"
+echo "Config: $CFG"

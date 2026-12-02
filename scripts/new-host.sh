@@ -1,51 +1,68 @@
 #!/usr/bin/env bash
-# Add a new machine to this flake.
+# Add (or refresh) a machine in this flake.
 #
-#   bash ~/nixos-btw/scripts/new-host.sh my-laptop
+#   bash scripts/new-host.sh                          # name = detected profile
+#   bash scripts/new-host.sh intel-nvidia             # explicit name + profile
+#   bash scripts/new-host.sh my-laptop amd-amd-laptop
+#   bash scripts/new-host.sh --regenerate intel-nvidia
 #
-# Run this ON the target machine (from the cloned folder). It generates
-# hosts/<name>/hardware-configuration.nix, creates hosts/<name>/default.nix
-# from a template and makes it the current host.
+# Run this ON the target machine. It generates
+# hosts/<name>/hardware-configuration.nix, writes the detected profile to
+# hosts/<name>/profile.nix and a starter hosts/<name>/default.nix.
 set -euo pipefail
 
-name="${1:?usage: new-host.sh <hostname>}"
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-dir="$repo/hosts/$name"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
+REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib.sh
+source "$REPO/scripts/lib.sh"
 
-if [ -e "$dir" ]; then
-  echo "Host already exists: $dir" >&2
+regen=0
+if [ "${1:-}" = "--regenerate" ]; then
+  regen=1
+  shift
+fi
+
+detect_hardware
+
+name="${1:-$DETECTED_PROFILE}"
+profile="${2:-$DETECTED_PROFILE}"
+
+if [ ! -f "$REPO/profiles/$profile.nix" ]; then
+  echo "Unknown profile '$profile'. Available:" >&2
+  find "$REPO/profiles" -maxdepth 1 -name '*.nix' -printf '  %f\n' |
+    sed 's/\.nix$//' | sort >&2
   exit 1
 fi
 
-mkdir -p "$dir"
-sudo nixos-generate-config --show-hardware-config > "$dir/hardware-configuration.nix"
+dir="$REPO/hosts/$name"
+if [ -d "$dir" ] && [ "$regen" != 1 ]; then
+  if host_matches_machine "$dir"; then
+    rc=0
+  else
+    rc=$?
+  fi
+  if [ "$rc" = 1 ]; then
+    echo "Host '$name' was generated for a different disk." >&2
+    echo "Pick another name, or pass --regenerate to replace it with this machine's hardware." >&2
+    exit 1
+  fi
+fi
 
-cat > "$dir/default.nix" <<EOF
-{ config, lib, pkgs, nixos-hardware, ... }:
+if [ ! -d "$dir" ] || [ "$regen" = 1 ]; then
+  generate_hardware_config "$dir" "$regen"
+else
+  echo "Host already exists: $dir (use --regenerate to refresh hardware)"
+fi
 
-{
-  imports = [
-    ./hardware-configuration.nix
+write_profile_nix "$dir" "$profile"
+write_host_default "$dir" "$name"
+echo "$name" >"$REPO/current-host"
 
-    # Pick the profiles for this machine from
-    # https://github.com/NixOS/nixos-hardware (see ../../examples/):
-    # nixos-hardware.nixosModules.common-cpu-intel
-    # nixos-hardware.nixosModules.common-gpu-amd
-    # nixos-hardware.nixosModules.common-pc-laptop
-    # nixos-hardware.nixosModules.common-pc-ssd
-  ];
-
-  networking.hostName = "$name";
-
-  # Set this to the NixOS release you installed from; never change it later.
-  system.stateVersion = "26.11";
-
-  my.username = "$(id -un)";
-}
-EOF
-
-echo "$name" > "$repo/current-host"
-
-echo "Created $dir"
-echo "1. Edit $dir/default.nix and enable the right CPU/GPU profiles."
-echo "2. Run: bash $repo/activate.sh $name"
+echo
+echo "Created/updated: $dir"
+echo "  profile: $profile"
+echo "  hardware: $dir/hardware-configuration.nix"
+echo
+echo "Apply it with:"
+echo "  bash $REPO/activate.sh $name"

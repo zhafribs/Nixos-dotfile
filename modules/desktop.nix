@@ -13,6 +13,12 @@ let
   # is not reliable across boots. Running it on the dGPU works consistently,
   # so that is the only launcher we install.
   zapfastPkg = pkgs.zapfast;
+
+  # PRIME laptops need nvidia-offload; on NVIDIA-only desktops run it directly.
+  zapfastCmd =
+    if config.hardware.nvidia.prime.offload.enable
+    then "nvidia-offload ${zapfastPkg}/bin/zapfast"
+    else "${zapfastPkg}/bin/zapfast";
 in
 {
   # ------------------------------------------------------- compositor ----
@@ -113,7 +119,7 @@ in
     localsend
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
-      exec nvidia-offload ${zapfastPkg}/bin/zapfast "$@"
+      exec ${zapfastCmd} "$@"
     '')
 
     # Office / creative

@@ -1,35 +1,138 @@
-# NixOS flake — HP OMEN 15-ce0xx (and other machines)
+# NixOS flake — one repo, any CPU/GPU
 
-Portable, per-host NixOS configuration. The **host** file picks the CPU/GPU
-profiles, the **modules** stay machine independent,
-[`nixos-hardware`](https://github.com/NixOS/nixos-hardware) supplies the
-hardware quirks, and **home-manager** manages app configs/dotfiles.
+Portable, per-machine NixOS configuration. A **profile** describes the CPU,
+GPU and form factor; `activate.sh` detects the current machine, writes the
+matching profile into a host folder, and builds it. Only the hardware that is
+actually present is enabled.
 
-This folder (`~/nixos-btw`) is the single source of truth. It is a normal
-flake workflow: `/etc/nixos` is **not used** and can stay untouched.
-If an earlier version of this setup symlinked `/etc/nixos` here, restore it
-once:
+> **First time here?** Read **[INSTALL.md](INSTALL.md)**. It is written for a
+> normal user: copy-paste steps for an existing NixOS install or a fresh ISO
+> install, with no Nix knowledge assumed.
+
+This folder (`~/nixos-btw`) is the single source of truth. It is a normal flake
+workflow: `/etc/nixos` is **not used** and can stay untouched. If an earlier
+version of this setup symlinked `/etc/nixos` here, restore it once:
 
 ```bash
 sudo rm /etc/nixos && sudo mv /etc/nixos.bak /etc/nixos
 ```
 
-## Current machine
+## One-command install
 
-| Part | Model |
-| --- | --- |
-| CPU | Intel Core i7-7700HQ (4C/8T, Kaby Lake) |
-| iGPU | Intel HD Graphics 630 |
-| dGPU | NVIDIA GeForce GTX 1050 Mobile (GP107M, Pascal, 4 GB) |
-| Display | Internal panel wired to the **Intel** GPU (Optimus, no MUX) |
-| RAM / Disk | 32 GB / 477 GB NVMe |
-| Wi-Fi / Ethernet | Intel (iwlwifi) / Realtek (r8169) |
-| Boot | UEFI + systemd-boot |
+Already on NixOS:
 
-Because there is no MUX, the machine uses **PRIME render offload**: niri and
-Noctalia run on the Intel GPU, games render on the GTX 1050 and are copied to
-the panel. The Pascal profile selects the **NVIDIA 580 LTSB** driver (the last
-branch that supports GTX 10xx), with closed kernel modules.
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+cd ~/nixos-btw
+bash install.sh
+```
+
+Fresh install from the NixOS ISO (partition and mount `/mnt` first):
+
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+bash ~/nixos-btw/install.sh --fresh
+```
+
+`install.sh` installs the OpenCode skills, detects the CPU/GPU, creates
+`hosts/<profile>`, and rebuilds. The manual equivalent is:
+
+```bash
+bash ~/nixos-btw/activate.sh
+```
+
+The config name is the detected profile:
+
+```bash
+sudo nixos-rebuild switch --flake "path:$HOME/nixos-btw#intel-nvidia"
+sudo nixos-rebuild switch --flake "path:$HOME/nixos-btw#intel-nvidia-laptop"
+```
+
+Useful commands:
+
+```bash
+bash ~/nixos-btw/activate.sh --list        # profiles + hosts + disk match
+bash ~/nixos-btw/activate.sh --detect      # show detected CPU/GPU/profile
+bash ~/nixos-btw/activate.sh intel-nvidia  # force a profile
+bash ~/nixos-btw/activate.sh --regenerate  # re-run nixos-generate-config
+bash ~/nixos-btw/activate.sh --host pc2 --profile amd-amd
+```
+
+`activate.sh` refuses to switch a host whose disk UUIDs do not match the
+current machine (unless `--force` is passed), so accidentally building the
+laptop config on the desktop cannot reformat or misconfigure anything.
+
+## Current machines
+
+| Host / config | CPU | GPU | Form |
+| --- | --- | --- | --- |
+| `intel-nvidia` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
+| `intel-nvidia-laptop` | Intel Core i7-7700HQ (Kaby Lake) | Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus) | Laptop |
+
+The desktop uses the production NVIDIA driver with **open** kernel modules.
+The laptop uses **PRIME render offload**: niri/Noctalia run on the Intel GPU,
+games render on the GTX 1050, and the Pascal branch (`legacy_580`, closed
+modules) is selected automatically.
+
+## Profiles
+
+The flake targets `x86_64-linux` (Intel/AMD CPUs and GPUs). A profile is a
+small file in `profiles/` containing the matching `nixos-hardware` imports plus
+`my.hardware` options:
+
+| Profile | CPU | GPU | Form |
+| --- | --- | --- | --- |
+| `intel-intel` | Intel | Intel iGPU / Arc | Desktop |
+| `intel-intel-laptop` | Intel | Intel iGPU | Laptop |
+| `intel-amd` | Intel | AMD | Desktop |
+| `intel-amd-laptop` | Intel | AMD dGPU | Laptop |
+| `intel-nvidia` | Intel | NVIDIA | Desktop |
+| `intel-nvidia-laptop` | Intel | NVIDIA dGPU (Optimus) | Laptop |
+| `amd-intel` | AMD | Intel Arc | Desktop |
+| `amd-intel-laptop` | AMD | Intel dGPU | Laptop |
+| `amd-amd` | AMD | AMD GPU/APU | Desktop |
+| `amd-amd-laptop` | AMD | AMD GPU/APU | Laptop |
+| `amd-nvidia` | AMD | NVIDIA | Desktop |
+| `amd-nvidia-laptop` | AMD | NVIDIA dGPU (Optimus) | Laptop |
+| `intel-none` | Intel | none / VM | Desktop |
+| `amd-none` | AMD | none / VM | Desktop |
+
+Hybrid machines are named after the **discrete** GPU. The integrated GPU is
+described separately by `my.hardware.intelIgpu` / `amdIgpu`, which the
+activation script fills in from detection.
+
+### What gets opted out
+
+Everything hardware-specific is conditional, so unrelated pieces stay off:
+
+- no NVIDIA GPU → NVIDIA modules are never imported, no driver installed;
+- no Intel iGPU (e.g. i5-12400F) → no Intel GPU/media packages;
+- no AMD GPU → no AMD firmware/media stack;
+- desktop → no laptop services (`common-pc-laptop`);
+- Pascal/Maxwell/Kepler → the right legacy NVIDIA branch and closed modules;
+- Turing or newer → production driver + open kernel modules;
+- a discrete GPU on a laptop → PRIME offload and `nvidia-offload`.
+
+## How a host is put together
+
+```
+profiles/intel-nvidia-laptop.nix   # static: nixos-hardware imports + CPU/GPU/form
+        ↓ imported by
+hosts/intel-nvidia-laptop/profile.nix   # generated: detected bus IDs + generation
+        ↓ imported by
+hosts/intel-nvidia-laptop/default.nix   # user preferences (username, kernel, ...)
+        ↓
+modules/hardware.nix               # turns options into NixOS settings
+```
+
+Only `profile.nix` and `hardware-configuration.nix` are machine-generated.
+`default.nix` is yours: set the username, timezone, kernel, gaming, etc. there.
+
+- `hosts/<name>/hardware-configuration.nix` — disks/filesystems, generated by
+  `nixos-generate-config`. Regenerate with `--regenerate`.
+- `hosts/<name>/profile.nix` — generated on every activation: imports the
+  profile and records detected bus IDs and NVIDIA generation.
+- `hosts/<name>/default.nix` — human-editable host settings.
 
 ## Layout
 
@@ -37,44 +140,49 @@ branch that supports GTX 10xx), with closed kernel modules.
 nixos-btw/
 ├── flake.nix                 # nixpkgs + nixos-hardware + home-manager
 ├── flake.lock
-├── current-host              # host used by activate.sh
-├── activate.sh               # nixos-rebuild switch --flake
+├── current-host              # last activated host (reused when it matches this disk)
+├── install.sh                # one-command installer (existing NixOS or --fresh)
+├── activate.sh               # detect + create host + nixos-rebuild switch
+├── INSTALL.md                # copy-paste install guide for normal users
+├── AGENTS.md                 # project skill policy (Ponytail + verification)
+├── .opencode/
+│   └── skills/nixos-btw/     # project skill loaded when working here
+├── docs/
+│   └── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
 ├── modules/
+│   ├── hardware.nix          # CPU/GPU/form-factor options + conditional config
 │   ├── system.nix            # boot, Nix, network, locale, users, CLI tools
-│   ├── desktop.nix           # niri + Noctalia shell + Noctalia greeter, PipeWire, Bluetooth, power, fwupd
+│   ├── desktop.nix           # niri + Noctalia + greeter + PipeWire, Bluetooth, power
 │   ├── gaming.nix            # Steam, Proton-GE, MangoHud, Goverlay, GameMode, Gamescope
 │   └── home.nix              # home-manager wiring
+├── profiles/
+│   ├── intel-nvidia.nix
+│   ├── intel-nvidia-laptop.nix
+│   ├── amd-amd.nix
+│   └── ...                   # every CPU/GPU/form combination
+├── hosts/
+│   ├── intel-nvidia/
+│   │   ├── default.nix
+│   │   ├── profile.nix       # generated
+│   │   └── hardware-configuration.nix
+│   └── intel-nvidia-laptop/
 ├── home/
 │   ├── default.nix           # per-user config + dotfile symlinks
-│   └── apps/                 # real, editable app configs (MangoHud, ...)
-├── hosts/
-│   └── omen/
-│       ├── default.nix       # nixos-hardware profiles + bus IDs + host settings
-│       └── hardware-configuration.nix
-├── examples/                 # host templates for other CPU/GPU combinations
-├── scripts/
-│   ├── new-host.sh           # bootstrap a machine (generates hardware config)
-│   └── opencode-setup.sh     # re-install the OpenCode MCP servers/plugin
-└── README.md
+│   └── apps/                 # real, editable app configs
+└── scripts/
+    ├── lib.sh                # detection + host helpers
+    ├── detect-hardware.sh    # CPU/GPU/form-factor detection
+    ├── new-host.sh           # create a named host
+    ├── opencode-skills.json  # checked-in skill repo + curated skill manifest
+    ├── opencode-skills.sh    # install/update/check the OpenCode skill collection
+    ├── opencode-setup.sh     # MCPs + skills + Ponytail
+    └── ...
 ```
 
-## Apply / switch
+The flake discovers every directory in `hosts/` automatically, so the config
+name is simply the directory name.
 
-```bash
-bash ~/nixos-btw/activate.sh
-```
-
-This runs `nixos-rebuild switch --flake ~/nixos-btw#omen` (flakes are enabled
-on the fly even if the running system does not have them yet). Rebuild directly
-at any time with:
-
-```bash
-sudo nixos-rebuild switch --flake ~/nixos-btw#omen
-```
-
-Reboot after a kernel or GPU driver change.
-
-## Reinstall after disk damage
+## First install / reinstall after disk damage
 
 The repo contains the whole system. The only things that are **not** in it are
 user data and secrets (SSH keys, browser profiles, the signed-in Proton
@@ -89,21 +197,84 @@ session), so keep a backup of `~` too.
    ```
 
 3. Partition and format the new disk (EFI `/boot`, ext4 `/`, swap), then
-   **regenerate the hardware file**: the UUIDs in the repo belong to the old
-   disk.
+   generate the hardware file for **this** disk:
 
    ```bash
    sudo nixos-generate-config --root /mnt --show-hardware-config \
-     > ~/nixos-btw/hosts/omen/hardware-configuration.nix
+     > ~/nixos-btw/hosts/intel-nvidia/hardware-configuration.nix
    ```
+
+   (Use `hosts/intel-nvidia-laptop` or your profile name if this machine is
+   not the desktop. The file name in `hosts/` is the flake config name.)
 
 4. Install:
 
    ```bash
-   sudo nixos-install --flake ~/nixos-btw#omen
+   sudo nixos-install --flake "path:$HOME/nixos-btw#intel-nvidia"
    ```
 
 5. Reboot, log in, restore your home backup.
+
+## Using it on another PC / laptop
+
+On the target machine (with this folder copied/cloned):
+
+```bash
+bash ~/nixos-btw/activate.sh --detect      # check detection first
+bash ~/nixos-btw/activate.sh               # auto-create/use hosts/<profile>
+```
+
+Or create a host with an explicit name and profile:
+
+```bash
+bash ~/nixos-btw/scripts/new-host.sh work-pc amd-amd-laptop
+bash ~/nixos-btw/activate.sh work-pc
+```
+
+If two machines share the same profile, the second one gets a suffixed host
+name (`intel-nvidia-1a2b3c4d`) automatically instead of overwriting the first
+machine's disk configuration. Use `--host` if you prefer a name.
+
+### Detection details
+
+`scripts/detect-hardware.sh` uses:
+
+- `/proc/cpuinfo` for the CPU vendor;
+- `lspci`/sysfs for GPU vendors and PCI bus IDs;
+- `/sys/class/dmi/id/chassis_type` and battery presence for laptop vs desktop;
+- the NVIDIA model name (`GTX 10xx`, `RTX 40xx`, ...) for the driver branch.
+
+If the NVIDIA generation is misdetected (rare rebadged mobile GPUs), override
+it for one run:
+
+```bash
+NVIDIA_GENERATION=pascal bash ~/nixos-btw/activate.sh
+```
+
+Accepted values: `auto`, `fermi`, `kepler`, `maxwell`, `pascal`, `volta`,
+`turing`, `ampere`, `ada-lovelace`, `blackwell`.
+
+### NVIDIA driver notes
+
+| GPU generation | Driver branch | Open modules |
+| --- | --- | --- |
+| Fermi (GTX 4xx/5xx) | `legacy_390` | no |
+| Kepler (GTX 6xx/7xx) | `legacy_470` | no |
+| Maxwell (GTX 9xx) / Pascal (GTX 10xx) / Volta | `legacy_580` | no |
+| Turing (RTX 20xx, GTX 16xx) and newer | `production` | yes |
+
+`auto` assumes Turing or newer. This is only a fallback; `activate.sh` writes
+the detected generation into `profile.nix`.
+
+On a laptop with a MUX switch, set `my.hardware.nvidia.prime = false` in
+`hosts/<name>/default.nix` to run NVIDIA-only instead of PRIME offload.
+
+### Intel notes
+
+`my.hardware.intelVaapiDriver` defaults to `iHD` (Broadwell and newer); use
+`"i965"` for very old iGPUs. `my.hardware.intelComputeRuntime = "legacy"`
+selects Intel's legacy OpenCL runtime for Gen8–Gen11 (the Omen host sets this
+for Kaby Lake).
 
 ## App configs / dotfiles (home-manager)
 
@@ -137,7 +308,7 @@ Add a new app:
      config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/<app>";
    ```
 
-3. Rebuild once.
+3. Rebuild once: `bash ~/nixos-btw/activate.sh`.
 
 If `~/.config/<app>` already exists, home-manager keeps it as
 `~/.config/<app>.hm-backup` and replaces it with the symlink. See
@@ -210,63 +381,15 @@ niri msg action load-config-file
 Extra binds: `Mod+Shift+Return` fastfetch, `Mod+P` color picker,
 `Mod+Tab` Noctalia window switcher.
 
-## Hardware profiles (using it on another PC)
-
-The variation lives in `hosts/<name>/default.nix`. Pick the
-`nixos-hardware` modules for the machine:
-
-| CPU / GPU combination | Imports |
-| --- | --- |
-| Intel CPU (microcode, iGPU) | `common-cpu-intel` |
-| AMD CPU (microcode) | `common-cpu-amd` |
-| AMD GPU / APU | `common-gpu-amd` |
-| NVIDIA only | `common-gpu-nvidia-nonprime` |
-| Intel iGPU + NVIDIA (Optimus) | `common-gpu-nvidia` + `hardware.nvidia.prime.*BusId` |
-| AMD APU + NVIDIA | `common-gpu-nvidia` + `amdgpuBusId` |
-| Laptop extras | `common-pc-laptop` |
-| SSD (fstrim) | `common-pc-ssd` |
-| Desktop base | `common-pc` |
-
-Search every profile at <https://github.com/NixOS/nixos-hardware>; specific
-laptops are exported as `nixos-hardware.nixosModules.<vendor>-<model>`. This
-machine uses `omen-15-ce002ns` (Kaby Lake + Pascal NVIDIA + laptop + SSD).
-
-`examples/` has ready-to-copy hosts:
-
-- `examples/amd-desktop.nix` — AMD CPU + AMD GPU
-- `examples/nvidia-desktop.nix` — Intel CPU + NVIDIA-only
-- `examples/amd-nvidia-laptop.nix` — AMD APU + NVIDIA hybrid
-
-### Add a new machine
-
-On the target machine (with this folder copied/cloned):
-
-```bash
-bash ~/nixos-btw/scripts/new-host.sh my-laptop
-# edit hosts/my-laptop/default.nix: uncomment the right profiles
-bash ~/nixos-btw/activate.sh my-laptop
-```
-
-`new-host.sh` runs `nixos-generate-config`, creates the host file and updates
-`current-host`. The flake discovers every directory in `hosts/` automatically.
-
-### NVIDIA driver notes
-
-- **GTX 10xx / Pascal or older**: `hardware.nvidia.open = false` and the
-  `legacy_580` branch (the Omen profile does this).
-- **GTX 16xx / RTX 20xx (Turing) and newer**: `hardware.nvidia.open = true`.
-- Kernel: `pkgs.linuxPackages` (LTS) by default; set `my.kernel = "latest"`
-  only if the driver supports it.
-
 ## Gaming
 
 Installed: Steam (32-bit), Proton-GE, MangoHud, **Goverlay**, vkBasalt,
 GameMode, Gamescope (plus a “Steam” Gaming Mode login session), ProtonUp-Qt,
 Lutris, Heroic, Winetricks, Protontricks, `vulkan-tools`, `mesa-demos`.
 
-Steam is wrapped with the PRIME offload variables, so the client and every game
-it launches use the discrete GPU. On machines without PRIME the wrapper is a
-no-op.
+On hybrid laptops Steam is wrapped with the PRIME offload variables, so the
+client and every game it launches use the discrete GPU. On machines without
+PRIME the wrapper is a no-op.
 
 Useful Steam launch options:
 
@@ -280,6 +403,7 @@ ENABLE_VKBASALT=1 %command%
 - **Goverlay** configures MangoHud via the symlinked
   `~/.config/MangoHud/MangoHud.conf` (stored in the repo).
 - For non-Steam launchers: `nvidia-offload lutris`, `nvidia-offload heroic`.
+  On AMD hybrid machines use `DRI_PRIME=1` instead.
 - Verify the GPU: `nvidia-smi`, `nvidia-offload glxinfo -B`.
 
 ## Update
@@ -291,25 +415,98 @@ bash ~/nixos-btw/activate.sh
 
 ## OpenCode integrations
 
-These live in the user's OpenCode config, not in NixOS. Installed globally:
+These live in the user's OpenCode config, not in NixOS.
+
+Global config: `~/.config/opencode/opencode.jsonc`.
 
 - **GitMCP** — `https://gitmcp.io/docs` (remote MCP, query any GitHub repo)
 - **Context7** — `https://mcp.context7.com/mcp` (remote MCP, library docs)
-- **Ponytail** — `@dietrichgebert/ponytail` plugin
+- **Ponytail** — `@dietrichgebert/ponytail` plugin, always-on lazy senior dev
+- **Curated skills** — 28 registered skills from the vendored repos below.
+  The complete repos live in `~/.config/opencode/skills-vendor/`; unregistered
+  skills can still be loaded by ID or read directly.
+- **Project skill** — `~/nixos-btw/.opencode/skills/nixos-btw` plus
+  `~/nixos-btw/AGENTS.md` enforce the project workflow and skill policy.
 
-Config: `~/.config/opencode/opencode.json`. Re-install on another machine:
+Installed repos: Ponytail, Graphify, API Anything, GitHub Spec Kit,
+Superpowers, UI UX Pro Max, Caveman, Understand Anything, Matt Pocock Skills,
+Archify, Impeccable, Humanizer, Agent Desktop, Addy Osmani Agent Skills,
+Cloudflare Security Audit, and RTK.
+
+Superpowers and the other collections are installed as skills only, not as
+always-on plugins, so they do not fight Ponytail's ruleset.
+
+The skill list is checked in at `scripts/opencode-skills.json`. A new machine
+does not need to rediscover the repos: `install.sh` and `activate.sh` call
+`scripts/opencode-skills.sh --ensure`, which reads that manifest and installs
+anything missing.
+
+Before changing this repo, the project `AGENTS.md` requires:
+
+```bash
+bash ~/nixos-btw/scripts/opencode-skills.sh --check
+```
+
+If it fails, install first:
+
+```bash
+bash ~/nixos-btw/scripts/opencode-skills.sh
+```
+
+Re-install everything (MCPs + skills + Ponytail):
 
 ```bash
 bash ~/nixos-btw/scripts/opencode-setup.sh
 ```
 
+Only update/register the skills:
+
+```bash
+bash ~/nixos-btw/scripts/opencode-skills.sh
+```
+
+`python3`, `uv`, and `pnpm` are in `modules/system.nix` for the tool-backed
+skills. The Spec Kit and Graphify CLIs install to `~/.local/bin/specify` and
+`~/.local/bin/graphify`.
+
+## Reference setups
+
+[`docs/INSPIRATION.md`](docs/INSPIRATION.md) lists 13 NixOS/Niri/Noctalia
+repos (spitfire05, ctknightdev, triplespike, Noctalia upstream, volnixos,
+Atemo-C, niii-san, nixeljam, SunSinD, MonkyMars, Mohamed-Badry, izhrs,
+MateusAquino) with the specific ideas worth borrowing and the ones to avoid.
+
 ## Troubleshooting
 
+- **Wrong profile detected**: run `activate.sh --detect`; pass a profile
+  explicitly (`activate.sh amd-nvidia-laptop`) or set `NVIDIA_GENERATION=...`.
+- **“host belongs to a different disk”**: you are probably using a host created
+  for another machine. Run without arguments to auto-create a suffixed host, use
+  `--host <new-name>`, or `--force` if you really mean it.
 - **Black screen after switching to NVIDIA**: pick the previous generation in
   the systemd-boot menu; check `journalctl -b -1 -u display-manager`.
 - **Steam uses the iGPU**: confirm `hardware.nvidia.prime.offload.enable` is
-  true in the host, or prefix the game with `nvidia-offload %command%`.
+  true in the host (`nix eval .#nixosConfigurations.<host>.config.hardware.nvidia.prime.offload.enable`),
+  or prefix the game with `nvidia-offload %command%`.
 - **Existing app config replaced by a symlink**: the original was kept as
   `~/.config/<app>.hm-backup`.
-- **Wrong GPU driver branch**: set `hardware.nvidia.open` / `package` in the
-  host (see `examples/nvidia-desktop.nix`).
+- **Wrong NVIDIA driver branch**: set `my.hardware.nvidia.generation` in
+  `hosts/<name>/default.nix`, or override `hardware.nvidia.open` /
+  `hardware.nvidia.package`.
+
+## Migration note
+
+The old host names were renamed to profile names:
+
+| Old | New |
+| --- | --- |
+| `omen` | `intel-nvidia-laptop` |
+| `msi-home` | `intel-nvidia` |
+
+`activate.sh` still accepts `omen` and `msi-home` as aliases. Direct
+`nixos-rebuild --flake .#omen` calls should use the new names (and `path:` if
+the host files are not committed yet):
+
+```bash
+sudo nixos-rebuild switch --flake "path:$HOME/nixos-btw#intel-nvidia-laptop"
+```

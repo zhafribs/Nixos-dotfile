@@ -1,0 +1,412 @@
+# Shared helpers for activate.sh / new-host.sh / detect-hardware.sh.
+#
+# Source this file, then call detect_hardware. It fills DETECTED_* variables.
+# No side effects happen at source time.
+
+# --------------------------------------------------------------- helpers ----
+
+nix_bool() {
+  if [ "${1:-0}" = "1" ]; then echo true; else echo false; fi
+}
+
+nix_str() {
+  if [ -n "${1:-}" ]; then printf '"%s"' "$1"; else echo null; fi
+}
+
+cpu_vendor() {
+  local vendor
+  vendor=$(awk -F: '/^vendor_id/ { gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit }' \
+    /proc/cpuinfo 2>/dev/null || true)
+
+  case "$vendor" in
+    GenuineIntel) echo intel ;;
+    AuthenticAMD) echo amd ;;
+    *) echo intel ;;
+  esac
+}
+
+is_laptop() {
+  local chassis=""
+  if [ -r /sys/class/dmi/id/chassis_type ]; then
+    chassis=$(cat /sys/class/dmi/id/chassis_type 2>/dev/null || true)
+  fi
+
+  # 8 = portable, 9 = laptop, 10 = notebook, 14 = sub-notebook,
+  # 30 = tablet, 31 = convertible, 32 = detachable.
+  case "$chassis" in
+    8 | 9 | 10 | 14 | 30 | 31 | 32) return 0 ;;
+  esac
+
+  # A battery is a very reliable second signal for laptops.
+  compgen -G '/sys/class/power_supply/BAT*' >/dev/null 2>&1
+}
+
+# sysfs BDF (0000:01:00.0) -> nixos-hardware bus id (PCI:1:0:0)
+to_pci_id() {
+  local bdf="${1:-}"
+  case "$bdf" in
+    *:*:*.*) ;;
+    *) return 1 ;;
+  esac
+
+  bdf="${bdf#*:}" # drop the PCI domain
+  local bus="${bdf%%:*}"
+  local rest="${bdf#*:}"
+  local dev="${rest%%.*}"
+  local func="${rest##*.}"
+
+  printf 'PCI:%d:%d:%s' "$((16#$bus))" "$((16#$dev))" "$func"
+}
+
+# Move a /sys/class/dmi file to a shell-safe single line.
+dmi_value() {
+  if [ -r "/sys/class/dmi/id/$1" ]; then
+    tr -d '\0' <"/sys/class/dmi/id/$1" 2>/dev/null | head -1
+  fi
+}
+
+# ------------------------------------------------------------------ GPUs ----
+
+nvidia_generation() {
+  # Manual override wins: NVIDIA_GENERATION=pascal bash activate.sh
+  if [ -n "${NVIDIA_GENERATION:-}" ]; then
+    echo "$NVIDIA_GENERATION"
+    return
+  fi
+
+  local line=""
+  if command -v lspci >/dev/null 2>&1; then
+    line=$(lspci -nn 2>/dev/null | grep -Ei 'vga|3d|display' | grep -i 'nvidia' | head -1 || true)
+  fi
+
+  if [ -z "$line" ]; then
+    echo auto
+    return
+  fi
+
+  shopt -s nocasematch
+  case "$line" in
+    # Blackwell (RTX 50xx, RTX PRO Blackwell, B100/B200)
+    *"RTX 50"* | *"RTX PRO 60"* | *"B100"* | *"B200"* | *"GB200"* | *"GB10"*)
+      echo blackwell
+      ;;
+    # Ada Lovelace (RTX 40xx, RTX 40xx Ada workstation, L4/L40)
+    *"RTX 40"* | *"RTX 6000 Ada"* | *"RTX 5000 Ada"* | *"RTX 4500 Ada"* | *"RTX 4000 Ada"* | *"L40"* | *"L4"*)
+      echo ada-lovelace
+      ;;
+    # Ampere (RTX 30xx, A-series)
+    *"RTX 30"* | *"A100"* | *"A10"* | *"A16"* | *"A30"* | *"A40"* | *"A2"* | *"A2000"* | *"A3000"* | *"A4000"* | *"A5000"* | *"A6000"*)
+      echo ampere
+      ;;
+    # Volta
+    *"V100"* | *"TITAN V"* | *"GV100"*)
+      echo volta
+      ;;
+    # Turing (RTX 20xx, GTX 16xx, T-series)
+    *"RTX 20"* | *"GTX 16"* | *"T400"* | *"T600"* | *"T1000"* | *"QUADRO T"* | *"TESLA T"*)
+      echo turing
+      ;;
+    # Pascal (GTX 10xx, some MX, P-series)
+    *"GTX 10"* | *"GT 10"* | *"MX1"* | *"MX2"* | *"MX3"* | *"P400"* | *"P600"* | *"P40"* | *"P100"* | *"P2000"* | *"P3000"* | *"P4000"* | *"P5000"* | *"P6000"* | *"QUADRO P"* | *"TESLA P"* | *"940MX"* | *"MX150"*)
+      echo pascal
+      ;;
+    # Maxwell (GTX 9xx and the GTX 750/750 Ti)
+    *"GTX 9"* | *"GTX 75"* | *"GTX 745"* | *"QUADRO M"* | *"TESLA M"*)
+      echo maxwell
+      ;;
+    # Kepler (GTX 6xx/7xx, K-series)
+    *"GTX 6"* | *"GTX 7"* | *"GT 6"* | *"GT 7"* | *"QUADRO K"* | *"TESLA K"*)
+      echo kepler
+      ;;
+    # Fermi (GTX 4xx/5xx)
+    *"GTX 4"* | *"GTX 5"* | *"GT 4"* | *"GT 5"*)
+      echo fermi
+      ;;
+    *)
+      echo auto
+      ;;
+  esac
+  shopt -u nocasematch
+}
+
+detect_gpus() {
+  DETECTED_INTEL_IGPU=0
+  DETECTED_AMD_IGPU=0
+  DETECTED_NVIDIA_IGPU=0
+  local intel_bdf="" amd_bdf="" nvidia_bdf=""
+
+  if command -v lspci >/dev/null 2>&1; then
+    local line bdf
+    while IFS= read -r line; do
+      bdf="${line%% *}"
+      case "$line" in
+        *"[10de:"*)
+          DETECTED_NVIDIA_IGPU=1
+          [ -n "$nvidia_bdf" ] || nvidia_bdf="$bdf"
+          ;;
+        *"[1002:"*)
+          DETECTED_AMD_IGPU=1
+          [ -n "$amd_bdf" ] || amd_bdf="$bdf"
+          ;;
+        *"[8086:"*)
+          DETECTED_INTEL_IGPU=1
+          [ -n "$intel_bdf" ] || intel_bdf="$bdf"
+          ;;
+      esac
+    done < <(lspci -D -nn 2>/dev/null | grep -Ei 'vga|3d|display' || true)
+  fi
+
+  # Fallback for systems where pciutils is not installed yet.
+  if [ "$DETECTED_INTEL_IGPU" = 0 ] && [ "$DETECTED_AMD_IGPU" = 0 ] && [ "$DETECTED_NVIDIA_IGPU" = 0 ]; then
+    local dev vendor class bdf
+    for dev in /sys/bus/pci/devices/*; do
+      [ -r "$dev/class" ] || continue
+      class=$(cat "$dev/class" 2>/dev/null || true)
+      case "$class" in 0x03*) ;; *) continue ;; esac
+      vendor=$(cat "$dev/vendor" 2>/dev/null || true)
+      bdf=$(basename "$dev")
+      case "$vendor" in
+        0x8086)
+          DETECTED_INTEL_IGPU=1
+          [ -n "$intel_bdf" ] || intel_bdf="$bdf"
+          ;;
+        0x1002)
+          DETECTED_AMD_IGPU=1
+          [ -n "$amd_bdf" ] || amd_bdf="$bdf"
+          ;;
+        0x10de)
+          DETECTED_NVIDIA_IGPU=1
+          [ -n "$nvidia_bdf" ] || nvidia_bdf="$bdf"
+          ;;
+      esac
+    done
+  fi
+
+  # Discrete GPU priority: NVIDIA > AMD > Intel > none.
+  if [ "$DETECTED_NVIDIA_IGPU" = 1 ]; then
+    DETECTED_GPU=nvidia
+  elif [ "$DETECTED_AMD_IGPU" = 1 ]; then
+    DETECTED_GPU=amd
+  elif [ "$DETECTED_INTEL_IGPU" = 1 ]; then
+    DETECTED_GPU=intel
+  else
+    DETECTED_GPU=none
+  fi
+
+  DETECTED_NVIDIA_BUS_ID=$(to_pci_id "$nvidia_bdf" 2>/dev/null || true)
+  DETECTED_INTEL_BUS_ID=$(to_pci_id "$intel_bdf" 2>/dev/null || true)
+  DETECTED_AMD_BUS_ID=$(to_pci_id "$amd_bdf" 2>/dev/null || true)
+  DETECTED_NVIDIA_GENERATION=$(nvidia_generation)
+}
+
+# -------------------------------------------------------------- detection ----
+
+detect_hardware() {
+  case "${NVIDIA_GENERATION:-}" in
+    "" | auto | fermi | kepler | maxwell | pascal | volta | turing | ampere | ada-lovelace | blackwell) ;;
+    *)
+      echo "error: invalid NVIDIA_GENERATION '$NVIDIA_GENERATION'" >&2
+      echo "       valid: auto fermi kepler maxwell pascal volta turing ampere ada-lovelace blackwell" >&2
+      return 1
+      ;;
+  esac
+
+  DETECTED_CPU=$(cpu_vendor)
+  DETECTED_HOSTNAME=$(hostname 2>/dev/null || echo nixos)
+  DETECTED_PRODUCT=$(dmi_value product_name)
+  [ -n "$DETECTED_PRODUCT" ] || DETECTED_PRODUCT=$(dmi_value sys_vendor)
+
+  if is_laptop; then
+    DETECTED_FORM_FACTOR=laptop
+  else
+    DETECTED_FORM_FACTOR=desktop
+  fi
+
+  detect_gpus
+
+  if [ "$DETECTED_GPU" = "none" ]; then
+    DETECTED_PROFILE="$DETECTED_CPU-none"
+  else
+    DETECTED_PROFILE="$DETECTED_CPU-$DETECTED_GPU"
+    if [ "$DETECTED_FORM_FACTOR" = "laptop" ]; then
+      DETECTED_PROFILE="$DETECTED_PROFILE-laptop"
+    fi
+  fi
+}
+
+print_detection() {
+  cat <<EOF
+DETECTED_CPU=$DETECTED_CPU
+DETECTED_GPU=$DETECTED_GPU
+DETECTED_FORM_FACTOR=$DETECTED_FORM_FACTOR
+DETECTED_PROFILE=$DETECTED_PROFILE
+DETECTED_INTEL_IGPU=$DETECTED_INTEL_IGPU
+DETECTED_AMD_IGPU=$DETECTED_AMD_IGPU
+DETECTED_NVIDIA_IGPU=$DETECTED_NVIDIA_IGPU
+DETECTED_NVIDIA_GENERATION=$DETECTED_NVIDIA_GENERATION
+DETECTED_NVIDIA_BUS_ID=$DETECTED_NVIDIA_BUS_ID
+DETECTED_INTEL_BUS_ID=$DETECTED_INTEL_BUS_ID
+DETECTED_AMD_BUS_ID=$DETECTED_AMD_BUS_ID
+DETECTED_HOSTNAME=$DETECTED_HOSTNAME
+DETECTED_PRODUCT=$DETECTED_PRODUCT
+EOF
+}
+
+# ---------------------------------------------------------------- hosts ----
+
+# Extract fileSystems."<mount>".device UUID from a generated hardware file.
+extract_fs_uuid() {
+  local hw="$1" mountpoint="$2"
+  awk -v mp="$mountpoint" '
+    index($0, "fileSystems.\"" mp "\"") { found = 1; next }
+    found && /device[[:space:]]*=/ {
+      if (match($0, /by-uuid\/[A-Za-z0-9-]+/)) {
+        print substr($0, RSTART + 8, RLENGTH - 8)
+        exit
+      }
+    }
+    found && /};/ { exit }
+  ' "$hw" 2>/dev/null
+}
+
+current_fs_uuid() {
+  local mountpoint="$1" uuid="" source=""
+  uuid=$(findmnt -no UUID "$mountpoint" 2>/dev/null | head -1 || true)
+  if [ -z "$uuid" ]; then
+    source=$(findmnt -no SOURCE "$mountpoint" 2>/dev/null | head -1 || true)
+    if [ -n "$source" ]; then
+      uuid=$(blkid -s UUID -o value "$source" 2>/dev/null || true)
+    fi
+  fi
+  printf '%s' "$uuid"
+}
+
+# 0 = same machine, 1 = different machine, 2 = cannot tell (legacy host).
+host_matches_machine() {
+  local dir="$1"
+  local hw="$dir/hardware-configuration.nix"
+  [ -f "$hw" ] || return 2
+
+  local host_root current_root host_boot current_boot
+  host_root=$(extract_fs_uuid "$hw" "/")
+  current_root=$(current_fs_uuid "/")
+
+  if [ -n "$host_root" ] && [ -n "$current_root" ]; then
+    [ "$host_root" = "$current_root" ] || return 1
+  else
+    return 2
+  fi
+
+  host_boot=$(extract_fs_uuid "$hw" "/boot")
+  current_boot=$(current_fs_uuid "/boot")
+  if [ -n "$host_boot" ] && [ -n "$current_boot" ]; then
+    [ "$host_boot" = "$current_boot" ] || return 1
+  fi
+
+  return 0
+}
+
+host_profile() {
+  local dir="$1"
+  local file="$dir/profile.nix"
+  [ -f "$file" ] || file="$dir/default.nix"
+  [ -f "$file" ] || return 1
+  sed -n 's|.*profiles/\([A-Za-z0-9._-]*\)\.nix.*|\1|p' "$file" | head -1
+}
+
+write_profile_nix() {
+  local dir="$1" profile="$2"
+  mkdir -p "$dir"
+
+  local body
+  body="    intelIgpu = $(nix_bool "${DETECTED_INTEL_IGPU:-0}");
+    amdIgpu = $(nix_bool "${DETECTED_AMD_IGPU:-0}");"
+
+  case "$profile" in
+    *nvidia*)
+      body="${body}
+
+    nvidia = {
+      generation = \"${DETECTED_NVIDIA_GENERATION:-auto}\";
+      nvidiaBusId = $(nix_str "${DETECTED_NVIDIA_BUS_ID:-}");
+      intelBusId = $(if [ "${DETECTED_INTEL_IGPU:-0}" = 1 ]; then nix_str "${DETECTED_INTEL_BUS_ID:-}"; else echo null; fi);
+      amdBusId = $(if [ "${DETECTED_AMD_IGPU:-0}" = 1 ]; then nix_str "${DETECTED_AMD_BUS_ID:-}"; else echo null; fi);
+    };"
+      ;;
+  esac
+
+  cat >"$dir/profile.nix" <<EOF
+# Generated by ~/nixos-btw/activate.sh for ${DETECTED_PRODUCT:-unknown} (${DETECTED_HOSTNAME:-unknown}).
+# Safe to regenerate; local edits here are overwritten.
+{ ... }:
+
+{
+  imports = [ ../../profiles/${profile}.nix ];
+
+  my.hardware = {
+${body}
+  };
+}
+EOF
+}
+
+write_host_default() {
+  local dir="$1" host="$2"
+  [ -f "$dir/default.nix" ] && return 0
+
+  local gaming=true
+  [ "${DETECTED_GPU:-none}" = none ] && gaming=false
+
+  cat >"$dir/default.nix" <<EOF
+# Host "$host" — ${DETECTED_CPU:-unknown} CPU + ${DETECTED_GPU:-unknown} GPU (${DETECTED_FORM_FACTOR:-desktop}).
+# Generated by activate.sh. Edit freely; profile.nix is regenerated instead.
+{ ... }:
+
+{
+  imports = [
+    ./hardware-configuration.nix
+    ./profile.nix
+  ];
+
+  networking.hostName = "nixos";
+  system.stateVersion = "26.11";
+
+  my = {
+    username = "${MY_USERNAME:-$(id -un)}";
+    userDescription = "";
+    timeZone = "Asia/Kuala_Lumpur";
+    gaming.enable = $gaming;
+  };
+}
+EOF
+}
+
+generate_hardware_config() {
+  local dir="$1" force="${2:-0}"
+  local hw="$dir/hardware-configuration.nix"
+
+  if [ -f "$hw" ] && [ "$force" != "1" ]; then
+    return 0
+  fi
+
+  mkdir -p "$dir"
+  echo "Generating $hw ..."
+
+  local tmp
+  tmp=$(mktemp)
+  local args=(--show-hardware-config)
+  if [ -n "${NIXOS_ROOT:-}" ]; then
+    args=(--root "$NIXOS_ROOT" --show-hardware-config)
+  fi
+  if ! sudo nixos-generate-config "${args[@]}" >"$tmp"; then
+    rm -f "$tmp"
+    echo "Could not generate hardware-configuration.nix." >&2
+    return 1
+  fi
+
+  if [ -f "$hw" ]; then
+    cp "$hw" "$hw.bak-$(date +%Y%m%d-%H%M%S)"
+  fi
+  mv "$tmp" "$hw"
+  chmod 644 "$hw"
+}

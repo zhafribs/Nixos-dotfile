@@ -1,5 +1,5 @@
 {
-  description = "Portable NixOS flake — HP OMEN 15-ce0xx and other machines";
+  description = "Portable NixOS flake — pick a CPU/GPU profile for any machine";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
