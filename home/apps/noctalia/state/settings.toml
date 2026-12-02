@@ -31,6 +31,9 @@ radius_top_left = 0
 radius_top_right = 0
 start = [ "summary", "spacer_1", "active_window" ]
 
+[brightness]
+sync_all_monitors = true
+
 [lockscreen]
 grace_period_seconds = 5
 
@@ -107,10 +110,10 @@ branch = "nixos-26.11"
 update_command = "cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh"
 
 [plugin_settings."kenn/keybind-cheatsheet"]
-niri_config = "/home/zhafrisbs/.config/niri/config.kdl"
-compositor = "niri"
 columns = 2
+compositor = "niri"
 merge_sequential = true
+niri_config = "/home/zhafrisbs/.config/niri/config.kdl"
 show_actions = true
 show_undescribed = true
 
