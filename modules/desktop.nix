@@ -119,6 +119,9 @@ in
     # Office / creative
     onlyoffice-desktopeditors
 
+    # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
+    proton-drive-gui
+
     # ArtCraft creative suite (prebuilt apps from the community flake)
     artcraft.photocraft
     artcraft.vectorcraft

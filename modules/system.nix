@@ -103,18 +103,8 @@ in
       artcraft.overlays.default
 
       (final: prev: {
-        # Proton Drive read fixes for files created by Proton's newer clients:
-        # 1. missing xattr ModificationTime broke the whole listing (#10467);
-        # 2. block signatures that the current keyring cannot verify broke
-        #    every download of files uploaded since 2026-09.
-        # Dropping the signature check is deliberate: the block hash is still
-        # verified. Remove this once both are fixed upstream.
-        rclone = prev.rclone.overrideAttrs (old: {
-          postConfigure = (old.postConfigure or "") + ''
-            chmod -R u+w vendor/github.com/rclone/Proton-API-Bridge
-            patch -p1 < ${../pkgs/rclone-protondrive-modtime.patch}
-          '';
-        });
+        # Unofficial Proton Drive desktop (GUI + Rust sync engine).
+        proton-drive-gui = prev.callPackage ../pkgs/proton-drive-gui.nix { };
       })
     ];
 
@@ -163,9 +153,6 @@ in
       nodejs_22
       glib
       dconf
-      rclone
-      zenity
-      inotify-tools
       pciutils
       usbutils
       lm_sensors
