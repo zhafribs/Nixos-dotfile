@@ -20,14 +20,15 @@ input {
         accel-profile "flat"
     }
 
-    // Hover to focus, like the CachyOS Hyprland setup.
-    // No max-scroll-amount: always focus the hovered window, even if niri has
-    // to scroll it into view.
-    focus-follows-mouse
+    // Hover to focus. "0%" means focus only windows that are already fully
+    // on screen, so hovering a partially visible window will not scroll the
+    // view just to focus it.
+    focus-follows-mouse max-scroll-amount="0%"
 
-    // Move the pointer to the window that takes focus (new windows included).
-    // Also warps when niri restores the MRU window after a close.
-    warp-mouse-to-focus
+    // Do not move the pointer when focus changes. Most reference configs leave
+    // this off; uncomment it if you want the cursor to jump to the focused
+    // window, or use: warp-mouse-to-focus mode="center-xy"
+    // warp-mouse-to-focus
 
     // Switching away and back returns to the previous workspace.
     workspace-auto-back-and-forth

@@ -386,6 +386,12 @@ per-machine setting. Run it manually after connecting a new monitor if needed:
 ~/.config/niri/scripts/output-refresh.sh
 ```
 
+Focus follows the mouse only for windows already fully on screen
+(`focus-follows-mouse max-scroll-amount="0%"`), so hovering a partially
+visible window does not scroll the view. Pointer warping is off by default;
+uncomment `warp-mouse-to-focus` in `home/apps/niri/config.kdl` (or use
+`warp-mouse-to-focus mode="center-xy"`) if you want it.
+
 Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to niri:
 **kitty** (terminal), **Dolphin** (files), **GNOME Text Editor**, **GNOME
 Notes**, **GNOME Calculator**, **qview** (images), Firefox, and btop. Noctalia

@@ -62,6 +62,34 @@ for `~/nixos-btw`.
     `scripts/detect-boot-entries.py` and
     `boot.loader.limine.extraInstallCommands`.
 
+## Focus and pointer patterns
+
+What the reference repos do for `input` focus:
+
+| Repo | `focus-follows-mouse` | `warp-mouse-to-focus` |
+| --- | --- | --- |
+| nixeljam | `max-scroll-amount="0%"` | default off |
+| volnixos | `max-scroll-amount="0%"` | default off |
+| MonkyMars/dotfiles | `max-scroll-amount="0%"` | default off |
+| ctknightdev/nixos | enabled | explicit `false` |
+| niii-san/nixos-config | enabled | default off |
+| Atemo-C/NixOS-configuration | `max-scroll-amount="90%"` | default off |
+| MateusAquino/nixconf | `max-scroll-amount="40%"` | `mode="center-xy"` |
+| spitfire05/nixos-dotfiles | explicit `false` | explicit `true` |
+| Spike-dotfiles / Mohamed-Badry | not set | not set |
+
+The common pattern is **hover focus with a scroll limit and no pointer warp**.
+This repo uses:
+
+```kdl
+focus-follows-mouse max-scroll-amount="0%"
+// warp-mouse-to-focus
+```
+
+`0%` means hovering a partially off-screen window will not scroll the view just
+to focus it. If you want cursor warping, use `warp-mouse-to-focus mode="center-xy"`
+instead of plain `warp-mouse-to-focus`.
+
 ## Bigger features, only if needed
 
 - **`disko`** (nixeljam, ctknightdev, volnixos) — declarative disk layout.
