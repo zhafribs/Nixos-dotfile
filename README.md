@@ -74,6 +74,37 @@ sudo nixos-rebuild switch --flake ~/nixos-btw#omen
 
 Reboot after a kernel or GPU driver change.
 
+## Reinstall after disk damage
+
+The repo contains the whole system. The only things that are **not** in it are
+user data and secrets (SSH keys, browser profiles, the signed-in Proton
+session), so keep a backup of `~` too.
+
+1. Boot the NixOS 26.11 ISO and connect to the network.
+2. Clone the private repo (GitHub login is required — token or SSH key):
+
+   ```bash
+   nix-shell -p git
+   git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+   ```
+
+3. Partition and format the new disk (EFI `/boot`, ext4 `/`, swap), then
+   **regenerate the hardware file**: the UUIDs in the repo belong to the old
+   disk.
+
+   ```bash
+   sudo nixos-generate-config --root /mnt --show-hardware-config \
+     > ~/nixos-btw/hosts/omen/hardware-configuration.nix
+   ```
+
+4. Install:
+
+   ```bash
+   sudo nixos-install --flake ~/nixos-btw#omen
+   ```
+
+5. Reboot, log in, restore your home backup.
+
 ## App configs / dotfiles (home-manager)
 
 Apps you configure later are managed with home-manager. The real files live in
