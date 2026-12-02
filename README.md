@@ -82,6 +82,10 @@ firmware boot order. The old systemd-boot files stay on the ESP, so the
 firmware boot menu can still start the previous generation if Limine has a
 problem.
 
+Do not reboot until the rebuild finishes successfully. If Limine fails to boot,
+open the firmware boot menu and pick the old `Linux Boot Manager` entry, or use
+a NixOS live USB.
+
 Switch a host back with:
 
 ```nix
