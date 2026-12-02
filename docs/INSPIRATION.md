@@ -55,6 +55,12 @@ for `~/nixos-btw`.
    natural addition for long-running work.
 10. **`nix-index-database` + `comma`** — fast `, package` lookup. Used by
     `nixeljam`, `volnixos`, and `Mohamed-Badry`. Small quality-of-life win.
+11. **Limine dual-boot detection** — `MateusAquino/nixconf` appends a Windows
+    entry to `/boot/limine/limine.conf` during activation instead of hardcoding
+    it. This repo uses the same hook but scans every ESP on every disk, so
+    CachyOS or another OS on a second SSD is found too. See
+    `scripts/detect-boot-entries.py` and
+    `boot.loader.limine.extraInstallCommands`.
 
 ## Bigger features, only if needed
 

@@ -86,6 +86,15 @@ in
 
       # Editing a boot entry would allow init=/bin/sh; keep it off.
       enableEditor = false;
+
+      # Scan every ESP on every attached disk and append entries for other
+      # OSes (Windows, CachyOS/other Limine, systemd-boot, GRUB, rEFInd, UKIs).
+      # Runs as root during the rebuild, so it uses the same sudo prompt.
+      extraInstallCommands = ''
+        PATH=${pkgs.util-linux}/bin:${pkgs.python3}/bin:$PATH \
+          ${pkgs.python3}/bin/python3 ${../scripts/detect-boot-entries.py} \
+          /boot/limine/limine.conf || true
+      '';
     };
 
     boot.loader.grub.enable = cfg.boot.loader == "grub";

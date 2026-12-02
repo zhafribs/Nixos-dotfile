@@ -92,34 +92,35 @@ Switch a host back with:
 my.boot.loader = "systemd-boot"; # or "grub"
 ```
 
-### CachyOS on the same disk
+### Other operating systems (auto-detected)
 
-The desktop host adds a `CachyOS` entry that chainloads CachyOS's own Limine
-from its ESP on the same SSD:
+`scripts/detect-boot-entries.py` runs during every `activate.sh` /
+`nixos-rebuild switch` from `boot.loader.limine.extraInstallCommands`. It:
 
-```nix
-boot.loader.limine.extraEntries = ''
-  /CachyOS
-      comment: CachyOS Limine on the shared SSD
-      protocol: efi
-      path: guid(00f205df-5a40-465b-b602-66482328f08b):/EFI/limine/limine_x64.efi
-'';
-```
+- scans every EFI System Partition on every attached disk
+- mounts each one read-only
+- appends entries to `/boot/limine/limine.conf`
 
-The GUID is CachyOS's **GPT partition UUID**, not its filesystem UUID, so the
-entry does not depend on the partition number. Get it with:
+Detected bootloaders:
 
-```bash
-lsblk -o NAME,PARTUUID
-```
+- Windows (`EFI/Microsoft/Boot/bootmgfw.efi`)
+- CachyOS / other Limine (`EFI/limine/limine_x64.efi`)
+- systemd-boot, GRUB, rEFInd
+- UKIs under `EFI/Linux/*.efi`
+- generic `EFI/BOOT/BOOTX64.EFI` fallback
 
-Selecting `CachyOS` opens CachyOS's own Limine menu, so its kernels and
-snapshots stay managed by CachyOS. If CachyOS's ESP is recreated, update the
-GUID in `hosts/intel-nvidia/default.nix`.
+Entries use the **GPT partition UUID**, so they work across disks and partition
+numbers. The NixOS ESP is skipped except for Windows on the same ESP. CachyOS
+appears as `CachyOS` and opens its own Limine menu, so its kernels and snapshots
+stay managed by CachyOS.
+
+Connect the other SSD before running `activate.sh`. If you add or move an OS,
+run it again to refresh the entries. No other-OS password is needed: the scan is
+read-only, and only your normal sudo password is used for the rebuild.
 
 NixOS Limine and CachyOS both use the firmware entry name `Limine`. The last
 installer wins that entry; keep the old `Linux Boot Manager` entry as a
-fallback, and use the chainload entry to reach the other OS.
+fallback.
 
 ## Profiles
 
@@ -220,6 +221,7 @@ nixos-btw/
     ├── lib.sh                # detection + host helpers
     ├── detect-hardware.sh    # CPU/GPU/form-factor detection
     ├── new-host.sh           # create a named host
+    ├── detect-boot-entries.py # scan ESPs and add other-OS Limine entries
     ├── opencode-skills.json  # checked-in skill repo + curated skill manifest
     ├── opencode-skills.sh    # install/update/check the OpenCode skill collection
     ├── opencode-setup.sh     # MCPs + skills + Ponytail
