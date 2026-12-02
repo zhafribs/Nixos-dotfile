@@ -13,3 +13,7 @@ result-*
 
 # fish universal variables (machine-local; config.fish sets the path)
 home/apps/fish/fish_variables
+
+# Python bytecode
+__pycache__/
+*.pyc
