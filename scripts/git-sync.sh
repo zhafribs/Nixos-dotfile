@@ -10,4 +10,10 @@ if git diff --cached --quiet; then
 else
   git commit -m "Update $(date '+%F %H:%M')"
 fi
-git push
+
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+  git push
+else
+  git push --set-upstream origin "$branch"
+fi
