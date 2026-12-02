@@ -28,6 +28,9 @@ input {
     // Move the pointer to the window that takes focus (new windows included).
     // Also warps when niri restores the MRU window after a close.
     warp-mouse-to-focus
+
+    // Switching away and back returns to the previous workspace.
+    workspace-auto-back-and-forth
 }
 
 // Built-in laptop panel. List connectors/modes with `niri msg outputs`.
@@ -43,6 +46,8 @@ output "eDP-1" {
 cursor {
     xcursor-theme "Bibata-Modern-Ice"
     xcursor-size 24
+    hide-when-typing
+    hide-after-inactive-ms 1000
 }
 
 layout {
@@ -137,6 +142,14 @@ window-rule {
     open-floating true
 }
 
+// Steam toasts must not steal focus / warp the pointer mid-game.
+window-rule {
+    match app-id="steam" title=r#"^notificationtoasts_\d+_desktop$"#
+    open-floating true
+    open-focused false
+    default-floating-position x=10 y=10 relative-to="bottom-right"
+}
+
 // Wine/Proton helper windows.
 window-rule {
     match app-id=r#".*\.exe$"#
@@ -188,6 +201,17 @@ window-rule {
     background-effect {
         blur true
         xray false
+    }
+}
+
+// Fullscreen games: no rounding/clipping (keeps direct scanout) and no blur.
+// Must come after the global rounded + blur rules so these values win.
+window-rule {
+    match app-id=r#"^(gamescope|steam_app_[0-9]+|wine|wine64|lutris|net\.lutris\..*|heroic|com\.heroicgameslauncher\.hgl)$"#
+    geometry-corner-radius 0
+    clip-to-geometry false
+    background-effect {
+        blur false
     }
 }
 
