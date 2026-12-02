@@ -79,7 +79,7 @@ in
     networking.networkmanager.enable = true;
 
     # LocalSend discovery/transfer (TCP + UDP, including multicast).
-    networking.firewall.allowedTCPPorts = [ 53317 ];
+    networking.firewall.allowedTCPPorts = [ 53317 5900 ];
     networking.firewall.allowedUDPPorts = [ 53317 ];
 
     time.timeZone = cfg.timeZone;

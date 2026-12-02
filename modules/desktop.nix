@@ -112,6 +112,8 @@ in
     qview
     localsend
     rustdesk-flutter
+    wayvnc
+    openssl
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
       exec nvidia-offload ${zapfastPkg}/bin/zapfast "$@"

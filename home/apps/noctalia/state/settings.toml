@@ -109,6 +109,3 @@ type = "kenn/keybind-cheatsheet:keybinds"
 
 [widget.launcher]
 enabled = false
-
-[widget.spacer_1]
-enabled = false

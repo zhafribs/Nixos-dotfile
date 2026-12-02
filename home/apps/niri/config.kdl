@@ -97,6 +97,9 @@ spawn-at-startup "zapfast-nvidia" "--start-hidden"
 // RustDesk in the tray (the Flutter UI's blue splash only shows on open).
 spawn-at-startup "rustdesk" "--tray"
 
+// WayVNC: only starts once scripts/wayvnc-setup.sh has written a config.
+spawn-at-startup "sh" "-c" "[ -f \"$HOME/.config/wayvnc/config\" ] && exec wayvnc"
+
 // Rounded windows (pairs with Noctalia's look).
 window-rule {
     geometry-corner-radius 10
