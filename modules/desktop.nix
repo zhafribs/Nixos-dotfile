@@ -5,14 +5,14 @@
 # (home/apps/niri/config.kdl in this repo).
 # Login screen: Noctalia Greeter on greetd.
 
-{ config, lib, pkgs, zapfast, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   # ZapFast 0.21.3 cannot create a GL context on the Intel GPU under native
   # Wayland (glutin rejects mesa's EGL display handle). It works two ways:
   #   - XWayland + mesa GLX (Intel, no dGPU wake-up)  -> default
   #   - native Wayland on the NVIDIA GPU (nvidia-offload)
-  zapfastPkg = zapfast.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  zapfastPkg = pkgs.zapfast;
 in
 {
   # ------------------------------------------------------- compositor ----
