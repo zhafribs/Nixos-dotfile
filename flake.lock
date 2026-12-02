@@ -158,11 +158,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796192437,
-        "narHash": "sha256-d1mwMYy4SoAznzBV9VH9UI8oSznodgaNzJ5lTpD3SPk=",
+        "lastModified": 1796194074,
+        "narHash": "sha256-ApNwaizp9WCOC0aTwRqTAZQnhSvCXLiQfCmqp1Ugs0s=",
         "owner": "zhafribs",
         "repo": "Proton-Drive-Linux-Cli",
-        "rev": "8b8b83b06d9ca3db8aa30ab2dac1434c465fbbbf",
+        "rev": "e92572ac356c0ca61f1202f606932c62cb64b66c",
         "type": "github"
       },
       "original": {
