@@ -18,18 +18,6 @@ in
   # ------------------------------------------------------- compositor ----
   programs.niri.enable = true;
 
-  # X11 fallback session (Xfce) for incoming remote control: RustDesk on
-  # Wayland/niri has no RemoteDesktop portal, but works on Xorg. Pick "Xfce"
-  # at the greeter when you need to be controlled from another device.
-  services.xserver = {
-    enable = true;
-    xkb.layout = config.my.keyboardLayout;
-    # Intel drives the panel on this Optimus laptop; NVIDIA stays available
-    # for GLX offload.
-    videoDrivers = lib.mkForce [ "modesetting" "nvidia" ];
-    desktopManager.xfce.enable = true;
-  };
-
   # Use the GTK portal for file dialogs (we use Dolphin as the file manager
   # instead of Nautilus).
   programs.niri.useNautilus = false;
