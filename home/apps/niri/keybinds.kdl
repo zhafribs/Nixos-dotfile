@@ -15,11 +15,11 @@ binds {
     Mod+B { spawn "firefox"; }
     Mod+C { spawn "gnome-calculator"; }
     Mod+E { spawn "dolphin"; }
-    Mod+N { spawn "gnome-notes"; }
+    Mod+N { spawn "bijiben"; }
     Mod+P { spawn "hyprpicker" "-a" "-n"; }
     Mod+T { spawn "kitty"; }
     Mod+Y { spawn "gnome-text-editor" "--new-window"; }
-    Mod+Shift+Return { spawn-sh "kitty -e fastfetch"; }
+    Mod+Shift+Return { spawn-sh "kitty --hold -e fastfetch"; }
     Ctrl+Shift+Escape { spawn-sh "kitty -e btop"; }
 
     // #"Noctalia"
