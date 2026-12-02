@@ -95,7 +95,6 @@ spawn-at-startup "noctalia"
 spawn-at-startup "zapfast-nvidia" "--start-hidden"
 
 // RustDesk in the tray (the Flutter UI's blue splash only shows on open).
-spawn-at-startup "rustdesk" "--tray"
 
 // Rounded windows (pairs with Noctalia's look).
 window-rule {

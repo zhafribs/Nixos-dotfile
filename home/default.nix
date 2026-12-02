@@ -19,6 +19,15 @@ in
 
   home.stateVersion = "26.11";
 
+  # RustDesk autostart for both sessions (niri and the Xfce fallback).
+  xdg.configFile."autostart/rustdesk.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=RustDesk
+    Exec=rustdesk --tray
+    X-GNOME-Autostart-enabled=true
+  '';
+
   # ZapFast's stock entry takes the broken Intel/Wayland GL path, and the
   # Intel/XWayland workaround fails after a reboot (GLX BadConfig), so use
   # the NVIDIA launcher. See modules/desktop.nix.
