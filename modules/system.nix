@@ -103,7 +103,20 @@ in
       artcraft.overlays.default
       proton-drive.overlays.default
 
-      (final: prev: {      })
+      (final: prev: {
+        # localsend 1.18.0: the generated wrapper quotes the zlib path inside
+        # LD_LIBRARY_PATH, so libz.so.1 is not found and the app never starts.
+        # Wrap the wrapper with a correct library path in front.
+        localsend = final.symlinkJoin {
+          name = "localsend-${prev.localsend.version}";
+          paths = [ prev.localsend ];
+          nativeBuildInputs = [ final.makeWrapper ];
+          postBuild = ''
+            wrapProgram $out/bin/localsend_app \
+              --prefix LD_LIBRARY_PATH : "${final.zlib}/lib"
+          '';
+        };
+      })
     ];
 
     nix.settings = {
