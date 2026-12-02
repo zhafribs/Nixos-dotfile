@@ -47,10 +47,15 @@ in
     boot = {
       loader = lib.mkOption {
         type = lib.types.enum [
+          "limine"
           "systemd-boot"
           "grub"
         ];
-        default = "systemd-boot";
+        default = "limine";
+        description = ''
+          Bootloader. Limine is the default; systemd-boot and GRUB remain
+          selectable per host.
+        '';
       };
       efi = lib.mkOption {
         type = lib.types.bool;
@@ -59,7 +64,7 @@ in
       device = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Disk for GRUB when booting in BIOS mode, e.g. /dev/sda.";
+        description = "Disk for GRUB/Limine when booting in BIOS mode, e.g. /dev/sda.";
       };
     };
   };
@@ -71,6 +76,17 @@ in
     boot.loader.systemd-boot.enable = cfg.boot.loader == "systemd-boot";
     boot.loader.systemd-boot.configurationLimit = 10;
     boot.loader.efi.canTouchEfiVariables = cfg.boot.efi;
+
+    boot.loader.limine = lib.mkIf (cfg.boot.loader == "limine") {
+      enable = true;
+      efiSupport = cfg.boot.efi;
+      biosSupport = !cfg.boot.efi;
+      biosDevice = lib.mkIf (!cfg.boot.efi && cfg.boot.device != null) cfg.boot.device;
+      maxGenerations = 10;
+
+      # Editing a boot entry would allow init=/bin/sh; keep it off.
+      enableEditor = false;
+    };
 
     boot.loader.grub.enable = cfg.boot.loader == "grub";
     boot.loader.grub.efiSupport = cfg.boot.efi;

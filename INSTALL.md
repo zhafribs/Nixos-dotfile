@@ -207,7 +207,7 @@ NVIDIA_GENERATION=pascal bash ~/nixos-btw/activate.sh
 
 **Black screen after reboot**
 
-In the systemd-boot menu, pick the previous generation. Then check:
+In the Limine menu, pick the previous generation. Then check:
 
 ```bash
 journalctl -b -1 -u display-manager

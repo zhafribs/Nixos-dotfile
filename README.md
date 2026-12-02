@@ -74,6 +74,20 @@ The laptop uses **PRIME render offload**: niri/Noctalia run on the Intel GPU,
 games render on the GTX 1050, and the Pascal branch (`legacy_580`, closed
 modules) is selected automatically.
 
+## Bootloader
+
+`my.boot.loader` defaults to **Limine**. On the next rebuild, Limine installs
+to the ESP at `/boot`, adds a `Limine` UEFI boot entry, and puts it first in the
+firmware boot order. The old systemd-boot files stay on the ESP, so the
+firmware boot menu can still start the previous generation if Limine has a
+problem.
+
+Switch a host back with:
+
+```nix
+my.boot.loader = "systemd-boot"; # or "grub"
+```
+
 ## Profiles
 
 The flake targets `x86_64-linux` (Intel/AMD CPUs and GPUs). A profile is a
@@ -494,7 +508,7 @@ MateusAquino) with the specific ideas worth borrowing and the ones to avoid.
   for another machine. Run without arguments to auto-create a suffixed host, use
   `--host <new-name>`, or `--force` if you really mean it.
 - **Black screen after switching to NVIDIA**: pick the previous generation in
-  the systemd-boot menu; check `journalctl -b -1 -u display-manager`.
+  the Limine menu; check `journalctl -b -1 -u display-manager`.
 - **Steam uses the iGPU**: confirm `hardware.nvidia.prime.offload.enable` is
   true in the host (`nix eval .#nixosConfigurations.<host>.config.hardware.nvidia.prime.offload.enable`),
   or prefix the game with `nvidia-offload %command%`.
