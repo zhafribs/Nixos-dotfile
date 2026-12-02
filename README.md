@@ -92,6 +92,28 @@ Switch a host back with:
 my.boot.loader = "systemd-boot"; # or "grub"
 ```
 
+### CachyOS on the same disk
+
+The desktop host adds a `CachyOS` entry that chainloads CachyOS's own Limine
+from partition 1 of the same SSD:
+
+```nix
+boot.loader.limine.extraEntries = ''
+  /CachyOS
+      comment: CachyOS Limine on partition 1 of this disk
+      protocol: efi
+      path: boot(1):/EFI/limine/limine_x64.efi
+'';
+```
+
+Selecting `CachyOS` opens CachyOS's own Limine menu, so its kernels and
+snapshots stay managed by CachyOS. If CachyOS's ESP is not partition 1, change
+`boot(1)` in `hosts/intel-nvidia/default.nix`.
+
+NixOS Limine and CachyOS both use the firmware entry name `Limine`. The last
+installer wins that entry; keep the old `Linux Boot Manager` entry as a
+fallback, and use the chainload entry to reach the other OS.
+
 ## Profiles
 
 The flake targets `x86_64-linux` (Intel/AMD CPUs and GPUs). A profile is a
