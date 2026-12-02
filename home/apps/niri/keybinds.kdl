@@ -47,7 +47,6 @@ binds {
 
     // #"Columns"
     Mod+F { maximize-column; }
-    Mod+L { focus-column-right; }
     Mod+R { switch-preset-column-width; }
     Mod+BracketLeft { consume-or-expel-window-left; }
     Mod+BracketRight { consume-or-expel-window-right; }
