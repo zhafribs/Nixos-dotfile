@@ -389,6 +389,11 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 - **Flatpak**: `services.flatpak` is enabled, so Flatpak apps and runtimes work
   without extra setup.
 - **OBS Studio**: installed for screen recording and streaming.
+- **RustDesk**: the upstream `rustdesk-unattended-wayland` 1.5.3 build. It
+  captures via DRM/KMS instead of the portal because niri's GNOME portal
+  backend provides `ScreenCast` but not `RemoteDesktop`
+  (`rustdesk/rustdesk#16077`). `rustdesk.service` runs the capture service;
+  the tray app starts from niri. This also works at the greetd login screen.
 
 The niri config is generated from `home/niri/*.nix`: `settings.nix` (input,
 output, layout, autostart), `binds.nix` (keybinds as data), and `rules.nix`
@@ -420,8 +425,8 @@ uncomment `warp-mouse-to-focus` in `home/niri/settings.nix` (or use
 Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to niri:
 **kitty** (terminal), **Dolphin** (files), **GNOME Text Editor**, **GNOME
 Notes**, **GNOME Calculator**, **qview** (images), Firefox, btop, OBS Studio,
-Seahorse, **LocalSend** (LAN file transfer), **RustDesk** (remote desktop), and
-**Proton Drive** (sync engine + tray GUI).
+Seahorse, **LocalSend** (LAN file transfer), **RustDesk** (unattended
+Wayland/DRM build), and **Proton Drive** (sync engine + tray GUI).
 Noctalia templates theme kitty/GTK/Qt from the wallpaper palette. Dolphin
 stays the file manager: it is the most feature-complete of the listed options
 and is already the MIME handler and udiskie target. Walker would duplicate

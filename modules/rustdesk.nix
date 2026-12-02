@@ -1,0 +1,60 @@
+# RustDesk unattended Wayland/DRM service.
+#
+# The normal `rustdesk-flutter` build needs the RemoteDesktop portal, which
+# niri's GNOME portal backend does not provide (rustdesk/rustdesk#16077).
+# This uses the official unattended-Wayland build, which captures via DRM/KMS
+# and also works at the greetd login screen.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  rustdesk = pkgs.callPackage ../pkgs/rustdesk-unattended.nix {};
+  user = config.my.username;
+  home = config.users.users.${user}.home;
+in {
+  environment.systemPackages = [rustdesk];
+
+  # RustDesk injects input through /dev/uinput on Wayland.
+  hardware.uinput.enable = true;
+  users.groups.uinput.members = [user];
+
+  systemd.services.rustdesk = {
+    description = "RustDesk remote desktop (unattended Wayland/DRM)";
+    wantedBy = ["multi-user.target"];
+    requires = ["network.target"];
+    after = ["systemd-user-sessions.service" "network.target"];
+    environment = {
+      PULSE_LATENCY_MSEC = "60";
+      PIPEWIRE_LATENCY = "1024/48000";
+    };
+
+    # First start after switching to the DRM build: reuse the user's existing
+    # RustDesk ID/password instead of generating a new one. Later service
+    # updates are left alone.
+    preStart = ''
+      if [ ! -f /root/.config/rustdesk/RustDesk.toml ] \
+        && [ -f ${home}/.config/rustdesk/RustDesk.toml ]; then
+        ${pkgs.coreutils}/bin/install -d -m 700 /root/.config/rustdesk
+        ${pkgs.coreutils}/bin/install -m 600 \
+          ${home}/.config/rustdesk/RustDesk.toml \
+          /root/.config/rustdesk/RustDesk.toml
+        if [ -f ${home}/.config/rustdesk/RustDesk2.toml ]; then
+          ${pkgs.coreutils}/bin/install -m 600 \
+            ${home}/.config/rustdesk/RustDesk2.toml \
+            /root/.config/rustdesk/RustDesk2.toml
+        fi
+      fi
+    '';
+
+    serviceConfig = {
+      ExecStart = "${rustdesk}/bin/rustdesk --service";
+      KillMode = "mixed";
+      TimeoutStopSec = 30;
+      LimitNOFILE = 100000;
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
+}

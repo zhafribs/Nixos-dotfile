@@ -126,10 +126,6 @@ in {
     discord
     localsend
 
-    # Flutter UI. The plain `rustdesk` package is the older Sciter UI, which
-    # exits immediately on Wayland here; this one starts and supports --tray.
-    rustdesk-flutter
-
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
       exec ${zapfastCmd} "$@"
