@@ -16,6 +16,20 @@
       export PATH="${pkgs.lib.makeBinPath bins}:$PATH"
       exec ${pkgs.python3}/bin/python3 ${script} "$@"
     '';
+
+  gpuPowerDisplay = pkgs.writeShellScriptBin "gpu-power-display" ''
+    state="''${XDG_RUNTIME_DIR:-/tmp}/gpu-power"
+    if [ -r "$state" ]; then
+      ${pkgs.coreutils}/bin/cat "$state"
+      exit 0
+    fi
+    command -v nvidia-smi >/dev/null 2>&1 || exit 0
+    value="$(nvidia-smi --query-gpu=power.draw --format=csv,noheader,nounits 2>/dev/null || true)"
+    case "$value" in
+      "" | "N/A" | "[N/A]") ;;
+      *) printf 'GPU %s W' "$value" ;;
+    esac
+  '';
 in {
   programs = {
     fish = {
@@ -88,6 +102,7 @@ in {
 
   home.packages = [
     pkgs.fd
+    gpuPowerDisplay
     (wrapScript "ocr-grab" ../scripts/ocr-grab [
       pkgs.grim
       pkgs.slurp
