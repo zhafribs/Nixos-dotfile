@@ -5,6 +5,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-hardware.url = "github:NixOS/nixos-hardware";
 
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -47,6 +52,7 @@
     self,
     nixpkgs,
     nixos-hardware,
+    nix-index-database,
     home-manager,
     stylix,
     artcraft,
@@ -66,6 +72,7 @@
         modules = [
           ./hosts/${name}
           ./modules
+          nix-index-database.nixosModules.default
           stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
           noctalia.nixosModules.default

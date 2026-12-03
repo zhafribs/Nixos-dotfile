@@ -265,11 +265,17 @@ in {
       ];
     };
 
-    nix.gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 14d";
+    programs.nh = {
+      enable = true;
+      clean = {
+        enable = true;
+        dates = "weekly";
+        extraArgs = "--keep-since 7d --keep 3";
+      };
     };
+
+    programs.nix-ld.enable = true;
+    programs.nix-index-database.comma.enable = true;
 
     users.users.${cfg.username} = {
       isNormalUser = true;

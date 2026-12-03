@@ -516,6 +516,9 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
   `rebuild` / `update` (which call `activate.sh` so the correct host is
   detected), `pull` (status, fast-forward pull, then rebuild), and `push`
   (commit all changes and push with `git-sync.sh`).
+- **CLI extras**: `nix-ld` for downloaded/prebuilt binaries, `, <package>`
+  (nix-index-database) to run a package without installing it, and weekly
+  `nh clean --keep-since 7d --keep 3` instead of age-only garbage collection.
 - **Repo tooling**: `nix fmt` (Alejandra), `nix develop` (alejandra, statix,
   deadnix, nh, nom, glow, gitleaks), `nix flake check --no-build`, and
   `nix run nixpkgs#statix -- check .`. `gitleaks detect --source .` scans the
