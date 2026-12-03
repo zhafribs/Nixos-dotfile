@@ -1,0 +1,92 @@
+# Desktop applications and launchers.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  # ZapFast cannot create a GL context on the Intel GPU under native Wayland
+  # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
+  # is not reliable across boots. Running it on the dGPU works consistently,
+  # so that is the only launcher we install.
+  zapfastPkg = pkgs.zapfast;
+
+  # PRIME laptops need nvidia-offload; on NVIDIA-only desktops run it directly.
+  zapfastCmd =
+    if config.hardware.nvidia.prime.offload.enable
+    then "nvidia-offload ${zapfastPkg}/bin/zapfast"
+    else "${zapfastPkg}/bin/zapfast";
+in {
+  # Run AppImages (ArtCraft Launcher installs PdfCraft/PhotoCraft/... as AppImages).
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
+  environment.systemPackages = with pkgs; [
+    # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
+    kitty
+    kdePackages.dolphin
+    kdePackages.kde-cli-tools
+    gnome-text-editor
+    gnome-notes
+    gnome-calculator
+    qview
+    imv
+    mpv
+    converseen
+    curtail
+    discord
+    localsend
+
+    zapfastPkg
+    (writeShellScriptBin "zapfast-nvidia" ''
+      exec ${zapfastCmd} "$@"
+    '')
+
+    # Office / creative
+    onlyoffice-desktopeditors
+
+    # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
+    proton-drive
+
+    # ArtCraft creative suite (prebuilt apps from the community flake)
+    artcraft.photocraft
+    artcraft.vectorcraft
+    artcraft.filmcraft
+    artcraft.lightcraft
+    artcraft.effectcraft
+    artcraft.designcraft
+    artcraft.figcraft
+    artcraft.soundcraft
+    artcraft.pdfcraft
+    artcraft.gridcraft
+    artcraft.wordcraft
+    artcraft.deckcraft
+    artcraft.cadcraft
+    artcraft.craft-anything
+
+    # Screenshots / clipboard / hardware
+    grim
+    slurp
+    wl-clipboard
+    brightnessctl
+    ddcutil
+    xwayland-satellite
+    hyprpicker
+    fastfetch
+
+    # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
+    nwg-look
+    qt6Packages.qt6ct
+    adw-gtk3
+    xsettingsd
+    kdePackages.breeze-icons
+    noto-fonts
+    noto-fonts-color-emoji
+
+    # Shell/desktop basics
+    bibata-cursors
+    sound-theme-freedesktop
+  ];
+}

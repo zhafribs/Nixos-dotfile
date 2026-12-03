@@ -4,7 +4,7 @@
     ./hardware
     ./theming.nix
     ./system
-    ./desktop.nix
+    ./desktop
     ./rustdesk.nix
     ./gaming.nix
     ./home.nix
