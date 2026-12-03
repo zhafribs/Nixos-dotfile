@@ -12,6 +12,50 @@
   ...
 }: let
   cfg = config.my;
+  hardware = config.my.hardware;
+
+  # Kernel policy follows the detected hardware: legacy NVIDIA gets LTS only,
+  # laptops and brand-new/unknown hardware get Stable, mature desktops get Zen.
+  legacyNvidiaGenerations = ["fermi" "kepler" "maxwell" "pascal" "volta"];
+  defaultKernelPolicy =
+    if builtins.elem hardware.nvidia.generation legacyNvidiaGenerations
+    then "legacy"
+    else if
+      hardware.formFactor
+      == "laptop"
+      || hardware.gpu == "none"
+      || (hardware.gpu == "nvidia" && (hardware.nvidia.generation == "auto" || hardware.nvidia.generation == "blackwell"))
+    then "balanced"
+    else "performance";
+
+  kernelPackages = {
+    lts = pkgs.linuxPackages;
+    stable = pkgs.linuxPackages_latest;
+    zen = pkgs.linuxPackages_zen;
+  };
+
+  kernelLabels = {
+    lts = "LTS";
+    stable = "Stable";
+    zen = "Zen";
+  };
+
+  kernelPolicies = {
+    legacy = {
+      default = "lts";
+      fallbacks = [];
+    };
+    balanced = {
+      default = "stable";
+      fallbacks = ["lts"];
+    };
+    performance = {
+      default = "zen";
+      fallbacks = ["stable" "lts"];
+    };
+  };
+
+  policy = kernelPolicies.${cfg.kernelPolicy};
 in {
   options.my = {
     username = lib.mkOption {
@@ -36,17 +80,17 @@ in {
       default = local.keyboardLayout;
     };
 
-    kernel = lib.mkOption {
+    kernelPolicy = lib.mkOption {
       type = lib.types.enum [
-        "default"
-        "latest"
-        "zen"
+        "legacy"
+        "balanced"
+        "performance"
       ];
-      default = "default";
+      default = defaultKernelPolicy;
       description = ''
-        "default" uses the NixOS LTS kernel (recommended with out-of-tree
-        drivers such as NVIDIA). "latest" uses the newest kernel. "zen" uses
-        the Zen desktop/gaming kernel.
+        Kernel set chosen from the hardware profile. "performance" uses Zen
+        with Stable and LTS fallbacks, "balanced" uses Stable with an LTS
+        fallback, and "legacy" uses LTS only.
       '';
     };
 
@@ -76,12 +120,20 @@ in {
   };
 
   config = {
-    boot.kernelPackages =
-      if cfg.kernel == "zen"
-      then pkgs.linuxPackages_zen
-      else if cfg.kernel == "latest"
-      then pkgs.linuxPackages_latest
-      else pkgs.linuxPackages;
+    boot.kernelPackages = kernelPackages.${policy.default};
+
+    system.nixos.tags = lib.mkDefault [kernelLabels.${policy.default}];
+
+    # Limine always labels the base entry "Default"; these are the named
+    # fallbacks shown under each generation.
+    specialisation = lib.listToAttrs (map (name:
+      lib.nameValuePair kernelLabels.${name} {
+        configuration = {
+          system.nixos.tags = lib.mkForce [kernelLabels.${name}];
+          boot.kernelPackages = lib.mkForce kernelPackages.${name};
+        };
+      })
+    policy.fallbacks);
 
     boot.loader.systemd-boot.enable = cfg.boot.loader == "systemd-boot";
     boot.loader.systemd-boot.configurationLimit = 10;
