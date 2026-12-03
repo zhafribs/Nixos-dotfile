@@ -20,9 +20,7 @@
 
       interactiveShellInit = ''
         set -g fish_greeting ""
-        # Background it; the packages module shells out to nix-store (~0.3s),
-        # so the prompt should not wait for the banner.
-        fastfetch &
+        fastfetch
         fish_add_path ~/.local/bin
       '';
     };
