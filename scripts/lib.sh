@@ -406,3 +406,43 @@ generate_hardware_config() {
   mv "$tmp" "$hw"
   chmod 644 "$hw"
 }
+
+# ------------------------------------------------------- stale home links ----
+
+# True when $1 is a Home Manager link left by an older layout: a directory
+# symlink that resolves into this repo (Home Manager would write *inside* it,
+# replacing repo files with store links and looping them), or a dangling store
+# link from a previous generation.
+is_stale_hm_link() {
+  local path="$1" resolved
+  [ -L "$path" ] || return 1
+
+  if [ -e "$path" ]; then
+    # Working link: only a directory link into the repo is dangerous.
+    [ -d "$path" ] || return 1
+    resolved=$(readlink -f "$path" 2>/dev/null) || return 1
+    case "$resolved" in
+      "$REPO"/*) return 0 ;;
+    esac
+    return 1
+  fi
+
+  # Dangling link left by an older generation.
+  case "$(readlink "$path" 2>/dev/null)" in
+    "$REPO"/* | /nix/store/*) return 0 ;;
+  esac
+  return 1
+}
+
+# Drop stale ~/.config links before activation. Home Manager recreates every
+# link it manages, so removing them loses nothing; keeping them is what lets a
+# config-layout change clobber the repo.
+clean_stale_config_links() {
+  local path
+  for path in "$HOME"/.config/*; do
+    if is_stale_hm_link "$path"; then
+      echo "Removing stale config link: ${path#"$HOME"/} -> $(readlink "$path")"
+      rm -f "$path"
+    fi
+  done
+}

@@ -301,6 +301,12 @@ write_profile_nix "$host_dir" "$profile"
 
 echo "$host" >"$REPO/current-host"
 
+# A previous layout may have linked ~/.config/<app> straight to the repo.
+# Home Manager writes *through* such a link, which put store links inside the
+# repo and made niri's config loop. Clear them first; Home Manager recreates
+# everything it manages below.
+clean_stale_config_links
+
 echo
 echo "Activating host '$host' (profile: $profile) ..."
 # NIX_CONFIG makes --flake work even before flakes are enabled in the system.
@@ -308,6 +314,13 @@ echo "Activating host '$host' (profile: $profile) ..."
 # (a plain path inside a git repo would only see tracked files).
 sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
   nixos-rebuild switch --flake "path:$REPO#$host"
+
+# If a stale link ever slipped through, the repo now holds store links instead
+# of the real config files. Warn immediately rather than after niri breaks.
+if find "$REPO/home" -type l -lname '/nix/store/*' -print -quit | grep -q .; then
+  echo "warning: this repo now contains store symlinks (its files were clobbered)." >&2
+  echo "         restore them, e.g. git -C '$REPO' checkout -- home/" >&2
+fi
 
 # Keep the user's OpenCode skill collection in sync with this repo.
 if [ "${EUID:-$(id -u)}" -eq 0 ]; then
