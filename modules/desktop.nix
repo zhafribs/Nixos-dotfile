@@ -123,6 +123,7 @@ in {
     imv
     mpv
     converseen
+    curtail
     discord
     localsend
 
