@@ -40,11 +40,13 @@ in {
       type = lib.types.enum [
         "default"
         "latest"
+        "zen"
       ];
       default = "default";
       description = ''
         "default" uses the NixOS LTS kernel (recommended with out-of-tree
-        drivers such as NVIDIA). "latest" uses the newest kernel.
+        drivers such as NVIDIA). "latest" uses the newest kernel. "zen" uses
+        the Zen desktop/gaming kernel.
       '';
     };
 
@@ -75,7 +77,9 @@ in {
 
   config = {
     boot.kernelPackages =
-      if cfg.kernel == "latest"
+      if cfg.kernel == "zen"
+      then pkgs.linuxPackages_zen
+      else if cfg.kernel == "latest"
       then pkgs.linuxPackages_latest
       else pkgs.linuxPackages;
 
