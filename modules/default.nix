@@ -1,8 +1,9 @@
 {...}: {
   imports = [
+    ./options.nix
     ./hardware.nix
     ./theming.nix
-    ./system.nix
+    ./system
     ./desktop.nix
     ./rustdesk.nix
     ./gaming.nix
