@@ -1,7 +1,6 @@
 # Desktop applications and launchers.
 {
   config,
-  lib,
   pkgs,
   ...
 }: let

@@ -29,7 +29,7 @@ editing.
   - `graphify` or `understand` for codebase understanding
   - `archify` for diagrams
   - `impeccable` / `ui-ux-pro-max` only for UI work
-- Read `README.md`, `modules/hardware.nix`, `profiles/`, and the target host
+- Read `README.md`, `modules/hardware/`, `profiles/`, and the target host
   before changing hardware logic.
 
 ## Verify

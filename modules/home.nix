@@ -3,12 +3,7 @@
 # The app configs themselves live in ../home (outside the Nix store), so you
 # can edit them normally (or let the app write them) and still keep them in the
 # repo. They are symlinked into ~/.config by home-manager.
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}: {
+{config, ...}: {
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;

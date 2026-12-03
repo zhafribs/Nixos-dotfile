@@ -1,7 +1,6 @@
 # Primary user, shell, and desktop applications.
 {
   config,
-  lib,
   pkgs,
   ...
 }: {

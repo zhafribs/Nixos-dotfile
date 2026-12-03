@@ -1,5 +1,5 @@
 # System services independent of the desktop session.
-{config, ...}: {
+{...}: {
   config = {
     services.fprintd.enable = true;
     services.hardware.bolt.enable = true;

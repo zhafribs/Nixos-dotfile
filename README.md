@@ -186,7 +186,7 @@ hosts/intel-nvidia-laptop/profile.nix   # generated: detected bus IDs + generati
         ↓ imported by
 hosts/intel-nvidia-laptop/default.nix   # user preferences (username, gaming, ...)
         ↓
-modules/hardware.nix               # turns options into NixOS settings
+modules/hardware/                  # turns options into NixOS settings
 ```
 
 Only `profile.nix` and `hardware-configuration.nix` are machine-generated.
@@ -217,13 +217,17 @@ nixos-btw/
 ├── .opencode/
 │   └── skills/nixos-btw/     # project skill loaded when working here
 ├── docs/
-│   └── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
+│   ├── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
+│   └── ARCHITECTURE.md       # module map and where to add things
 ├── modules/
-│   ├── hardware.nix          # CPU/GPU/form-factor options + conditional config
+│   ├── default.nix           # domain import hub
+│   ├── options.nix           # my.* options
+│   ├── system/               # kernel, boot, Nix, network, users, locale, services, packages
+│   ├── hardware/             # hardware options, GPU, NVIDIA
+│   ├── desktop/              # Niri, greeter, Noctalia, audio, services, apps, OBS
+│   ├── gaming/               # Steam/Proton and performance tools
 │   ├── theming.nix           # Stylix palette, fonts, cursor
-│   ├── system.nix            # boot, Nix, network, locale, users, services
-│   ├── desktop.nix           # niri + Noctalia + greeter + PipeWire, Bluetooth, power
-│   ├── gaming.nix            # Steam, Proton-GE/CachyOS, MangoHud, Goverlay, GameMode, Gamescope
+│   ├── rustdesk.nix          # RustDesk service
 │   └── home.nix              # home-manager wiring
 ├── profiles/
 │   ├── intel-nvidia.nix
@@ -237,11 +241,15 @@ nixos-btw/
 │   │   └── hardware-configuration.nix
 │   └── intel-nvidia-laptop/
 ├── home/
-│   ├── default.nix           # per-user config + dotfile symlinks
-│   ├── cli.nix               # fish, starship, zoxide, fzf, bat, lsd, direnv, nh
+│   ├── default.nix           # per-user import hub
+│   ├── files.nix             # app config symlinks kept in the repo
+│   ├── noctalia.nix          # Noctalia config/state/plugins
+│   ├── desktop-entries.nix   # ZapFast launcher override
+│   ├── dconf.nix             # GNOME app settings
+│   ├── cli.nix               # fish, starship, zoxide, fzf, bat, lsd, direnv, nh, tools
 │   ├── opencode.nix          # HM-managed OpenCode config + curated skills
 │   ├── opencode-AGENTS.md    # global OpenCode instructions
-│   ├── niri/                 # niri settings/binds/rules as .nix
+│   ├── niri/                 # niri settings/rules and binds/
 │   └── apps/                 # real, editable app configs
 └── scripts/
     ├── lib.sh                # detection + host helpers
@@ -413,7 +421,7 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   the tray app starts from niri. This also works at the greetd login screen.
 
 The niri config is generated from `home/niri/*.nix`: `settings.nix` (input,
-output, layout, autostart), `binds.nix` (keybinds as data), and `rules.nix`
+output, layout, autostart), `binds/` (keybinds as data), and `rules.nix`
 (window/layer rules). Home Manager renders them to `~/.config/niri/config.kdl`.
 Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` and
 `scripts/` stay live symlinks because Noctalia rewrites the palette and the
@@ -619,7 +627,7 @@ If an old hand-written `~/.config/opencode/opencode.jsonc` exists, Home Manager
 moves it to `opencode.jsonc.hm-backup` on the first activation because
 `.jsonc` takes precedence over the managed `opencode.json`.
 
-`python3`, `uv`, and `pnpm` are in `modules/system.nix` for the tool-backed
+`python3`, `uv`, and `pnpm` are in `modules/system/packages.nix` for the tool-backed
 skills. The Spec Kit and Graphify CLIs install to `~/.local/bin/specify` and
 `~/.local/bin/graphify`.
 

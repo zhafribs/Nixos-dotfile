@@ -36,7 +36,7 @@ for `~/nixos-btw`.
 4. **Split Niri and Noctalia configs** — `izhrs/dotfiles` and
    `ctknightdev/nixos` split them into `bar.nix`, `dock.nix`, `theme.nix`,
    `wallpaper.nix`, `rules.nix`, `keybinds.nix`. This repo now renders niri
-   from `home/niri/{settings,binds,rules}.nix`, so edits are scoped.
+   from `home/niri/{settings,rules}.nix` and `home/niri/binds/`, so edits are scoped.
 5. **A `generic` portable host** — `SunSinD/NixOS-Config` keeps a `generic`
    host that works on any UEFI laptop/desktop. This repo auto-detects hardware,
    but a checked-in `generic` host is a useful fallback.

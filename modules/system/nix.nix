@@ -1,8 +1,6 @@
 # Nix daemon, overlays, caches, and store maintenance.
 {
   config,
-  lib,
-  pkgs,
   artcraft,
   proton-drive,
   ...

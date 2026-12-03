@@ -1,10 +1,5 @@
 # Networking, remote access, and TCP tuning.
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}: {
+{config, ...}: {
   config = {
     networking.networkmanager.enable = true;
 

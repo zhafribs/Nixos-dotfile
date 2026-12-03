@@ -67,7 +67,7 @@ OpenCode config.
 
 ## Project workflow
 
-- Read `README.md`, `modules/hardware.nix`, `profiles/`, and the target
+- Read `README.md`, `modules/hardware/`, `profiles/`, and the target
   `hosts/<name>/` before changing hardware logic.
 - Keep hardware variation in `profiles/` and `my.hardware` options, not in the
   desktop modules.

@@ -6,7 +6,6 @@
 # and also works at the greetd login screen.
 {
   config,
-  lib,
   pkgs,
   ...
 }: let
