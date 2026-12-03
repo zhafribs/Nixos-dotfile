@@ -82,13 +82,14 @@ The common pattern is **hover focus with a scroll limit and no pointer warp**.
 This repo uses:
 
 ```kdl
-focus-follows-mouse max-scroll-amount="0%"
+focus-follows-mouse max-scroll-amount="30%"
 // warp-mouse-to-focus
 ```
 
-`0%` means hovering a partially off-screen window will not scroll the view just
-to focus it. If you want cursor warping, use `warp-mouse-to-focus mode="center-xy"`
-instead of plain `warp-mouse-to-focus`.
+`30%` lets hovering a partially off-screen window scroll the view up to 30% of
+the screen width to focus it; windows further out are ignored. If you want
+cursor warping, use `warp-mouse-to-focus mode="center-xy"` instead of plain
+`warp-mouse-to-focus`.
 
 ## Keybind cheatsheet patterns
 

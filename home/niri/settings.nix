@@ -19,10 +19,10 @@
           accel-profile "flat"
       }
 
-      // Hover to focus. "0%" means focus only windows that are already fully
-      // on screen, so hovering a partially visible window will not scroll the
-      // view just to focus it.
-      focus-follows-mouse max-scroll-amount="0%"
+      // Hover to focus. Allow the view to scroll up to 30% of the screen width
+      // to bring a partially visible window into focus; anything further is
+      // ignored.
+      focus-follows-mouse max-scroll-amount="30%"
 
       // Switching away and back returns to the previous workspace.
       workspace-auto-back-and-forth
