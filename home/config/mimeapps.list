@@ -1,6 +1,13 @@
 [Added Associations]
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop;ai.storyteller.gridcraft.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffice-desktopeditors.desktop;ai.storyteller.wordcraft.desktop;
 
 [Default Applications]
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffice-desktopeditors.desktop;
+audio/flac=mpv.desktop;
+audio/mpeg=mpv.desktop;
+audio/ogg=mpv.desktop;
 image/gif=com.interversehq.qView.desktop;
 image/jpeg=com.interversehq.qView.desktop;
 image/jxl=com.interversehq.qView.desktop;
@@ -8,13 +15,9 @@ image/png=com.interversehq.qView.desktop;
 image/webp=com.interversehq.qView.desktop;
 inode/directory=org.kde.dolphin.desktop;
 text/plain=org.gnome.TextEditor.desktop;
+video/mp4=mpv.desktop;
+video/quicktime=mpv.desktop;
+video/webm=mpv.desktop;
+video/x-matroska=mpv.desktop;
 x-scheme-handler/http=firefox.desktop;
 x-scheme-handler/https=firefox.desktop;
-
-video/mp4=mpv.desktop;
-video/x-matroska=mpv.desktop;
-video/webm=mpv.desktop;
-video/quicktime=mpv.desktop;
-audio/mpeg=mpv.desktop;
-audio/flac=mpv.desktop;
-audio/ogg=mpv.desktop;
