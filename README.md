@@ -643,12 +643,6 @@ MateusAquino) with the specific ideas worth borrowing and the ones to avoid.
 - **Wrong NVIDIA driver branch**: set `my.hardware.nvidia.generation` in
   `hosts/<name>/default.nix`, or override `hardware.nvidia.open` /
   `hardware.nvidia.package`.
-- **MangoHud shows GPU power as 0 W or N/A**: the RTX 4060 driver returns N/A
-  for NVML `power.draw`. The `gpu-power` user service samples
-  `nvidia-smi -q -d POWER`, and MangoHud's `exec=gpu-power-display` shows that
-  value. Goverlay may rewrite `~/.config/MangoHud/MangoHud.conf`; if the line
-  disappears, remove `gpu_power` and restore `exec=gpu-power-display`.
-
 ## Migration note
 
 The old host names were renamed to profile names:

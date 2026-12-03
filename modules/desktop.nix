@@ -67,30 +67,6 @@ in {
     ];
   };
 
-  # nvidia-smi 620 returns N/A for live power.draw on the RTX 4060, but its
-  # Power Samples section still works. Sample it for MangoHud's exec line.
-  systemd.user.services.gpu-power =
-    lib.mkIf (
-      config.my.hardware.gpu == "nvidia" && !config.my.hardware.nvidia.prime
-    ) {
-      description = "Sample NVIDIA GPU power for MangoHud";
-      wantedBy = ["default.target"];
-      script = ''
-        while true; do
-          value="$(${config.hardware.nvidia.package.bin}/bin/nvidia-smi -q -d POWER 2>/dev/null | ${pkgs.gawk}/bin/awk '/Power Samples/{seen=1} seen && /Avg/{print $3; exit}')"
-          if [ -n "$value" ] && [ "$value" != "N/A" ]; then
-            printf 'GPU %s W' "$value" > "$XDG_RUNTIME_DIR/gpu-power.tmp"
-            ${pkgs.coreutils}/bin/mv "$XDG_RUNTIME_DIR/gpu-power.tmp" "$XDG_RUNTIME_DIR/gpu-power"
-          fi
-          ${pkgs.coreutils}/bin/sleep 5
-        done
-      '';
-      serviceConfig = {
-        Restart = "always";
-        RestartSec = 5;
-      };
-    };
-
   # ------------------------------------------------------ login screen ----
   # Noctalia Greeter (greetd). This replaces SDDM; the module also enables
   # greetd, AccountsService and Polkit.
