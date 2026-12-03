@@ -149,3 +149,6 @@ type = "kenn/keybind-cheatsheet:keybinds"
 
 [widget.launcher]
 enabled = false
+
+[widget.nix-monitor]
+show_text = false
