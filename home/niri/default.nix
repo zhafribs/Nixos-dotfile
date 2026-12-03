@@ -2,7 +2,7 @@
 #
 # Edit these files, then `rebuild` (or reload niri with Mod+Shift+R):
 #   settings.nix  input/output/layout/autostart
-#   binds.nix     keybinds (data, one entry per key)
+#   binds/        keybinds (data, grouped by section)
 #   rules.nix     window/layer rules
 #
 # noctalia.kdl and scripts/ stay as live symlinks into home/apps/niri because
@@ -13,7 +13,7 @@
   ...
 }: let
   settings = import ./settings.nix {};
-  binds = import ./binds.nix {inherit lib;};
+  binds = import ./binds {inherit lib;};
   rules = import ./rules.nix {};
 in {
   xdg.configFile."niri/config.kdl".text = ''
