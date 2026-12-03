@@ -515,7 +515,8 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
   `rebuild` / `update` (which call `activate.sh` so the correct host is
   detected), `pull` (status, fast-forward pull, then rebuild), and `push`
-  (commit all changes and push with `git-sync.sh`).
+  (commit all changes and push with `git-sync.sh`). `clean` runs
+  `nh clean all --keep-since 7d --keep 3`.
 - **CLI extras**: `nix-ld` for downloaded/prebuilt binaries, `, <package>`
   (nix-index-database) to run a package without installing it, and weekly
   `nh clean --keep-since 7d --keep 3` instead of age-only garbage collection.
