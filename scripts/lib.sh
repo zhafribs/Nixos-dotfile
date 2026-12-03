@@ -410,18 +410,19 @@ generate_hardware_config() {
 # ------------------------------------------------------- stale home links ----
 
 # True when $1 is a Home Manager link left by an older layout: a directory
-# symlink that resolves into this repo (Home Manager would write *inside* it,
-# replacing repo files with store links and looping them), or a dangling store
-# link from a previous generation.
+# symlink that points *directly* into this repo (Home Manager would write
+# *inside* it, replacing repo files with store links and looping them), or a
+# dangling store link from a previous generation. Current links go through
+# /nix/store/...-hm_* and also resolve into the repo via mkOutOfStoreSymlink,
+# so judge the immediate target, not the resolved path.
 is_stale_hm_link() {
-  local path="$1" resolved
+  local path="$1"
   [ -L "$path" ] || return 1
 
   if [ -e "$path" ]; then
-    # Working link: only a directory link into the repo is dangerous.
+    # Working link: only a directory link straight into the repo is dangerous.
     [ -d "$path" ] || return 1
-    resolved=$(readlink -f "$path" 2>/dev/null) || return 1
-    case "$resolved" in
+    case "$(readlink "$path" 2>/dev/null)" in
       "$REPO"/*) return 0 ;;
     esac
     return 1
