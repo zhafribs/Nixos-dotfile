@@ -1,7 +1,7 @@
 {...}: {
   imports = [
     ./options.nix
-    ./hardware.nix
+    ./hardware
     ./theming.nix
     ./system
     ./desktop.nix
