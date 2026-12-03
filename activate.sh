@@ -182,6 +182,11 @@ done
 
 detect_hardware
 
+# Existing installs keep their current account and hostname. Fresh installs
+# pass MY_USERNAME/MY_HOSTNAME from install.sh instead.
+: "${MY_USERNAME:=$(id -un)}"
+: "${MY_HOSTNAME:=$(hostname -s)}"
+
 if [ "$DETECTED_GPU" = nvidia ] && [ "$DETECTED_NVIDIA_GENERATION" = auto ]; then
   echo "warning: unknown NVIDIA generation; assuming Turing or newer." >&2
   echo "         Override with NVIDIA_GENERATION=pascal (or kepler, maxwell, ...)." >&2

@@ -59,11 +59,25 @@ if [ "$MODE" = fresh ]; then
 
   read -rp "Username for the new system [nixos]: " username
   username="${username:-nixos}"
+  while ! valid_username "$username"; do
+    echo "Use letters, numbers, _ or -; max 32 characters." >&2
+    read -rp "Username for the new system [nixos]: " username
+    username="${username:-nixos}"
+  done
+
+  read -rp "Hostname for the new system [nixos-${profile}]: " hostname
+  hostname="${hostname:-nixos-${profile}}"
+  while ! valid_hostname "$hostname"; do
+    echo "Use letters, numbers or -; max 63 characters." >&2
+    read -rp "Hostname for the new system [nixos-${profile}]: " hostname
+    hostname="${hostname:-nixos-${profile}}"
+  done
 
   echo
   echo "Detected hardware: $profile"
   echo "Install target:    /mnt"
   echo "New user:          $username"
+  echo "Hostname:          $hostname"
   echo "This writes NixOS to /mnt and does not partition anything."
   read -rp "Continue? [y/N] " answer
   case "$answer" in
@@ -71,7 +85,7 @@ if [ "$MODE" = fresh ]; then
     *) echo "Cancelled."; exit 1 ;;
   esac
 
-  NIXOS_ROOT=/mnt MY_USERNAME="$username" \
+  NIXOS_ROOT=/mnt MY_USERNAME="$username" MY_HOSTNAME="$hostname" \
     bash "$REPO/scripts/new-host.sh" "$host" "$profile"
 
   echo

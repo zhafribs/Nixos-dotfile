@@ -64,10 +64,14 @@ laptop config on the desktop cannot reformat or misconfigure anything.
 
 ## Current machines
 
-| Host / config | CPU | GPU | Form |
-| --- | --- | --- | --- |
-| `intel-nvidia` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
-| `intel-nvidia-laptop` | Intel Core i7-7700HQ (Kaby Lake) | Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus) | Laptop |
+| Host / config | Hostname | CPU | GPU | Form |
+| --- | --- | --- | --- | --- |
+| `intel-nvidia` | `nixos-home` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
+| `intel-nvidia-laptop` | `nixos-work` | Intel Core i7-7700HQ (Kaby Lake) | Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus) | Laptop |
+
+`local.nix` holds the shared username, timezone, and Git identity. Each host
+sets its own `networking.hostName`; existing hosts keep their name, and
+`install.sh --fresh` prompts for a name on a new install.
 
 The desktop uses the production NVIDIA driver with **open** kernel modules.
 The laptop uses **PRIME render offload**: niri/Noctalia run on the Intel GPU,
@@ -205,7 +209,7 @@ kernel policy is automatic; override it only if needed.
 nixos-btw/
 ├── flake.nix                 # nixpkgs + nixos-hardware + home-manager + stylix
 ├── flake.lock
-├── local.nix                 # username, hostname, timezone, git identity
+├── local.nix                 # shared username, timezone, git identity
 ├── current-host              # last activated host (reused when it matches this disk)
 ├── install.sh                # one-command installer (existing NixOS or --fresh)
 ├── activate.sh               # detect + create host + nixos-rebuild switch

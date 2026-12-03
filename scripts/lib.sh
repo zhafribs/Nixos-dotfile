@@ -13,6 +13,14 @@ nix_str() {
   if [ -n "${1:-}" ]; then printf '"%s"' "$1"; else echo null; fi
 }
 
+valid_username() {
+  [[ "${1:-}" =~ ^[A-Za-z_][A-Za-z0-9_-]{0,31}$ ]]
+}
+
+valid_hostname() {
+  [[ "${1:-}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]
+}
+
 cpu_vendor() {
   local vendor
   vendor=$(awk -F: '/^vendor_id/ { gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit }' \
@@ -352,6 +360,17 @@ write_host_default() {
   local dir="$1" host="$2"
   [ -f "$dir/default.nix" ] && return 0
 
+  local username="${MY_USERNAME:-$(id -un)}"
+  local hostname="${MY_HOSTNAME:-$host}"
+  if ! valid_username "$username"; then
+    echo "error: invalid username '$username' (letters, numbers, _ or -; max 32)" >&2
+    return 1
+  fi
+  if ! valid_hostname "$hostname"; then
+    echo "error: invalid hostname '$hostname' (letters, numbers or -; max 63)" >&2
+    return 1
+  fi
+
   local gaming=true
   [ "${DETECTED_GPU:-none}" = none ] && gaming=false
 
@@ -364,11 +383,11 @@ write_host_default() {
     ./profile.nix
   ];
 
-  networking.hostName = "nixos";
+  networking.hostName = "${hostname}";
   system.stateVersion = "26.11";
 
   my = {
-    username = "${MY_USERNAME:-$(id -un)}";
+    username = "${username}";
     userDescription = "";
     timeZone = "Asia/Kuala_Lumpur";
     gaming.enable = $gaming;

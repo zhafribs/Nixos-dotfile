@@ -1,12 +1,9 @@
-# Personal, machine-local identity.
+# Personal identity shared by the hosts.
 #
 # Keep this file tracked with neutral values here, or use your real values in
-# this private repo. If you prefer to keep edits out of git:
-#
-#   git update-index --skip-worktree local.nix
+# this private repo. Hostnames live in hosts/<name>/default.nix, not here.
 {
   username = "zhafrisbs";
-  hostName = "nixos";
   fullName = "Zhafri Syazwi bin Sukri";
   timeZone = "Asia/Kuala_Lumpur";
   keyboardLayout = "us";

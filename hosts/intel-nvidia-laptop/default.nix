@@ -2,20 +2,14 @@
 # CPU: Intel Core i7-7700HQ (Kaby Lake)
 # GPU: Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus, no MUX)
 #
-# Identity comes from ../../local.nix. Edit that once for every host.
-{
-  config,
-  lib,
-  pkgs,
-  local,
-  ...
-}: {
+# Username comes from ../../local.nix; the hostname is per host.
+{...}: {
   imports = [
     ./hardware-configuration.nix
     ./profile.nix
   ];
 
-  networking.hostName = local.hostName;
+  networking.hostName = "nixos-work";
   system.stateVersion = "26.11";
 
   my = {

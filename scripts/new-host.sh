@@ -25,6 +25,9 @@ fi
 
 detect_hardware
 
+: "${MY_USERNAME:=$(id -un)}"
+: "${MY_HOSTNAME:=$(hostname -s)}"
+
 name="${1:-$DETECTED_PROFILE}"
 profile="${2:-$DETECTED_PROFILE}"
 

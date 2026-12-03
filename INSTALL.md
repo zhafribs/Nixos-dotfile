@@ -21,14 +21,15 @@ cd ~/nixos-btw
 bash install.sh
 ```
 
-If your username, timezone, or Git identity differ from the defaults, edit
-`local.nix` before running `install.sh`.
+Your current username and hostname are reused. Edit `local.nix` if your
+timezone or Git identity differs from the defaults.
 
 What happens:
 
 1. The OpenCode skill collection is installed into `~/.config/opencode`.
 2. Your CPU/GPU is detected.
-3. `hosts/<your-profile>/` is created if it does not exist.
+3. `hosts/<your-profile>/` is created if it does not exist, using your current
+   username and hostname.
 4. `nixos-rebuild switch` applies the config.
 
 If the kernel or GPU driver changed, reboot:
@@ -116,8 +117,8 @@ nix-shell -p git
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
 ```
 
-If your username, timezone, or Git identity differ from the defaults, edit
-`local.nix` before installing.
+Edit `local.nix` if your timezone or Git identity differs from the defaults.
+The installer prompts for the username and hostname below.
 
 If GitHub asks for a password, use a **personal access token**, not your
 account password.
@@ -132,11 +133,14 @@ bash install.sh --fresh
 The script:
 
 1. Detects your CPU/GPU.
-2. Asks for the username you want on the new system.
+2. Asks for the username and hostname you want on the new system.
 3. Generates the hardware file for `/mnt`.
 4. Runs `nixos-install`.
 5. Asks you to set the new user's login password.
 6. Copies the repo into the new user's home.
+
+The hostname is stored in `hosts/<name>/default.nix`; it is not taken from
+`local.nix`.
 
 ### 6. Reboot
 
