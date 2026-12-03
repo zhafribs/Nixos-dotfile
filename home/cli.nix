@@ -4,7 +4,19 @@
   pkgs,
   local,
   ...
-}: {
+}: let
+  wrapScript = name: script: bins:
+    pkgs.writeShellScriptBin name ''
+      export PATH="${pkgs.lib.makeBinPath bins}:$PATH"
+      exec ${pkgs.bash}/bin/bash ${script} "$@"
+    '';
+
+  wrapPython = name: script: bins:
+    pkgs.writeShellScriptBin name ''
+      export PATH="${pkgs.lib.makeBinPath bins}:$PATH"
+      exec ${pkgs.python3}/bin/python3 ${script} "$@"
+    '';
+in {
   programs = {
     fish = {
       enable = true;
@@ -74,7 +86,40 @@
     };
   };
 
-  home.packages = [pkgs.fd];
+  home.packages = [
+    pkgs.fd
+    (wrapScript "ocr-grab" ../scripts/ocr-grab [
+      pkgs.grim
+      pkgs.slurp
+      pkgs.tesseract
+      pkgs.wl-clipboard
+      pkgs.libnotify
+      pkgs.coreutils
+    ])
+    (wrapScript "qr-scan" ../scripts/qr-scan [
+      pkgs.grim
+      pkgs.slurp
+      pkgs.zbar
+      pkgs.wl-clipboard
+      pkgs.libnotify
+      pkgs.xdg-utils
+      pkgs.coreutils
+    ])
+    (wrapScript "color-pick" ../scripts/color-pick [
+      pkgs.hyprpicker
+      pkgs.wl-clipboard
+      pkgs.libnotify
+    ])
+    (wrapScript "songrec-grab" ../scripts/songrec-grab [
+      pkgs.songrec
+      pkgs.wl-clipboard
+      pkgs.libnotify
+    ])
+    (wrapPython "discord-compress" ../scripts/discord-compress [
+      pkgs.ffmpeg
+      pkgs.coreutils
+    ])
+  ];
 
   # zoxide's startup doctor warns about its own fish init order; the hook works.
   home.sessionVariables._ZO_DOCTOR = "0";

@@ -115,6 +115,9 @@
       match app-id=r#"^(gamescope|steam_app_[0-9]+|wine|wine64|lutris|net\.lutris\..*|heroic|com\.heroicgameslauncher\.hgl)$"#
       geometry-corner-radius 0
       clip-to-geometry false
+      shadow {
+          off
+      }
       background-effect {
           blur false
       }

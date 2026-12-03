@@ -56,8 +56,16 @@ in {
     binfmt = true;
   };
 
-  # Screen recording / streaming. Add plugins with programs.obs-studio.plugins.
-  programs.obs-studio.enable = true;
+  # Screen recording / streaming.
+  programs.obs-studio = {
+    enable = true;
+    plugins = with pkgs.obs-studio-plugins; [
+      wlrobs
+      obs-vaapi
+      obs-vkcapture
+      obs-pipewire-audio-capture
+    ];
+  };
 
   # ------------------------------------------------------ login screen ----
   # Noctalia Greeter (greetd). This replaces SDDM; the module also enables

@@ -122,6 +122,13 @@ in {
   config = {
     boot.kernelPackages = kernelPackages.${policy.default};
 
+    # BBR + fq for lower latency and better throughput.
+    boot.kernelModules = ["tcp_bbr"];
+    boot.kernel.sysctl = {
+      "net.ipv4.tcp_congestion_control" = "bbr";
+      "net.core.default_qdisc" = "fq";
+    };
+
     system.nixos.tags = lib.mkDefault [kernelLabels.${policy.default}];
 
     # Limine always labels the base entry "Default"; these are the named
