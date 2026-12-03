@@ -1,4 +1,4 @@
-# Gaming stack: Steam, Proton-GE, MangoHud/Goverlay, GameMode, Gamescope.
+# Steam, Proton, and Gamescope.
 #
 # On hybrid laptops the nixos-hardware PRIME module provides
 # `nvidia-offload`; Steam is wrapped with the same variables so the client and
@@ -16,12 +16,6 @@
     __VK_LAYER_NV_optimus = "NVIDIA_only";
   };
 in {
-  options.my.gaming.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "Install the Steam gaming stack.";
-  };
-
   config = lib.mkIf config.my.gaming.enable {
     programs.steam = {
       enable = true;
@@ -51,35 +45,5 @@ in {
     };
 
     programs.gamescope.enable = true;
-
-    programs.gamemode = {
-      enable = true;
-      settings.general.renice = 10;
-    };
-
-    # Register vkBasalt as a Vulkan implicit layer. Goverlay's dependency check
-    # looks in /etc/vulkan/implicit_layer.d, and the Vulkan loader reads it too.
-    environment.etc =
-      {
-        "vulkan/implicit_layer.d/vkBasalt.json".source = "${pkgs.vkbasalt}/share/vulkan/implicit_layer.d/vkBasalt.json";
-      }
-      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
-        "vulkan/implicit_layer.d/vkBasalt32.json".source = "${pkgs.vkbasalt}/share/vulkan/implicit_layer.d/vkBasalt32.json";
-      };
-
-    boot.kernel.sysctl."vm.max_map_count" = 2147483642;
-
-    environment.systemPackages = with pkgs; [
-      mangohud
-      goverlay
-      vkbasalt
-      protonplus
-      lutris
-      heroic
-      winetricks
-      protontricks
-      vulkan-tools
-      mesa-demos
-    ];
   };
 }

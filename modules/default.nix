@@ -6,7 +6,7 @@
     ./system
     ./desktop
     ./rustdesk.nix
-    ./gaming.nix
+    ./gaming
     ./home.nix
   ];
 }
