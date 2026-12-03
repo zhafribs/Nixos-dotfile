@@ -497,13 +497,16 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 - **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
   `rebuild` / `update` (which call `activate.sh` so the correct host is
-  detected), and `push` (commit all changes and push with `git-sync.sh`).
+  detected), `pull` (status, fast-forward pull, then rebuild), and `push`
+  (commit all changes and push with `git-sync.sh`).
 - **Repo tooling**: `nix fmt` (Alejandra), `nix develop` (alejandra, statix,
   deadnix, nh, nom, glow, gitleaks), `nix flake check --no-build`, and
   `nix run nixpkgs#statix -- check .`. `gitleaks detect --source .` scans the
   repo for committed secrets.
-- **CI**: `.github/workflows/check.yml` evaluates, lints and builds both hosts;
+- **CI**: `.github/workflows/check.yml` evaluates and lints both hosts;
   `update.yml` updates the lock weekly; `format.yml` is a manual formatter.
+  The full system build stays local because GitHub runners lack the disk for
+  the Steam/NVIDIA/KDE closure.
 
 ## Gaming
 
