@@ -315,6 +315,13 @@ echo "Activating host '$host' (profile: $profile) ..."
 sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
   nixos-rebuild switch --flake "path:$REPO#$host"
 
+# nixos-rebuild only restarts Home Manager when its generation changes, so a
+# link removed by clean_stale_config_links (or anything else) would stay gone
+# on a no-op switch. Re-run its activation to restore the managed links.
+if ! sudo systemctl restart "home-manager-${USER:-$(id -un)}.service" 2>/dev/null; then
+  echo "warning: could not restart Home Manager; ~/.config links may be stale" >&2
+fi
+
 # If a stale link ever slipped through, the repo now holds store links instead
 # of the real config files. Warn immediately rather than after niri breaks.
 if find "$REPO/home" -type l -lname '/nix/store/*' -print -quit | grep -q .; then
