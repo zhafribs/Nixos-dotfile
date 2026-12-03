@@ -206,7 +206,7 @@ nixos-btw/
 │   ├── theming.nix           # Stylix palette, fonts, cursor
 │   ├── system.nix            # boot, Nix, network, locale, users, services
 │   ├── desktop.nix           # niri + Noctalia + greeter + PipeWire, Bluetooth, power
-│   ├── gaming.nix            # Steam, Proton-GE, MangoHud, Goverlay, GameMode, Gamescope
+│   ├── gaming.nix            # Steam, Proton-GE/CachyOS, MangoHud, Goverlay, GameMode, Gamescope
 │   └── home.nix              # home-manager wiring
 ├── profiles/
 │   ├── intel-nvidia.nix
@@ -507,9 +507,16 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 
 ## Gaming
 
-Installed: Steam (32-bit), Proton-GE, MangoHud, **Goverlay**, vkBasalt,
-GameMode, Gamescope (plus a “Steam” Gaming Mode login session), ProtonUp-Qt,
-Lutris, Heroic, Winetricks, Protontricks, `vulkan-tools`, `mesa-demos`.
+Installed: Steam (32-bit), Proton-GE, Proton-CachyOS (SLR), MangoHud,
+**Goverlay**, vkBasalt, GameMode, Gamescope (plus a “Steam” Gaming Mode login
+session), ProtonPlus, Lutris, Heroic, Winetricks, Protontricks, `vulkan-tools`,
+`mesa-demos`.
+
+Proton-GE and Proton-CachyOS (SLR) are declared through
+`programs.steam.extraCompatPackages`, so they show up in Steam's compatibility
+drop-down. Both track the newest stable release in nixpkgs, which `update.yml`
+refreshes weekly. nixpkgs picks the x86_64 or aarch64 build automatically;
+Proton is GPU-agnostic, and the PRIME wrapper below handles NVIDIA.
 
 On hybrid laptops Steam is wrapped with the PRIME offload variables, so the
 client and every game it launches use the discrete GPU. On machines without

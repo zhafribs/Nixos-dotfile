@@ -32,8 +32,9 @@ in {
       gamescopeSession.enable = true;
       gamescopeSession.env = offloadEnv;
 
-      # Proton-GE appears in Steam's compatibility drop-down.
-      extraCompatPackages = [pkgs.proton-ge-bin];
+      # Proton-GE and Proton-CachyOS (SLR) appear in Steam's compatibility
+      # drop-down. nixpkgs picks the x86_64/aarch64 build for the system.
+      extraCompatPackages = [pkgs.proton-ge-bin pkgs.proton-cachyos-bin];
 
       # Available inside Steam's FHS sandbox for launch options such as
       # `mangohud %command%` and `gamemoderun %command%`.
@@ -62,7 +63,7 @@ in {
       mangohud
       goverlay
       vkbasalt
-      protonup-qt
+      protonplus
       lutris
       heroic
       winetricks
