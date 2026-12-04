@@ -89,6 +89,14 @@ in {
 
   home.packages = [
     pkgs.fd
+    # PhoneBox phone panel: agent helpers (media, audio, key macros, icons,
+    # radio/soundboard, wireless APK install).
+    pkgs.playerctl
+    pkgs.pulseaudio
+    pkgs.wtype
+    pkgs.librsvg
+    pkgs.ffmpeg
+    pkgs.android-tools
     (wrapScript "ocr-grab" ../scripts/ocr-grab [
       pkgs.grim
       pkgs.slurp

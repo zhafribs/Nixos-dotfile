@@ -28,7 +28,8 @@
     };
 
     # LocalSend discovery/transfer (TCP + UDP, including multicast).
-    networking.firewall.allowedTCPPorts = [53317];
+    # 8766 is the PhoneBox phone panel (Wi-Fi pairing/control).
+    networking.firewall.allowedTCPPorts = [53317 8766];
     networking.firewall.allowedUDPPorts = [53317];
   };
 }
