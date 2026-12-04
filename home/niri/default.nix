@@ -1,6 +1,7 @@
 # niri config split into Nix sources; rendered to ~/.config/niri/config.kdl.
 #
-# Edit these files, then `rebuild` (or reload niri with Mod+Shift+R):
+# Edit these files, then `rebuild` (niri reloads on change, or run
+# `niri msg action load-config-file`).
 #   settings.nix  input/output/layout/autostart
 #   binds/        keybinds (data, grouped by section)
 #   rules.nix     window/layer rules
