@@ -1,0 +1,41 @@
+# PhoneBox: turn the old phone into a desk panel for this PC.
+#
+# The agent is the upstream prebuilt release (pkgs/phonebox-agent). The phone
+# app is installed separately, and each PC pairs with the phone on its own:
+# settings and pairing live in ~/.config/PhoneBox, not in this repo.
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}: let
+  phonebox = pkgs.callPackage ../pkgs/phonebox-agent {};
+  # Helpers the agent looks up in PATH for its widgets.
+  helpers = with pkgs; [
+    playerctl
+    pulseaudio # pactl
+    wtype # key macros on wlroots Wayland
+    librsvg # app icons
+    ffmpeg # radio, soundboard, IP cameras
+    android-tools # adb, for USB/LAN app updates
+  ];
+in {
+  home.packages = [phonebox] ++ helpers;
+
+  systemd.user.services.phonebox = {
+    Unit = {
+      Description = "PhoneBox agent";
+      After = ["network-online.target"];
+      Wants = ["network-online.target"];
+    };
+    Service = {
+      ExecStart = "${phonebox}/bin/PhoneBoxAgent";
+      Restart = "on-failure";
+      RestartSec = 3;
+      Environment = [
+        "PATH=${lib.makeBinPath helpers}:/run/current-system/sw/bin:/run/wrappers/bin:/usr/bin:/bin"
+      ];
+    };
+    Install.WantedBy = ["default.target"];
+  };
+}

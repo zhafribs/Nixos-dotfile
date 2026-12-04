@@ -12,6 +12,7 @@
     ./proton-drive.nix
     ./cli.nix
     ./opencode.nix
+    ./phonebox.nix
     ./niri
   ];
 
