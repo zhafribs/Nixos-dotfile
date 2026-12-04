@@ -79,16 +79,6 @@ in
         --replace-fail "\$PAPERINF=" "\$PAPERINF=\"$out/${driverInfDir}/paperinfij2\" ;#" \
         --replace-fail "\$IMAGABLE=" "\$IMAGABLE=\"$out/${driverInfDir}/ImagingArea\" ;#"
 
-      # The vendor filter hardcodes 300 dpi; Windows prints plain text at 600.
-      substituteInPlace ${driverLpDir}/filter_${driverModel} \
-        --replace-fail 'my $resolution = "300";' 'my $resolution = "600";'
-
-      # The vendor's 600 branch does not scale the 300-dpi paper table.
-      ${gawk}/bin/awk '{print} /resolution eq "600"/{getline; sub(/width[ ]*,[ ]*\$height/, "width * 2, $height * 2"); print}' \
-        ${driverLpDir}/filter_${driverModel} > ${driverLpDir}/filter_${driverModel}.tmp
-      mv ${driverLpDir}/filter_${driverModel}.tmp ${driverLpDir}/filter_${driverModel}
-      chmod +x ${driverLpDir}/filter_${driverModel}
-
       files=(${driverLpDir}/${driverArch}/br${driverModel}filter ${driverLpDir}/${driverArch}/brprintconf_${driverModel})
       search="/opt/brother/Printers/"
       replace="lopt/brother/Printers/"
