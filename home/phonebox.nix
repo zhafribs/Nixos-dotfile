@@ -4,7 +4,6 @@
 # app is installed separately, and each PC pairs with the phone on its own:
 # settings and pairing live in ~/.config/PhoneBox, not in this repo.
 {
-  config,
   pkgs,
   lib,
   ...
