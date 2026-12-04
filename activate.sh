@@ -342,6 +342,12 @@ elif command -v opencode >/dev/null 2>&1; then
     echo "warning: could not sync OpenCode skill repos." >&2
 fi
 
+# PhoneBox keeps per-machine state; apply the shared Page 4 shortcuts and icons.
+if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+  python3 "$REPO/scripts/phonebox-sync" || \
+    echo "warning: could not sync PhoneBox shortcuts." >&2
+fi
+
 echo
 echo "Activated host '$host'."
 echo "Reboot if the kernel or GPU driver changed:"

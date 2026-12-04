@@ -264,6 +264,7 @@ nixos-btw/
     ├── opencode-skills.sh    # clone/update/check the OpenCode skill repos
     ├── opencode-setup.sh     # sync the vendor skill repos
     ├── update-phonebox.sh    # bump the pinned PhoneBox PC agent release
+    ├── phonebox-sync         # apply the shared Page 4 shortcuts/icons
     └── ...
 ```
 
@@ -588,6 +589,15 @@ equivalent is:
 bash ~/nixos-btw/scripts/update-phonebox.sh
 nix flake update --flake ~/nixos-btw
 bash ~/nixos-btw/activate.sh
+```
+
+PhoneBox's Page 4 shortcuts and icons are shared through the repo
+(`home/apps/phonebox/`). `activate.sh` merges them into each machine's
+`~/.config/PhoneBox/config.json`; pairing and device state are left untouched.
+If you pair the phone after a rebuild, apply them once with:
+
+```bash
+python3 ~/nixos-btw/scripts/phonebox-sync
 ```
 
 ## OpenCode integrations

@@ -1,0 +1,99 @@
+[
+  {
+    "id": "terminal",
+    "label": "Terminal",
+    "icon": "\u2328\ufe0f",
+    "color": "#4b5563",
+    "cmd": "x-terminal-emulator",
+    "toggle": false,
+    "cwd": "~"
+  },
+  {
+    "id": "files",
+    "label": "Files",
+    "icon": "\ud83d\udcc1",
+    "color": "#e5b84b",
+    "cmd": "xdg-open",
+    "args": "~",
+    "toggle": false,
+    "cwd": "~"
+  },
+  {
+    "id": "vscode",
+    "label": "OpenCode",
+    "icon": "\ud83e\udd16",
+    "color": "#7c3aed",
+    "cmd": "kitty",
+    "toggle": false,
+    "args": "-e opencode",
+    "cwd": "~/nixos-btw"
+  },
+  {
+    "id": "browser",
+    "label": "Browser",
+    "icon": "\ud83c\udf10",
+    "color": "#0ea5e9",
+    "cmd": "https://github.com",
+    "toggle": false
+  },
+  {
+    "id": "spotify",
+    "label": "Spotify",
+    "icon": "\ud83c\udfa7",
+    "color": "#1db954",
+    "cmd": "spotify",
+    "toggle": false
+  },
+  {
+    "id": "calc",
+    "label": "Calculator",
+    "icon": "\ud83e\uddee",
+    "color": "#64748b",
+    "cmd": "gnome-calculator",
+    "toggle": false
+  },
+  {
+    "id": "settings",
+    "label": "Noctalia Settings",
+    "icon": "\u2699\ufe0f",
+    "color": "#94a3b8",
+    "cmd": "noctalia",
+    "toggle": false,
+    "args": "msg settings-toggle"
+  },
+  {
+    "id": "monitor",
+    "label": "System Monitor",
+    "icon": "\ud83d\udcca",
+    "color": "#22c55e",
+    "cmd": "kitty",
+    "toggle": false,
+    "args": "-e btop",
+    "cwd": "~"
+  },
+  {
+    "id": "mute",
+    "label": "Mute",
+    "icon": "\ud83d\udd07",
+    "color": "#f59e0b",
+    "cmd": "builtin:mute",
+    "toggle": false
+  },
+  {
+    "id": "monitoroff",
+    "label": "Screen Off",
+    "icon": "\ud83c\udf19",
+    "color": "#6366f1",
+    "cmd": "niri",
+    "toggle": false,
+    "args": "msg action power-off-monitors"
+  },
+  {
+    "id": "lock",
+    "label": "Lock",
+    "icon": "\ud83d\udd12",
+    "color": "#ef4444",
+    "cmd": "builtin:lock",
+    "toggle": false
+  }
+]

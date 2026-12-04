@@ -2,7 +2,9 @@
 #
 # The agent is the upstream prebuilt release (pkgs/phonebox-agent). The phone
 # app is installed separately, and each PC pairs with the phone on its own:
-# settings and pairing live in ~/.config/PhoneBox, not in this repo.
+# pairing and device state live in ~/.config/PhoneBox. The shared Page 4
+# shortcuts and icons live in home/apps/phonebox and are applied by
+# scripts/phonebox-sync (activate.sh runs it on every switch).
 {
   config,
   pkgs,
