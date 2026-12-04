@@ -263,6 +263,7 @@ nixos-btw/
     ├── opencode-skills.json  # checked-in skill repo + curated skill manifest
     ├── opencode-skills.sh    # clone/update/check the OpenCode skill repos
     ├── opencode-setup.sh     # sync the vendor skill repos
+    ├── update-phonebox.sh    # bump the pinned PhoneBox PC agent release
     └── ...
 ```
 
@@ -526,9 +527,9 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 - **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
   `rebuild` / `update` (which call `activate.sh` so the correct host is
-  detected), `pull` (status, fast-forward pull, then rebuild), and `push`
-  (commit all changes and push with `git-sync.sh`). `clean` runs
-  `nh clean all --keep-since 7d --keep 3`.
+  detected; `update` also bumps the pinned PhoneBox agent), `pull` (status,
+  fast-forward pull, then rebuild), and `push` (commit all changes and push
+  with `git-sync.sh`). `clean` runs `nh clean all --keep-since 7d --keep 3`.
 - **CLI extras**: `nix-ld` for downloaded/prebuilt binaries, `, <package>`
   (nix-index-database) to run a package without installing it, and weekly
   `nh clean --keep-since 7d --keep 3` instead of age-only garbage collection.
@@ -576,6 +577,15 @@ ENABLE_VKBASALT=1 %command%
 ## Update
 
 ```bash
+update
+```
+
+That checks the latest stable PhoneBox PC agent release, updates the pinned
+package if needed, refreshes the flake inputs, and rebuilds. The manual
+equivalent is:
+
+```bash
+bash ~/nixos-btw/scripts/update-phonebox.sh
 nix flake update --flake ~/nixos-btw
 bash ~/nixos-btw/activate.sh
 ```
