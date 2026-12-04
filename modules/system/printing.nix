@@ -57,6 +57,14 @@ in {
           "create mask" = "0666";
           "directory mask" = "0777";
         };
+        CachyOS = {
+          path = "${home}/Scan";
+          "guest ok" = "yes";
+          "read only" = "no";
+          "force user" = config.my.username;
+          "create mask" = "0666";
+          "directory mask" = "0777";
+        };
       };
     };
 
