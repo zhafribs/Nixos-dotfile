@@ -1,0 +1,372 @@
+{
+  "pages": [
+    {
+      "id": "home",
+      "title": "Home",
+      "icon": "\ud83c\udfe0",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "clock",
+          "type": "clock",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3,
+          "options": {
+            "status": true,
+            "weather": true,
+            "align": "center"
+          }
+        },
+        {
+          "id": "stat-4",
+          "type": "stat",
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "ping"
+          }
+        },
+        {
+          "id": "gpu",
+          "type": "gpu",
+          "x": 6,
+          "y": 2,
+          "w": 3,
+          "h": 4,
+          "options": {
+            "adapter": "0"
+          }
+        },
+        {
+          "id": "meters",
+          "type": "meters",
+          "x": 9,
+          "y": 2,
+          "w": 3,
+          "h": 4,
+          "options": {}
+        },
+        {
+          "id": "gauge",
+          "type": "gauge",
+          "x": 6,
+          "y": 0,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "cpu"
+          }
+        },
+        {
+          "id": "stat-2",
+          "type": "stat",
+          "x": 8,
+          "y": 0,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "cputemp"
+          }
+        },
+        {
+          "id": "audio-outputs",
+          "type": "audio-outputs",
+          "x": 0,
+          "y": 3,
+          "w": 6,
+          "h": 2,
+          "options": {
+            "title": "",
+            "role": "all",
+            "layout": "grid",
+            "labels": ""
+          }
+        },
+        {
+          "id": "pagebuttons",
+          "type": "pagebuttons",
+          "x": 0,
+          "y": 5,
+          "w": 6,
+          "h": 1,
+          "options": {
+            "title": "",
+            "ids": [
+              "home",
+              "work",
+              "deck",
+              "ai",
+              "procs",
+              "music"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "title": "Sessions",
+      "icon": "\ud83e\udd16",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "sessions",
+          "type": "sessions",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "github",
+          "type": "github",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "title": "Shortcuts",
+      "icon": "\ud83c\udf9b\ufe0f",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "shortcuts",
+          "type": "shortcuts",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "options": {
+            "columns": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "Discord",
+      "icon": "\ud83d\udde8\ufe0f",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "discord",
+          "type": "discord",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "options": {
+            "channels": true,
+            "notifications": true,
+            "control": true,
+            "layout": "list"
+          }
+        }
+      ]
+    },
+    {
+      "id": "procs",
+      "title": "Processes",
+      "icon": "\u2699\ufe0f",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "processes",
+          "type": "processes",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "title": "Music",
+      "icon": "\ud83c\udfb5",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "media",
+          "type": "media",
+          "x": 0,
+          "y": 0,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "clock",
+          "type": "clock",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 3,
+          "options": {
+            "status": true,
+            "weather": false,
+            "date": true,
+            "align": "center"
+          }
+        },
+        {
+          "id": "sun",
+          "type": "sun",
+          "x": 8,
+          "y": 3,
+          "w": 4,
+          "h": 3,
+          "options": {}
+        }
+      ]
+    }
+  ],
+  "night": {
+    "enabled": false,
+    "start": "00:30",
+    "end": "07:30",
+    "brightness": 0.02,
+    "torch": "off",
+    "torchMin": 5
+  },
+  "display": {
+    "wallpaper": {
+      "dim": 45,
+      "blur": 0
+    },
+    "language": "auto",
+    "showSeconds": true,
+    "weekStart": "monday",
+    "hour12": false,
+    "idleReturnSec": 90,
+    "vibrate": true,
+    "finishToast": true,
+    "finishToastSec": 3,
+    "finishSound": false,
+    "approvalSound": false,
+    "notifySound": false,
+    "finishSoundVolume": 70,
+    "volumeKeys": true,
+    "standby": "off",
+    "standbyGraceSec": 30,
+    "orientation": "landscape",
+    "tabletRows": false,
+    "theme": "default",
+    "eInk": false,
+    "accent": "#2dd4bf",
+    "artTint": true,
+    "autoBrightness": false,
+    "nightWhenDark": false,
+    "nightWhenUnreachable": false,
+    "unreachableNightDelayMin": 5,
+    "proximityWake": true,
+    "pixelShift": false,
+    "controlsTop": false,
+    "controlsSide": "none",
+    "pageBar": "dots",
+    "pageBarSide": "bottom",
+    "idleDimMin": 0,
+    "pin": false,
+    "homeScreen": false,
+    "keepAwake": true,
+    "openOnConnect": true,
+    "followComputerLock": false,
+    "wakeOnUnlock": false,
+    "lockPhoneWithShortcut": false,
+    "switchCountdownSec": 3,
+    "touchGraceSec": 20,
+    "minDwellSec": 15,
+    "holdMaxMin": 30,
+    "rotationEnabled": false,
+    "rotationSec": 15
+  },
+  "weather": {
+    "city": "Penang",
+    "lat": 5.373,
+    "lon": 100.25,
+    "unit": "celsius",
+    "model": ""
+  },
+  "ping": {
+    "host": "1.1.1.1",
+    "adapters": []
+  },
+  "rules": [],
+  "opencode": {
+    "phoneApprovals": true,
+    "sessions": true,
+    "timeoutSec": 90,
+    "onlyWhenAway": false,
+    "alwaysCountdownSec": 10,
+    "watchWsl": true,
+    "shareSessionTitles": true
+  },
+  "claude": {
+    "phoneApprovals": true,
+    "timeoutSec": 90,
+    "shareConversation": false,
+    "onlyWhenAway": false,
+    "replyOnStop": false,
+    "answerQuestions": false,
+    "typedAnswers": false,
+    "shareSessionTitles": false,
+    "watchWsl": false,
+    "extraCredentialDirs": []
+  },
+  "codexBar": {
+    "providers": [
+      "claude",
+      "codex",
+      "antigravity",
+      "grok"
+    ],
+    "rotate": true,
+    "pageSize": 2,
+    "rotateInterval": 8,
+    "codexLiveQuota": true
+  },
+  "workBuddy": {
+    "phoneApprovals": false,
+    "sessions": false,
+    "showProgress": false,
+    "showUsage": false,
+    "shareSessionTitles": false,
+    "progressDetail": "full",
+    "timeoutSec": 90,
+    "onlyWhenAway": false,
+    "alwaysAllow": false,
+    "alwaysCountdownSec": 10
+  },
+  "cursor": {
+    "sessions": false,
+    "watchWsl": false,
+    "phoneApprovals": false
+  },
+  "gentleShell": {
+    "sessions": false,
+    "shareSessionTitles": false,
+    "phoneApprovals": false
+  },
+  "antigravity": {
+    "sessions": false,
+    "shareSessionTitles": false
+  },
+  "llamaSwap": {
+    "url": "",
+    "refreshSeconds": 60
+  },
+  "stocks": [],
+  "discord": {
+    "enabled": true,
+    "allowControl": true,
+    "screenShare": true,
+    "chat": true
+  }
+}

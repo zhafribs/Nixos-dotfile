@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Apply the shared PhoneBox Page 4 shortcuts and icons to this machine.
+"""Apply the shared PhoneBox pages, shortcuts, settings and icons.
 
-PhoneBox stores pairing, LAN and device state in ~/.config/PhoneBox/config.json.
-Only the shortcut list and the icon files are replaced; everything else is kept.
+PhoneBox keeps pairing, LAN, Discord credentials and other machine state in
+~/.config/PhoneBox/config.json. Those keys are left alone here.
 """
 import json
 import pathlib
@@ -29,18 +29,18 @@ if not CONFIG.exists():
     notify("Pair PhoneBox once, then run this again.")
     raise SystemExit(0)
 
-wanted = json.loads((DATA / "shortcuts.json").read_text())
+settings = json.loads((DATA / "settings.json").read_text())
+shortcuts = json.loads((DATA / "shortcuts.json").read_text())
 config = json.loads(CONFIG.read_text())
 before = json.dumps(config, sort_keys=True)
 
-shortcuts = config.setdefault("shortcuts", [])
-index = {s["id"]: i for i, s in enumerate(shortcuts)}
-for shortcut in wanted:
-    if shortcut["id"] in index:
-        shortcuts[index[shortcut["id"]]] = shortcut
+for key, value in settings.items():
+    if key == "discord":
+        # The client ID/secret and token stay with this machine.
+        config.setdefault("discord", {}).update(value)
     else:
-        index[shortcut["id"]] = len(shortcuts)
-        shortcuts.append(shortcut)
+        config[key] = value
+config["shortcuts"] = shortcuts
 
 config_changed = json.dumps(config, sort_keys=True) != before
 if config_changed:
@@ -61,7 +61,7 @@ if config_changed or icons_changed:
         ["systemctl", "--user", "try-restart", "phonebox.service"],
         capture_output=True,
     )
-    print("PhoneBox shortcuts synced.")
-    notify("Page 4 shortcuts synced.")
+    print("PhoneBox settings synced.")
+    notify("PhoneBox settings synced.")
 else:
-    notify("Page 4 is already up to date.")
+    notify("PhoneBox is already up to date.")
