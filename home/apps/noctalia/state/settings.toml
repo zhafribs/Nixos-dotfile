@@ -35,7 +35,7 @@ start = [ "summary", "spacer_1", "active_window" ]
 sync_all_monitors = true
 
 [lockscreen]
-grace_period_seconds = 5
+grace_period_seconds = 0
 
 [lockscreen_widgets]
 enabled = false

@@ -37,6 +37,7 @@ in {
     curtail
     discord
     localsend
+    spotify
 
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''
