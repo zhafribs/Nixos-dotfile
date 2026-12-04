@@ -58,10 +58,20 @@ in {
     environment.etc."opt/brother/scanner/brscan-skey".source = "${brscanSkey}/opt/brother/scanner/brscan-skey";
 
     # The daemon and scripts hardcode /opt/brother/scanner/brscan-skey.
+    # brscan-skey also reads the brscan5 device list from the brscan5 tree.
     system.activationScripts.brother-scanner = ''
       mkdir -p /opt/brother/scanner
       ln -sfn ${brscanSkey}/opt/brother/scanner/brscan-skey /opt/brother/scanner/brscan-skey
+      mkdir -p /opt/brother/scanner/brscan5/brsanenetdevice
+      ln -sfn /etc/opt/brother/scanner/brscan5/models /opt/brother/scanner/brscan5/models
+      ln -sfn /etc/opt/brother/scanner/brscan5/brscan5.ini /opt/brother/scanner/brscan5/brscan5.ini
+      ln -sfn /etc/opt/brother/scanner/brscan5/brsanenetdevice.cfg \
+        /opt/brother/scanner/brscan5/brsanenetdevice/brsanenetdevice.cfg
     '';
+
+    # Brother network scanning: inbound scan requests and scan data.
+    networking.firewall.allowedUDPPorts = [54925];
+    networking.firewall.allowedTCPPorts = [54921];
 
     # Printer-initiated scanning ("Scan to File/Image" on the panel).
     systemd.user.services.brscan-skey = {
