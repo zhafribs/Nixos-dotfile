@@ -14,10 +14,6 @@
         "separator": " \u001b[33m::\u001b[0m ",
         "color": {
             "keys": "33"
-        },
-        "freq": {
-            "ndigits": 1,
-            "spaceBeforeUnit": "never"
         }
     },
     "modules": [
@@ -56,9 +52,10 @@
             "key": "  wm     "
         },
         {
-            "type": "cpu",
+            "type": "command",
             "key": "  cpu    ",
-            "format": "{name} {cores-online}c @ {freq-max}"
+            "text": "name=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p')\ncores=$(nproc)\nmax=$(lscpu | awk -F: '/CPU max MHz/ {gsub(/ /,\"\",$2); printf \"%.2f\", $2/1000}')\nprintf '%s %sc @ %s' \"$name\" \"$cores\" \"$max\"",
+            "useOutput": "stdout"
         },
         {
             "type": "gpu",
