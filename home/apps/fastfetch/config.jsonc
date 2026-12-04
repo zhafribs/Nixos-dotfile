@@ -54,7 +54,7 @@
         {
             "type": "command",
             "key": "  cpu    ",
-            "text": "name=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | sed 's/ CPU @.*//')\ncores=$(nproc)\nmax=$(lscpu | awk -F: '/CPU max MHz/ {gsub(/ /,\"\",$2); printf \"%.2f\", $2/1000}')\nprintf '%s %sc @ %s' \"$name\" \"$cores\" \"$max\"",
+            "text": "name=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | sed -E 's/^[0-9]+(st|nd|rd|th) Gen //; s/ CPU @.*//')\ncores=$(nproc)\nmax=$(lscpu | awk -F: '/CPU max MHz/ {gsub(/ /,\"\",$2); printf \"%.2f\", $2/1000}')\nprintf '%s %sc @ %s GHz' \"$name\" \"$cores\" \"$max\"",
             "useOutput": "stdout"
         },
         {
