@@ -12,6 +12,8 @@ in {
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/kitty";
   xdg.configFile."btop".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/btop";
+  xdg.configFile."fastfetch".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/fastfetch";
   xdg.configFile."gtk-3.0".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/gtk-3.0";
   xdg.configFile."gtk-4.0".source =
