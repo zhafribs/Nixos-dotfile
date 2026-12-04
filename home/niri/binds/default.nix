@@ -10,6 +10,7 @@
     (import ./tools.nix {})
     (import ./system.nix {})
     (import ./hardware.nix {})
+    (import ./voice.nix {})
     (import ./other.nix {})
   ];
 

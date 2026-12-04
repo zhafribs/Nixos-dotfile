@@ -1,0 +1,74 @@
+"""Swap the microphone between Discord and TeamSpeak 3.
+
+Mutes the app that should stop transmitting and unmutes the other, so exactly
+one of them hears the mic. Both apps run unmuted on their own side; muting is
+done on the PipeWire capture stream, so their in-app mute state is untouched.
+"""
+import json
+import subprocess
+
+
+def pactl(*args):
+    return subprocess.run(["pactl", *args], capture_output=True, text=True)
+
+
+def capture_streams():
+    result = pactl("-f", "json", "list", "source-outputs")
+    if result.returncode != 0:
+        return []
+    streams = json.loads(result.stdout or "[]")
+    return [s for s in streams if is_mic(s)]
+
+
+def is_mic(stream):
+    props = stream.get("properties") or {}
+    # TeamSpeak also opens sink-loopback "capture" streams; those are not mics.
+    return (
+        props.get("media.class") == "Stream/Input/Audio"
+        and props.get("stream.capture.sink") != "true"
+    )
+
+
+def app_name(stream):
+    props = stream.get("properties") or {}
+    return " ".join(
+        str(props.get(key, ""))
+        for key in ("application.name", "application.process.binary", "application.icon_name")
+    ).lower()
+
+
+def set_mute(streams, muted):
+    for stream in streams:
+        pactl("set-source-output-mute", str(stream["index"]), "1" if muted else "0")
+
+
+def announce(text):
+    subprocess.run(
+        ["noctalia", "msg", "notification-show", "Microphone", text],
+        capture_output=True,
+    )
+
+
+streams = capture_streams()
+discord = [s for s in streams if "discord" in app_name(s)]
+teamspeak = [s for s in streams if "teamspeak" in app_name(s)]
+
+if discord and teamspeak:
+    if any(not s["mute"] for s in discord):
+        set_mute(discord, True)
+        set_mute(teamspeak, False)
+        announce("TeamSpeak")
+    else:
+        set_mute(discord, False)
+        set_mute(teamspeak, True)
+        announce("Discord")
+elif teamspeak:
+    live = any(not s["mute"] for s in teamspeak)
+    set_mute(teamspeak, live)
+    announce("TeamSpeak " + ("muted" if live else "live"))
+elif discord:
+    live = any(not s["mute"] for s in discord)
+    set_mute(discord, live)
+    announce("Discord " + ("muted" if live else "live"))
+else:
+    announce("no voice app")

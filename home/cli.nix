@@ -120,6 +120,7 @@ in {
       pkgs.ffmpeg
       pkgs.coreutils
     ])
+    (wrapPython "mic-toggle" ../scripts/mic-toggle [pkgs.pulseaudio])
   ];
 
   # zoxide's startup doctor warns about its own fish init order; the hook works.
