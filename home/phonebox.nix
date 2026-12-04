@@ -4,6 +4,7 @@
 # app is installed separately, and each PC pairs with the phone on its own:
 # settings and pairing live in ~/.config/PhoneBox, not in this repo.
 {
+  config,
   pkgs,
   lib,
   ...
@@ -32,7 +33,9 @@ in {
       Restart = "on-failure";
       RestartSec = 3;
       Environment = [
-        "PATH=${lib.makeBinPath helpers}:/run/current-system/sw/bin:/run/wrappers/bin:/usr/bin:/bin"
+        # Shortcuts inherit this PATH, so it needs the Home Manager profile
+        # (fzf, opencode, ...), not only the system profile.
+        "PATH=${lib.makeBinPath helpers}:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/run/wrappers/bin:/usr/bin:/bin"
       ];
     };
     Install.WantedBy = ["default.target"];
