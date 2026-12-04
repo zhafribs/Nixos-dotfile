@@ -1,17 +1,17 @@
-# Printing and scanning: Brother MFC-J3540DW.
+# Printing, plus the printer's built-in "Scan to Network" SMB share.
 #
 # Printing uses Brother's official driver (HBP, 300 dpi "Fine") instead of the
 # driverless IPP queue, which rasterizes at 200 dpi and makes text look poor.
-# Scanning uses the brscan5 network backend for the PC and brscan-skey for the
-# printer's own Scan button.
+#
+# Scanning is only the printer's own Network Profile: it writes to the "Scan"
+# SMB share below. There is no PC-side scanner daemon or SANE setup.
 {
   config,
-  lib,
   pkgs,
   ...
 }: let
   brotherDriver = pkgs.callPackage ../../pkgs/cups-brother-mfcj3540dw {};
-  brscanSkey = pkgs.callPackage ../../pkgs/brscan-skey {};
+  home = config.users.users.${config.my.username}.home;
 in {
   config = {
     services.printing = {
@@ -36,44 +36,7 @@ in {
       ];
     };
 
-    hardware.sane = {
-      enable = true;
-      brscan5 = {
-        enable = true;
-        netDevices.mfcj3540dw = {
-          model = "MFC-J3540DW";
-          ip = "192.168.1.206";
-        };
-      };
-      extraBackends = [pkgs.sane-airscan];
-    };
-
-    environment.systemPackages = [
-      pkgs.simple-scan
-      pkgs.brscan5
-      brscanSkey
-    ];
-
-    # brscan-skey's scripts use /etc/opt/... for their per-mode config.
-    environment.etc."opt/brother/scanner/brscan-skey".source = "${brscanSkey}/opt/brother/scanner/brscan-skey";
-
-    # The daemon and scripts hardcode /opt/brother/scanner/brscan-skey.
-    # brscan-skey also reads the brscan5 device list from the brscan5 tree.
-    system.activationScripts.brother-scanner = ''
-      mkdir -p /opt/brother/scanner
-      ln -sfn ${brscanSkey}/opt/brother/scanner/brscan-skey /opt/brother/scanner/brscan-skey
-      mkdir -p /opt/brother/scanner/brscan5/brsanenetdevice
-      ln -sfn /etc/opt/brother/scanner/brscan5/models /opt/brother/scanner/brscan5/models
-      ln -sfn /etc/opt/brother/scanner/brscan5/brscan5.ini /opt/brother/scanner/brscan5/brscan5.ini
-      ln -sfn /etc/opt/brother/scanner/brscan5/brsanenetdevice.cfg \
-        /opt/brother/scanner/brscan5/brsanenetdevice/brsanenetdevice.cfg
-    '';
-
-    # Brother network scanning: inbound scan requests and scan data.
-    networking.firewall.allowedUDPPorts = [54925];
-    networking.firewall.allowedTCPPorts = [54921];
-
-    # "Scan to FTP/Network" from the printer writes to an SMB share.
+    # "Scan to FTP/Network" from the printer writes to this share.
     services.samba = {
       enable = true;
       openFirewall = false;
@@ -87,7 +50,7 @@ in {
           "hosts deny" = "0.0.0.0/0";
         };
         Scan = {
-          path = "/var/lib/scan";
+          path = "${home}/Scan";
           "guest ok" = "yes";
           "read only" = "no";
           "force user" = config.my.username;
@@ -98,7 +61,7 @@ in {
     };
 
     systemd.tmpfiles.rules = [
-      "d /var/lib/scan 0777 ${config.my.username} users - -"
+      "d ${home}/Scan 0755 ${config.my.username} users - -"
     ];
 
     networking.firewall.extraCommands = ''
@@ -108,19 +71,11 @@ in {
       iptables -A nixos-fw -p udp -s 192.168.1.206 --dport 138 -j nixos-fw-accept
     '';
 
-    # Printer-initiated scanning ("Scan to File/Image" on the panel).
-    systemd.user.services.brscan-skey = {
-      description = "Brother scan-key-tool";
-      wantedBy = ["default.target"];
-      serviceConfig = {
-        Type = "forking";
-        ExecStart = "${brscanSkey}/bin/brscan-skey";
-        ExecStop = "${brscanSkey}/bin/brscan-skey --terminate";
-        Restart = "on-failure";
-        RestartSec = 5;
-      };
-    };
-
-    users.groups.scanner = {};
+    # Drop leftovers from the removed brscan-skey setup.
+    system.activationScripts.brotherScannerCleanup = ''
+      rm -f /opt/brother/scanner/brscan-skey
+      rm -rf /opt/brother/scanner/brscan5
+      rmdir /opt/brother/scanner 2>/dev/null || true
+    '';
   };
 }
