@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796285160,
-        "narHash": "sha256-NiRxcHJRnVKODYTS4jpcSYhhb3BVZebHv7j45d62vCo=",
+        "lastModified": 1796378751,
+        "narHash": "sha256-id/ob/jAAMWaZil2LNd2Xeptm67R9tJRNluMN7yXdGE=",
         "owner": "Devitek",
         "repo": "artcraft-nixos",
-        "rev": "c531a3bc8e1f6febaadd2bdacfc1020b7e74a076",
+        "rev": "4e52a9d7b6fe1915eb4901ac92154fce48019a1b",
         "type": "github"
       },
       "original": {
