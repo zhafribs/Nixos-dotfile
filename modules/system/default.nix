@@ -7,6 +7,7 @@
     ./users.nix
     ./locale.nix
     ./services.nix
+    ./printing.nix
     ./packages.nix
   ];
 }

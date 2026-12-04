@@ -5,6 +5,7 @@
     { "name": "ponytail", "url": "https://github.com/DietrichGebert/ponytail.git" },
     { "name": "graphify", "url": "https://github.com/Graphify-Labs/graphify.git" },
     { "name": "api-anything", "url": "https://github.com/goodnight000/api-anything.git" },
+    { "name": "reverse-api-engineer", "url": "https://github.com/kalil0321/reverse-api-engineer.git" },
     { "name": "spec-kit", "url": "https://github.com/github/spec-kit.git" },
     { "name": "superpowers", "url": "https://github.com/obra/superpowers.git" },
     { "name": "ui-ux-pro-max-skill", "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git" },
@@ -47,6 +48,7 @@
     "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max",
     "archify/archify",
     "agent-desktop/skills/agent-desktop",
-    "api-anything/skills/api-anything"
+    "api-anything/skills/api-anything",
+    "reverse-api-engineer/skills/reverse-api-engineer"
   ]
 }
