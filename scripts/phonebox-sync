@@ -8,13 +8,25 @@ import json
 import pathlib
 import shutil
 import subprocess
+import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DATA = REPO / "home" / "apps" / "phonebox"
 CONFIG = pathlib.Path.home() / ".config" / "PhoneBox" / "config.json"
 
+
+def notify(text):
+    # A double-click has no terminal; a rebuild from a shell does.
+    if not sys.stdout.isatty():
+        subprocess.run(
+            ["noctalia", "msg", "notification-show", "PhoneBox", text],
+            capture_output=True,
+        )
+
+
 if not CONFIG.exists():
     print("PhoneBox config not found; pair PhoneBox once, then run this again.")
+    notify("Pair PhoneBox once, then run this again.")
     raise SystemExit(0)
 
 wanted = json.loads((DATA / "shortcuts.json").read_text())
@@ -50,3 +62,6 @@ if config_changed or icons_changed:
         capture_output=True,
     )
     print("PhoneBox shortcuts synced.")
+    notify("Page 4 shortcuts synced.")
+else:
+    notify("Page 4 is already up to date.")

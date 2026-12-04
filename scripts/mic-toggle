@@ -1,23 +1,22 @@
-"""Swap the microphone between Discord and TeamSpeak 3.
+"""Switch the microphone between Discord and TeamSpeak 3.
 
-Mutes the app that should stop transmitting and unmutes the other, so exactly
-one of them hears the mic. Both apps run unmuted on their own side; muting is
-done on the PipeWire capture stream, so their in-app mute state is untouched.
+    mic-toggle            swap to the app that is not live now
+    mic-toggle discord    make Discord live and mute TeamSpeak
+    mic-toggle teamspeak  make TeamSpeak live and mute Discord
+
+Mutes the other app's PipeWire capture stream and pushes the live app name to
+/mic, which lights the matching PhoneBox key.
 """
 import json
 import subprocess
+import sys
+import urllib.request
+
+API = "http://127.0.0.1:8765"
 
 
 def pactl(*args):
     return subprocess.run(["pactl", *args], capture_output=True, text=True)
-
-
-def capture_streams():
-    result = pactl("-f", "json", "list", "source-outputs")
-    if result.returncode != 0:
-        return []
-    streams = json.loads(result.stdout or "[]")
-    return [s for s in streams if is_mic(s)]
 
 
 def is_mic(stream):
@@ -37,9 +36,36 @@ def app_name(stream):
     ).lower()
 
 
-def set_mute(streams, muted):
-    for stream in streams:
-        pactl("set-source-output-mute", str(stream["index"]), "1" if muted else "0")
+def streams():
+    result = pactl("-f", "json", "list", "source-outputs")
+    if result.returncode != 0:
+        return []
+    return [s for s in json.loads(result.stdout or "[]") if is_mic(s)]
+
+
+def set_mute(items, muted):
+    for item in items:
+        pactl("set-source-output-mute", str(item["index"]), "1" if muted else "0")
+
+
+def push(app):
+    try:
+        request = urllib.request.Request(
+            f"{API}/api/push/mic", data=app.encode(), method="POST"
+        )
+        urllib.request.urlopen(request, timeout=2).read()
+    except OSError:
+        pass
+
+
+def pushed():
+    try:
+        with urllib.request.urlopen(f"{API}/api/push", timeout=2) as response:
+            item = (json.load(response).get("items") or {}).get("mic") or {}
+            value = item.get("data")
+            return value.get("value") if isinstance(value, dict) else value
+    except (OSError, ValueError):
+        return None
 
 
 def announce(text):
@@ -49,26 +75,18 @@ def announce(text):
     )
 
 
-streams = capture_streams()
-discord = [s for s in streams if "discord" in app_name(s)]
-teamspeak = [s for s in streams if "teamspeak" in app_name(s)]
+mode = sys.argv[1].lower() if len(sys.argv) > 1 else "toggle"
+current = streams()
+discord = [s for s in current if "discord" in app_name(s)]
+teamspeak = [s for s in current if "teamspeak" in app_name(s)]
 
-if discord and teamspeak:
-    if any(not s["mute"] for s in discord):
-        set_mute(discord, True)
-        set_mute(teamspeak, False)
-        announce("TeamSpeak")
-    else:
-        set_mute(discord, False)
-        set_mute(teamspeak, True)
-        announce("Discord")
-elif teamspeak:
-    live = any(not s["mute"] for s in teamspeak)
-    set_mute(teamspeak, live)
-    announce("TeamSpeak " + ("muted" if live else "live"))
-elif discord:
-    live = any(not s["mute"] for s in discord)
-    set_mute(discord, live)
-    announce("Discord " + ("muted" if live else "live"))
-else:
-    announce("no voice app")
+if mode not in ("discord", "teamspeak"):
+    live = pushed()
+    if live not in ("discord", "teamspeak"):
+        live = "discord" if any(not s["mute"] for s in discord) else "teamspeak"
+    mode = "teamspeak" if live == "discord" else "discord"
+
+set_mute(discord, mode != "discord")
+set_mute(teamspeak, mode != "teamspeak")
+push(mode)
+announce("Mic → " + ("Discord" if mode == "discord" else "TeamSpeak"))

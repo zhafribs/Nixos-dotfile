@@ -95,5 +95,25 @@
     "color": "#ef4444",
     "cmd": "builtin:lock",
     "toggle": false
+  },
+  {
+    "id": "mic-discord",
+    "label": "Discord",
+    "icon": "\ud83d\udcac",
+    "color": "#5865f2",
+    "cmd": "mic-toggle",
+    "args": "discord",
+    "toggle": true,
+    "stateKey": "mic=discord"
+  },
+  {
+    "id": "mic-teamspeak",
+    "label": "TeamSpeak",
+    "icon": "\ud83c\udfa7",
+    "color": "#2580c3",
+    "cmd": "mic-toggle",
+    "args": "teamspeak",
+    "toggle": true,
+    "stateKey": "mic=teamspeak"
   }
 ]
