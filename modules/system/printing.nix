@@ -20,11 +20,11 @@ in {
     };
 
     hardware.printers = {
-      ensureDefaultPrinter = "Brother_MFC_J3540DW";
+      ensureDefaultPrinter = "Brother_MFC_J3540DW_HQ";
       ensurePrinters = [
         {
-          name = "Brother_MFC_J3540DW";
-          deviceUri = "socket://BRW10B1DFD5C66B.local:9100";
+          name = "Brother_MFC_J3540DW_HQ";
+          deviceUri = "socket://192.168.1.206:9100";
           model = "Brother/brother_mfcj3540dw_printer_en.ppd";
           ppdOptions = {
             PageSize = "A4";
