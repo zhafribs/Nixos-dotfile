@@ -51,6 +51,10 @@ stdenv.mkDerivation {
         --replace-fail "resolution=100" "resolution=300" || true
     done
 
+    # Brother's script falls back to gimp; use the desktop default viewer.
+    substituteInPlace $out/opt/brother/scanner/brscan-skey/script/scantoimage.sh \
+      --replace-fail "APL=gimp" "APL=xdg-open" || true
+
     makeWrapper $out/opt/brother/scanner/brscan-skey/brscan-skey $out/bin/brscan-skey \
       --prefix PATH : ${
       lib.makeBinPath [
