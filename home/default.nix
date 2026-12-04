@@ -8,7 +8,6 @@
     ./files.nix
     ./noctalia.nix
     ./desktop-entries.nix
-    ./ptw.nix
     ./dconf.nix
     ./proton-drive.nix
     ./cli.nix
