@@ -14,9 +14,6 @@
         "separator": " \u001b[33m::\u001b[0m ",
         "color": {
             "keys": "33"
-        },
-        "key": {
-            "width": 12
         }
     },
     "modules": [
@@ -32,47 +29,47 @@
         "break",
         {
             "type": "os",
-            "key": "  distro"
+            "key": "  distro "
         },
         {
             "type": "kernel",
-            "key": "  kernel"
+            "key": "  kernel "
         },
         {
             "type": "packages",
-            "key": " 󰏖 pkgs"
+            "key": " 󰏖 pkgs   "
         },
         {
             "type": "shell",
-            "key": "  shell"
+            "key": "  shell  "
         },
         {
             "type": "terminal",
-            "key": "  term"
+            "key": "  term   "
         },
         {
             "type": "wm",
-            "key": "  wm"
+            "key": "  wm     "
         },
         {
             "type": "cpu",
-            "key": "  cpu"
+            "key": "  cpu    "
         },
         {
             "type": "gpu",
-            "key": " 󰢮 gpu"
+            "key": " 󰢮 gpu    "
         },
         {
             "type": "memory",
-            "key": " 󰍛 ram"
+            "key": " 󰍛 ram    "
         },
         {
             "type": "disk",
-            "key": " 󰋊 disk"
+            "key": " 󰋊 disk   "
         },
         {
             "type": "uptime",
-            "key": "  uptime"
+            "key": "  uptime "
         },
         "break",
         {
