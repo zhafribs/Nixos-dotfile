@@ -215,6 +215,7 @@ nixos-btw/
 ├── activate.sh               # detect + create host + nixos-rebuild switch
 ├── INSTALL.md                # copy-paste install guide for normal users
 ├── AGENTS.md                 # project skill policy (Ponytail + verification)
+├── handoff.md                # current state for new sessions
 ├── statix.toml               # lint config
 ├── .envrc                    # `use flake` for direnv/nix-direnv
 ├── .github/workflows/        # eval, lint, build, update, format

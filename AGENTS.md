@@ -1,5 +1,11 @@
 # Project instructions — NixOS flake (`~/nixos-btw`)
 
+## Start here
+
+Before doing anything in a fresh session, read `handoff.md` at the repo root.
+It holds the current state, recent decisions and pending checks. `README.md`
+and `docs/ARCHITECTURE.md` are background.
+
 ## Before changing anything
 
 Run this preflight first:
