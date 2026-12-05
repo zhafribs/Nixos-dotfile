@@ -81,6 +81,16 @@ modules) is selected automatically.
 Kernel policy is also automatic: the desktop gets `performance`
 (Zen/Stable/LTS), the laptop gets `legacy` (LTS only).
 
+### Tailscale
+
+`services.tailscale` is enabled with `openFirewall = true`, and OpenSSH is
+enabled. `nixos-home` is on the tailnet; PhoneBox works over Tailscale on port
+8766. Tailscale SSH is enabled (`tailscale up --ssh`), so the Tailscale path
+needs no SSH key pair. HTTPS certificates are enabled in the tailnet, but no
+`tailscale serve` is configured: the `*.ts.net` name has no web server until
+`tailscale serve --bg 8765`. Do not use Funnel unless you intend to publish a
+service.
+
 ## Bootloader
 
 `my.boot.loader` defaults to **Limine**. On the next rebuild, Limine installs

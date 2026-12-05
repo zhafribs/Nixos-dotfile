@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-05
 Repo: ~/nixos-btw
-HEAD at writing: c671077
+HEAD at writing: 2f70e09
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -14,7 +14,9 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - NixOS 26.11, Niri + Noctalia. Flake at `~/nixos-btw`.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
-- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at c671077.
+- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 2f70e09.
+- Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
+  100.67.239.74; MagicDNS `nixos-home.taila806d4.ts.net`.
 - The running system may lag the repo; run `rebuild` to apply.
 - Project policy: Ponytail, verify before claiming done, no secrets in git.
 
@@ -48,6 +50,25 @@ This is the fast path for a fresh session. Read `README.md`,
   Spotify is installed.
 - Discord is connected as `Pokye` on the desktop; credentials/token are
   per-machine.
+
+### Tailscale / remote access
+
+- `services.tailscale` is enabled with `openFirewall`; OpenSSH is enabled.
+- PhoneBox works over Tailscale from another ISP. The agent's `lan` is
+  enabled on port 8766; the `phones` array in its config can be empty even
+  when the phone app works, so do not use that array as the connection
+  indicator.
+- Tailscale SSH is enabled (`RunSSH: true`). There is no local SSH key pair
+  and no `authorized_keys`; the Tailscale path needs none. Ordinary OpenSSH
+  still needs a key if you want it.
+- On the host, the short name `nixos-home` resolves through `/etc/hosts` to
+  `127.0.0.2`. Use `nixos-home.taila806d4.ts.net` or `100.115.72.7` for SSH.
+- HTTPS certificates are enabled in the tailnet, but `tailscale serve` has no
+  config. The `*.ts.net` name has no web server until
+  `tailscale serve --bg 8765`; the PhoneBox app does not use it. Avoid
+  `tailscale funnel` unless you intend to publish a service.
+- The laptop `nixos-work` is not on the tailnet yet; install Tailscale and log
+  in there before SSHing from it.
 
 ### Wallpaper and theming
 
@@ -152,6 +173,12 @@ bash -n activate.sh scripts/*.sh
   palette; then `push`, then `pull` on the laptop.
 - After the alias change, open a new fish shell so the new `rebuild` alias
   (with wallpaper capture) is active.
+- Tailscale SSH is enabled; ordinary OpenSSH has no keys. The short
+  `nixos-home` on the host is `127.0.0.2`; use the FQDN or `100.x`.
+- HTTPS certificates alone do not serve a page; `tailscale serve` does.
+  `tailscale funnel` publishes a service to the internet; use only on purpose.
+- The current flake is desktop-first; a server host still needs its own
+  module/type handling.
 
 ## Pending checks
 
@@ -167,6 +194,24 @@ bash -n activate.sh scripts/*.sh
   `modules/theming.nix`.
 - Laptop has no TeamSpeak; Spotify account integration is not done.
 - Noctalia state has both HDMI-A-1 and eDP-1 entries; harmless.
+- Tailscale SSH is available; no OpenSSH keys exist. Use Tailscale SSH, or
+  add a public key for ordinary SSH.
+- If the PhoneBox settings/panel should open in a browser from the phone, run
+  `tailscale serve --bg 8765`; the HTTPS certificate alone does not serve a page.
+- The laptop is not on Tailscale yet.
+
+## Next project: second-hand server
+
+- Not started; no parts or host added.
+- The flake is desktop-first: `modules/default.nix` imports desktop, gaming
+  and home for every host. `profiles/*-none` only sets `gpu = "none"`; it does
+  not make a headless server.
+- A server host needs a server module or a host-type condition that skips
+  Niri/Noctalia/apps/gaming, plus the normal `activate.sh` host, hardware
+  config, hostname and CI additions.
+- The profile system already covers Intel/AMD CPUs with no GPU (`intel-none`,
+  `amd-none`).
+- Tailscale/OpenSSH can provide remote access.
 
 ## Where things live
 
@@ -176,6 +221,7 @@ bash -n activate.sh scripts/*.sh
 - `home/cli.nix`, `home/files.nix`, `home/phonebox.nix`, `home/opencode.nix`,
   `home/niri/`, `home/apps/`
 - `modules/desktop/firefox.nix` (Firefox policies)
+- `modules/system/network.nix` (Tailscale, OpenSSH, firewall)
 - `scripts/sync-wallpaper.sh`, `scripts/phonebox-sync`,
   `scripts/update-phonebox.sh`, `activate.sh`
 - `pkgs/phonebox-agent`
