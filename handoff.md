@@ -130,10 +130,12 @@ This is the fast path for a fresh session. Read `README.md`,
 - Background removal is a filter on the camera source: select the video
   capture device, then Filters → `+` → Background Removal. The plugin bundles
   its models; it uses CPU ONNX Runtime (no CUDA build in nixpkgs).
-- Desktop tuning (machine-local, in OBS): MediaPipe, threshold `0.3`, mask
+- Desktop tuning (machine-local, in OBS): MediaPipe, threshold `0.4`, mask
   every `2` frames, `1` thread, temporal smooth `0.9`, smooth contour `0.6`,
-  feather `0.05`, mask expansion `2`, image similarity on at `35`; camera at
-  `1280x720@30`. At 1080p60 the filter used ~8 CPU cores; 720p30 holds 60 fps.
+  feather `0.05`, mask expansion `-3`, image similarity on at `35`; camera at
+  `1280x720@30`. Positive mask expansion grows the mask and keeps a ring of
+  background; negative shrinks it. At 1080p60 the filter used ~8 CPU cores;
+  720p30 holds 60 fps.
 - Restart OBS after a rebuild; a running instance does not load new plugins.
 
 ### fastfetch
