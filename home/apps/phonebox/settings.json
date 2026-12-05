@@ -239,8 +239,8 @@
           "type": "obs",
           "x": 0,
           "y": 0,
-          "w": 12,
-          "h": 3,
+          "w": 6,
+          "h": 6,
           "options": {
             "scenes": true,
             "control": true
@@ -249,13 +249,13 @@
         {
           "id": "obs-mixer",
           "type": "obs-mixer",
-          "x": 0,
-          "y": 3,
-          "w": 12,
-          "h": 3,
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 6,
           "options": {
             "control": true,
-            "layout": "horizontal"
+            "layout": "vertical"
           }
         }
       ]

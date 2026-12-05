@@ -30,10 +30,10 @@ This is the fast path for a fresh session. Read `README.md`,
   Home Manager profile (fzf/opencode fix).
 - Pages: Home, Sessions, Shortcuts, Discord, Processes, Music, OBS. Page 4
   (Discord) is full width; page 7 (OBS) is the OBS Studio page.
-- OBS page: the `obs` widget (12x3) shows live/recording timers, the current
-  scene and scene buttons; `obs-mixer` (12x3) gives per-input volume and mute.
-  Controls need `control: true` on the widget; OBS's WebSocket server must be
-  enabled in OBS (Tools › WebSocket Server Settings).
+- OBS page: the `obs` widget (6x6) shows live/recording timers, the current
+  scene and scene buttons; `obs-mixer` (6x6, vertical) gives per-input volume
+  and mute. Controls need `control: true` on the widget; OBS's WebSocket
+  server must be enabled in OBS (Tools › WebSocket Server Settings).
 - The OBS connection (`obs.enabled`, `obs.url`, `obs.password`) is
   machine-local in `~/.config/PhoneBox/config.json`; it is deliberately not in
   `settings.json`, so `phonebox-sync` does not overwrite it.
