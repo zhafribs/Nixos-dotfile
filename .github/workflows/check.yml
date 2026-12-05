@@ -16,6 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      - name: Build the Stylix wallpaper palette
+        run: nix build --no-link .#nixosConfigurations.intel-nvidia.config.stylix.generated.json
       - name: Evaluate both hosts
         run: |
           nix flake check --no-build
