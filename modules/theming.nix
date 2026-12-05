@@ -1,14 +1,13 @@
 # System-wide theming and fonts.
 #
-# Noctalia still owns kitty/GTK/Qt/btop colors (it templates them from the
-# wallpaper), so those Stylix targets are disabled to avoid fighting the
-# symlinked app configs in home/apps. Stylix handles the palette, fonts,
-# cursor, and the CLI tools that are not Noctalia-managed.
+# Stylix generates its palette from the same wallpaper Noctalia uses, so the
+# CLI tools follow the wallpaper too. Noctalia still owns kitty/GTK/Qt/btop
+# colors (it templates them from the wallpaper), so those Stylix targets stay
+# disabled to avoid fighting the symlinked app configs in home/apps.
 {pkgs, ...}: {
   stylix = {
     enable = true;
     polarity = "dark";
-    base16Scheme = ./catppuccin-mocha.yaml;
     image = ../home/apps/noctalia/wallpapers/current.jpg;
 
     fonts = {
