@@ -125,8 +125,17 @@ This is the fast path for a fresh session. Read `README.md`,
 ### OBS
 
 - `modules/desktop/obs.nix` enables OBS with `wlrobs`, `obs-vaapi`,
-  `obs-vkcapture`, `obs-pipewire-audio-capture` and
-  `obs-backgroundremoval`.
+  `obs-vkcapture`, `obs-pipewire-audio-capture`,
+  `obs-backgroundremoval` and `live-backgroundremoval-lite`.
+- `live-backgroundremoval-lite` 4.0.1 is packaged from the prebuilt Linux
+  `.deb` in `pkgs/live-backgroundremoval-lite` (CPU-only ncnn, 12 MB). It
+  uses 256x144 matting, motion detection and a time-averaged mask, so it is
+  much lighter than the CPU build of the main plugin.
+- Use one background filter at a time: disable the old `Background Removal`
+  filter, add `Live Background Removal Lite`, set Filter level to
+  `Time Averaged Filter`, Motion Tracking Speed to `0.8`, then lower the
+  Motion Intensity Threshold until tracking starts to lag and raise it one
+  step.
 - Background removal is a filter on the camera source: select the video
   capture device, then Filters → `+` → Background Removal. The plugin bundles
   its models; it uses CPU ONNX Runtime (no CUDA build in nixpkgs).
