@@ -127,7 +127,7 @@ telemetry_enabled = true
     auto_sync = true
 
 [theme.templates]
-community_ids = [ "steam" ]
+community_ids = [ "steam", "pywalfox" ]
 
 [wallpaper.default]
 path = "/etc/wallpapers/current.jpg"
