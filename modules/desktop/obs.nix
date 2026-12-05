@@ -7,6 +7,7 @@
       obs-vaapi
       obs-vkcapture
       obs-pipewire-audio-capture
+      obs-backgroundremoval
     ];
   };
 }

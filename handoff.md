@@ -122,6 +122,16 @@ This is the fast path for a fresh session. Read `README.md`,
   Restart Firefox once after the first apply.
 - The policy values are locked; changing them inside Firefox will not stick.
 
+### OBS
+
+- `modules/desktop/obs.nix` enables OBS with `wlrobs`, `obs-vaapi`,
+  `obs-vkcapture`, `obs-pipewire-audio-capture` and
+  `obs-backgroundremoval`.
+- Background removal is a filter on the camera source: select the video
+  capture device, then Filters → `+` → Background Removal. The plugin bundles
+  its models; it uses CPU ONNX Runtime (no CUDA build in nixpkgs).
+- Restart OBS after a rebuild; a running instance does not load new plugins.
+
 ### fastfetch
 
 - `home/apps/fastfetch/config.jsonc` (Gruvbox), symlinked in `home/files.nix`.
