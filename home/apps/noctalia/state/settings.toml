@@ -135,6 +135,9 @@ path = "/etc/wallpapers/current.jpg"
 [wallpaper.last]
 path = "/etc/wallpapers/current.jpg"
 
+[wallpaper.monitors.HDMI-A-1]
+path = "/etc/wallpapers/current.jpg"
+
 [wallpaper.monitors.eDP-1]
 path = "/etc/wallpapers/current.jpg"
 

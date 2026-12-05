@@ -265,6 +265,7 @@ nixos-btw/
     ├── opencode-setup.sh     # sync the vendor skill repos
     ├── update-phonebox.sh    # bump the pinned PhoneBox PC agent release
     ├── phonebox-sync         # apply shared pages, shortcuts and settings
+    ├── sync-wallpaper.sh     # capture/apply the Noctalia wallpaper for the repo
     └── ...
 ```
 
@@ -496,6 +497,16 @@ Noctalia's own settings are configured in its UI and stored at runtime
 (`~/.local/state/noctalia`). The greeter keyboard layout follows
 `my.keyboardLayout`; its cursor theme is Bibata.
 
+The wallpaper lives in `home/apps/noctalia/wallpapers/current.jpg` and is exposed
+at `/etc/wallpapers/current.jpg`. `rebuild` and `update` capture whatever
+Noctalia is currently showing into that file before switching; `activate.sh`
+then points Noctalia at `/etc/wallpapers/current.jpg` and reapplies its
+templates. `pull` applies the repo image without capturing, and `push` moves it
+to the other machine. Stylix generates its palette from the same image, so
+fish, starship, bat, fzf, the console, GtkSourceView and Limine follow it too.
+A solid `color:#...` wallpaper cannot be stored as an image, so it is left
+alone.
+
 ### CachyOS look (ported)
 
 The Noctalia bar layout, wallpaper/palette, session actions, and theme
@@ -521,16 +532,17 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 
 ### Theming, CLI and dev tooling
 
-- **Stylix** supplies the base16 palette, system fonts (JetBrains Mono Nerd
-  Font, Noto Sans/Serif/Emoji) and the Bibata cursor. Noctalia still owns
-  kitty/GTK/Qt/btop colors because those configs are symlinked from
-  `home/apps/`.
+- **Stylix** generates its base16 palette from the wallpaper and supplies
+  system fonts (JetBrains Mono Nerd Font, Noto Sans/Serif/Emoji) and the Bibata
+  cursor. Noctalia still owns kitty/GTK/Qt/btop colors because those configs
+  are symlinked from `home/apps/`.
 - **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
-  `rebuild` / `update` (which call `activate.sh` so the correct host is
-  detected; `update` also bumps the pinned PhoneBox agent), `pull` (status,
-  fast-forward pull, then rebuild), and `push` (commit all changes and push
-  with `git-sync.sh`). `clean` runs `nh clean all --keep-since 7d --keep 3`.
+  `rebuild` / `update` (which capture the current Noctalia wallpaper and call
+  `activate.sh` so the correct host is detected; `update` also bumps the pinned
+  PhoneBox agent), `pull` (status, fast-forward pull, then rebuild), and `push`
+  (commit all changes and push with `git-sync.sh`). `clean` runs
+  `nh clean all --keep-since 7d --keep 3`.
 - **CLI extras**: `nix-ld` for downloaded/prebuilt binaries, `, <package>`
   (nix-index-database) to run a package without installing it, and weekly
   `nh clean --keep-since 7d --keep 3` instead of age-only garbage collection.
