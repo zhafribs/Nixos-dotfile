@@ -36,7 +36,7 @@
           "x": 6,
           "y": 2,
           "w": 3,
-          "h": 4,
+          "h": 3,
           "options": {
             "adapter": "0"
           }
@@ -47,7 +47,7 @@
           "x": 9,
           "y": 2,
           "w": 3,
-          "h": 4,
+          "h": 3,
           "options": {}
         },
         {
@@ -91,7 +91,7 @@
           "type": "pagebuttons",
           "x": 0,
           "y": 5,
-          "w": 6,
+          "w": 12,
           "h": 1,
           "options": {
             "title": "",
@@ -101,7 +101,8 @@
               "deck",
               "ai",
               "procs",
-              "music"
+              "music",
+              "obs"
             ]
           }
         }
@@ -224,6 +225,38 @@
           "w": 4,
           "h": 3,
           "options": {}
+        }
+      ]
+    },
+    {
+      "id": "obs",
+      "title": "OBS",
+      "icon": "\ud83c\udfa5",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "obs",
+          "type": "obs",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "options": {
+            "scenes": true,
+            "control": true
+          }
+        },
+        {
+          "id": "obs-mixer",
+          "type": "obs-mixer",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 3,
+          "options": {
+            "control": true,
+            "layout": "horizontal"
+          }
         }
       ]
     }
