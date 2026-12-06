@@ -62,4 +62,12 @@ in {
       ++ [obs-backgroundremoval]
       ++ lib.optionals cudaCapable [obs-ai-matting obs-frackground];
   };
+
+  # Keep the 2.5 h CUDA/ONNX Runtime build alive across `nh clean`/GC.
+  systemd.tmpfiles.rules = lib.optionals cudaCapable [
+    "L+ /nix/var/nix/gcroots/obs-cuda-ort - - - - ${onnxruntime-cuda}"
+    "L+ /nix/var/nix/gcroots/obs-backgroundremoval - - - - ${obs-backgroundremoval}"
+    "L+ /nix/var/nix/gcroots/obs-ai-matting - - - - ${obs-ai-matting}"
+    "L+ /nix/var/nix/gcroots/obs-frackground - - - - ${obs-frackground}"
+  ];
 }

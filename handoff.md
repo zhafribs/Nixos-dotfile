@@ -154,6 +154,19 @@ This is the fast path for a fresh session. Read `README.md`,
 - The first CUDA build compiles ONNX Runtime's CUDA provider from source. The
   CUDA runtime packages are unfree and not in the public cache; the custom
   build is not optional in nixpkgs.
+- `modules/system/nix.nix` adds the official CUDA cache
+  (`https://cache.nixos-cuda.org`). It has cuDNN/cuTENSOR but **not** our
+  custom ONNX Runtime (404), so it does not remove the ORT compile.
+  `cuTENSOR` is not a dependency of the ORT CUDA provider.
+- `scripts/obs-cuda-cache.sh save` creates a portable binary cache of the
+  CUDA ORT + background plugins (~5.1 GB). Upload the directory/tarball to
+  Google Drive; on another PC with the same flake commit, run
+  `scripts/obs-cuda-cache.sh restore <dir>` and then `activate.sh`. This is
+  the no-compile path for a second machine.
+- `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
+  systemd-tmpfiles for the CUDA ORT and plugins. The `clean` alias is
+  `nh clean all --keep-since 7d --keep 3`; it keeps the current generation,
+  and the roots protect the CUDA build if you later switch generations.
 - Tested live at 1080p30 with CUDA: MediaPipe, threshold `0.4`, mask expansion
   `-1`, smooth contour `0.6`, feather `0.05`, mask every frame, temporal smooth
   `0.8`, image similarity on at `35`. This gives a sharp cutout.
