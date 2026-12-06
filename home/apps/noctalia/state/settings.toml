@@ -33,6 +33,7 @@ radius_top_right = 0
 start = [ "summary", "spacer_1", "active_window" ]
 
 [brightness]
+enable_ddcutil = true
 sync_all_monitors = true
 
 [lockscreen]

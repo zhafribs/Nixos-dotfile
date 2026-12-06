@@ -25,6 +25,7 @@
     btop.enable = false;
     kde.enable = false;
     opencode.enable = false;
+    fish.enable = false;
   };
 
   home.stateVersion = "26.11";

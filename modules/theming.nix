@@ -44,6 +44,7 @@
     targets = {
       gtk.enable = false;
       qt.enable = false;
+      fish.enable = false;
     };
   };
 
