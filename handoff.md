@@ -101,8 +101,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - Stylix disabled on: kitty, btop, GTK, Qt, KDE, opencode, fish, bat, fzf,
   GNOME Text Editor, GtkSourceView, Limine and the TTY console.
   Noctalia owns the GUI configs; the rest use their own defaults.
-- Limine (`modules/system/boot.nix`) keeps the NixOS dark-grey boot wallpaper
-  and the classic high-contrast console palette (black background, white text).
+- Limine (`modules/system/boot.nix`) uses a Catppuccin Mocha theme: the NixOS
+  Catppuccin wallpaper plus a matching palette, blue "NixOS" title, and
+  green/yellow help text. Stylix does not generate it.
 - Stylix is also disabled on fish (both the NixOS and Home Manager targets),
   so fish keeps its built-in colours. Compare with the Stylix palette before
   deciding whether to keep it.

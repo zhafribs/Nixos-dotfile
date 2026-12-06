@@ -20,17 +20,24 @@
       # Editing a boot entry would allow init=/bin/sh; keep it off.
       enableEditor = false;
 
-      # Stylix does not theme the boot menu. Use Limine's default dark-grey
-      # wallpaper with the classic high-contrast console palette.
+      # Catppuccin Mocha theme: NixOS wallpaper, matching palette, blue title.
       style = {
-        backdrop = "2F302F";
+        wallpapers = [pkgs.nixos-artwork.wallpapers.catppuccin-mocha.gnomeFilePath];
+        wallpaperStyle = "stretched";
+        backdrop = "1E1E2E";
         graphicalTerminal = {
-          background = "000000";
-          foreground = "FFFFFF";
-          brightBackground = "000000";
-          brightForeground = "FFFFFF";
-          palette = "000000;AA0000;00AA00;AA5500;0000AA;AA00AA;00AAAA;AAAAAA";
-          brightPalette = "555555;FF5555;55FF55;FFFF55;5555FF;FF55FF;55FFFF;FFFFFF";
+          background = "1E1E2E";
+          foreground = "CDD6F4";
+          brightBackground = "313244";
+          brightForeground = "F5E0DC";
+          palette = "1E1E2E;F38BA8;A6E3A1;F9E2AF;89B4FA;CBA6F7;94E2D5;CDD6F4";
+          brightPalette = "585B70;F38BA8;A6E3A1;F9E2AF;89B4FA;CBA6F7;94E2D5;F5E0DC";
+        };
+        interface = {
+          branding = "NixOS";
+          brandingColor = "89B4FA";
+          helpColor = "A6E3A1";
+          helpColorBright = "F9E2AF";
         };
       };
 
