@@ -104,9 +104,11 @@ This is the fast path for a fresh session. Read `README.md`,
 - Limine (`modules/system/boot.nix`) uses a Catppuccin Mocha theme: the NixOS
   Catppuccin wallpaper plus a matching palette, blue "NixOS" title, and
   green/yellow help text. Stylix does not generate it.
-- Plymouth is enabled with `catppuccin-plymouth` (variant `mocha`), so the
-  splash matches Limine: `#1E1E2E` background with the pink/violet spinner.
-  Stylix's own Plymouth theme is disabled.
+- Plymouth is enabled and matches Limine: the same NixOS Catppuccin wallpaper
+  fills the screen, with the `catppuccin-plymouth` Mocha dot spinner near the
+  bottom. The theme is built in `modules/system/boot.nix` (upstream theme plus
+  `background.png` and `ScaleBackgroundImage=true`). Stylix's own Plymouth
+  theme is disabled.
 - Stylix is also disabled on fish (both the NixOS and Home Manager targets),
   so fish keeps its built-in colours. Compare with the Stylix palette before
   deciding whether to keep it.

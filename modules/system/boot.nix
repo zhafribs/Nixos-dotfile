@@ -4,7 +4,22 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  # Upstream Catppuccin theme, plus the same NixOS wallpaper Limine shows.
+  splashTheme = pkgs.runCommand "catppuccin-mocha-plymouth" {} ''
+    themeDir=$out/share/plymouth/themes/catppuccin-mocha
+    mkdir -p "$themeDir"
+    cp -r ${pkgs.catppuccin-plymouth.override {variant = "mocha";}}/share/plymouth/themes/catppuccin-mocha/. "$themeDir"/
+    chmod -R u+w "$themeDir"
+    cp ${pkgs.nixos-artwork.wallpapers.catppuccin-mocha.gnomeFilePath} "$themeDir/background.png"
+    sed -i \
+      -e "s|^ImageDir=.*|ImageDir=$themeDir|" \
+      -e 's|^VerticalAlignment=.*|VerticalAlignment=.8|' \
+      -e 's|^TitleVerticalAlignment=.*|TitleVerticalAlignment=.15|' \
+      -e 's|^BackgroundEndColor=.*|&\nScaleBackgroundImage=true|' \
+      "$themeDir/catppuccin-mocha.plymouth"
+  '';
+in {
   config = {
     boot.loader.systemd-boot.enable = config.my.boot.loader == "systemd-boot";
     boot.loader.systemd-boot.configurationLimit = 10;
@@ -59,7 +74,7 @@
     boot.plymouth = {
       enable = true;
       theme = "catppuccin-mocha";
-      themePackages = [(pkgs.catppuccin-plymouth.override {variant = "mocha";})];
+      themePackages = [splashTheme];
     };
   };
 }
