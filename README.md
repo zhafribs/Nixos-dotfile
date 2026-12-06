@@ -506,6 +506,11 @@ stays the file manager: it is the most feature-complete of the listed options
 and is already the MIME handler and udiskie target. Walker would duplicate
 Noctalia's launcher; superfile is a TUI companion, not a replacement.
 
+Brightness uses DDC/CI on external monitors (`hardware.i2c.enable`, user in
+`i2c`/`video`, Noctalia `enable_ddcutil = true`); laptops still use the sysfs
+backlight. After changing groups or adding a monitor, re-login and run
+`ddcutil detect`.
+
 ZapFast, LocalSend (`--hidden`), RustDesk (`--tray`), and the Proton Drive GUI
 start at login in the tray. The Proton Drive sync engine runs as the
 `proton-sync.service` user unit.

@@ -94,10 +94,18 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia GUI colours (kitty/btop/GTK/Qt) use Noctalia's wallpaper palette
   (`m3-tonal-spot`). Stylix uses its own image generator for the CLI. Both
   follow the wallpaper, but they are not byte-identical.
-- Stylix active on: fish, starship, bat, fzf, TTY console, Limine,
+- Stylix active on: starship, bat, fzf, TTY console, Limine,
   GtkSourceView/GNOME Text Editor, fonts.
 - Stylix disabled on: kitty, btop, GTK, Qt, KDE, opencode. Noctalia owns those
   GUI configs.
+- Stylix is also disabled on fish (both the NixOS and Home Manager targets),
+  so fish keeps its built-in colours. Compare with the Stylix palette before
+  deciding whether to keep it.
+- Brightness: the desktop has no `/sys/class/backlight`, so Noctalia uses
+  DDC/CI. `hardware.i2c.enable = true` loads `i2c-dev` and adds the udev rule;
+  the user is in `i2c` and `video`. Noctalia state has
+  `[brightness] enable_ddcutil = true`. After a new device node or a group
+  change, `sudo udevadm trigger --subsystem-match=i2c-dev` and re-login.
 - Cursor is Bibata everywhere: dconf `org/gnome/desktop/interface`, GTK
   settings.ini, xsettingsd, Niri, and `XCURSOR_THEME`.
 - Solid `color:#...` wallpapers cannot be captured as the repo image and are
