@@ -1,7 +1,17 @@
 # App config symlinks kept in the repo, so GUI edits survive rebuilds.
-{config, ...}: let
+{
+  config,
+  pkgs,
+  ...
+}: let
   repo = "${config.home.homeDirectory}/nixos-btw";
 in {
+  # Model for the obs-ai-matting OBS filter (RVM, not bundled upstream).
+  xdg.dataFile."obs-ai-matting/models/rvm_resnet50.onnx".source = pkgs.fetchurl {
+    url = "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx";
+    hash = "sha256-JdswD8tu4n+UGhtSyXhW6NHxPH81gX+BphL4mvDoqFw=";
+  };
+
   # Goverlay writes here; edits land in ~/nixos-btw/home/apps/MangoHud.
   xdg.configFile."MangoHud".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/MangoHud";

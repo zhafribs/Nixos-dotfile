@@ -126,7 +126,16 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - `modules/desktop/obs.nix` enables OBS with `wlrobs`, `obs-vaapi`,
   `obs-vkcapture`, `obs-pipewire-audio-capture` and
-  `obs-backgroundremoval`.
+  `obs-backgroundremoval`; CUDA hosts also get `obs-ai-matting` and
+  `obs-frackground`.
+- `obs-frackground` 0.1.0-alpha.2 (RVM MobileNetV3 FP16, model bundled,
+  async worker) and `obs-ai-matting` 0.2.0 (RVM ResNet50, model under
+  `~/.local/share/obs-ai-matting/models`) both link the CUDA ONNX Runtime
+  from `pkgs/obs-frackground` and `pkgs/obs-ai-matting`. Frackground is the
+  primary test: filter **Frackground Background Removal**, **Prefer CUDA
+  inference** on, Balanced, 512x512.
+- Use one background filter at a time; disable the old `Background Removal`
+  filter before testing either RVM plugin.
 - On CUDA-capable NVIDIA hosts (Turing and newer, currently the desktop)
   `obs-backgroundremoval` is overridden to 1.5.0 and built against an
   `onnxruntime` with `cudaSupport`; select **GPU - CUDA** under

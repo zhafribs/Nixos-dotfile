@@ -1,6 +1,7 @@
 # OBS and Wayland/GPU capture plugins.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -40,6 +41,14 @@
         };
       })
     else pkgs.obs-studio-plugins.obs-backgroundremoval;
+
+  obs-ai-matting = pkgs.callPackage ../../pkgs/obs-ai-matting {
+    onnxruntime = onnxruntime-cuda;
+  };
+
+  obs-frackground = pkgs.callPackage ../../pkgs/obs-frackground {
+    onnxruntime = onnxruntime-cuda;
+  };
 in {
   programs.obs-studio = {
     enable = true;
@@ -50,6 +59,7 @@ in {
         obs-vkcapture
         obs-pipewire-audio-capture
       ])
-      ++ [obs-backgroundremoval];
+      ++ [obs-backgroundremoval]
+      ++ lib.optionals cudaCapable [obs-ai-matting obs-frackground];
   };
 }
