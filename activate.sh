@@ -314,10 +314,21 @@ clean_stale_config_links
 
 echo
 echo "Activating host '$host' (profile: $profile) ..."
+cache_dir="$HOME/obs-cuda-cache"
+cache_subs=""
+cache_trusted=""
+if [ -d "$cache_dir" ]; then
+  cache_subs=" file://$cache_dir"
+  cache_trusted="trusted-substituters = file://$cache_dir"
+fi
+
 # NIX_CONFIG makes --flake work even before flakes are enabled in the system.
 # "path:" makes Nix include freshly generated, not-yet-committed host files
 # (a plain path inside a git repo would only see tracked files).
-sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
+sudo env NIX_CONFIG="experimental-features = nix-command flakes
+extra-substituters = https://cache.nixos-cuda.org$cache_subs
+extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
+$cache_trusted" \
   nixos-rebuild switch --flake "path:$REPO#$host"
 
 # nixos-rebuild only restarts Home Manager when its generation changes, so a

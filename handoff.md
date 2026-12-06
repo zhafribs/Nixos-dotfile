@@ -148,11 +148,15 @@ This is the fast path for a fresh session. Read `README.md`,
   `cuTENSOR` is not a dependency of the ORT CUDA provider. The Immich
   `LD_LIBRARY_PATH` advice is for the Python ONNX Runtime and is not needed
   here; AI Matting loads CUDA directly.
-- `scripts/obs-cuda-cache.sh save` creates a portable binary cache of the
-  CUDA ORT + old plugin + AI Matting (~5.1 GB). Upload the directory/tarball
-  to Google Drive; on another PC with the same flake commit, run
-  `scripts/obs-cuda-cache.sh restore <dir>` and then `activate.sh`. This is
-  the no-compile path for a second machine.
+- `scripts/obs-cuda-cache.sh save` makes a small binary cache of only the
+  custom ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly
+  copies the full closure locally, then prunes it). CUDA/cuDNN come from
+  `cache.nixos-cuda.org`; `activate.sh` detects `~/obs-cuda-cache` and passes
+  it plus the official CUDA cache on the first switch. Upload the small
+  directory to Google Drive; on another PC with the same flake commit,
+  extract it at `~/obs-cuda-cache`, then run `activate.sh`. Cachix's `push`
+  has no `--no-recursive`, so it would upload the ~5 GB closure; the small
+  file cache + official CUDA cache is the better route.
 - `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
   systemd-tmpfiles for the CUDA ORT, old plugin and AI Matting. The `clean`
   alias is `nh clean all --keep-since 7d --keep 3`; it keeps the current
