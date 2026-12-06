@@ -104,17 +104,11 @@ This is the fast path for a fresh session. Read `README.md`,
 - Limine (`modules/system/boot.nix`) uses a Catppuccin Mocha theme: the NixOS
   Catppuccin wallpaper plus a matching palette, blue "NixOS" title, and
   green/yellow help text. Stylix does not generate it.
-- Plymouth is enabled and matches Limine: the same NixOS Catppuccin wallpaper
-  fills the screen, with a Catppuccin-mauve NixOS snowflake spinning near the
-  bottom (48 frames, one turn per 2 s). The theme is built in
-  `modules/system/boot.nix` from the upstream `catppuccin-plymouth` theme plus
-  `background.png` and the generated throbber frames. `quiet` keeps the boot
-  log off the splash. Stylix's own Plymouth theme is disabled.
-- Plymouth defaults to ignoring simpledrm for 8 s and waiting for the real GPU
-  driver. On this NVIDIA desktop that driver appears at ~6.5 s, so the splash
-  was created and killed before it could be seen. `UseSimpledrm=1` in
-  `boot.plymouth.extraConfig` draws on the firmware framebuffer from the start;
-  expect a flicker when nvidia-drm takes over.
+- Plymouth uses the `details` theme: it shows systemd's boot messages as text.
+  `console.colors` sets the 16-colour VT palette to Catppuccin Mocha (base
+  background, text foreground, Mocha accents), so the splash and TTYs are
+  Catppuccin. `quiet` is intentionally absent so the messages are visible.
+  Stylix's Plymouth and console themes stay disabled.
 - Stylix is also disabled on fish (both the NixOS and Home Manager targets),
   so fish keeps its built-in colours. Compare with the Stylix palette before
   deciding whether to keep it.

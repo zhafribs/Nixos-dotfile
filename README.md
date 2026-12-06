@@ -553,10 +553,9 @@ Stylix generates its palette from the same image, so starship and the fonts
 follow it; kitty/GTK/Qt/btop use Noctalia's own palette. A solid `color:#...`
 wallpaper cannot be stored as an image, so it is left alone.
 
-Boot and splash are fixed Catppuccin Mocha and do not follow the desktop
-wallpaper: Limine uses the NixOS Catppuccin wallpaper with a matching palette,
-and Plymouth shows the same wallpaper with a spinning Catppuccin NixOS
-snowflake.
+Boot is Catppuccin Mocha and does not follow the desktop wallpaper: Limine
+uses the NixOS Catppuccin wallpaper with a matching palette, and Plymouth
+shows the systemd boot log in the Catppuccin Mocha console palette.
 
 ### CachyOS look (ported)
 

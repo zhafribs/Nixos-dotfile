@@ -4,35 +4,7 @@
   lib,
   pkgs,
   ...
-}: let
-  # Upstream Catppuccin theme, plus the same NixOS wallpaper Limine shows.
-  splashTheme = pkgs.runCommand "catppuccin-mocha-plymouth" {nativeBuildInputs = [pkgs.imagemagick];} ''
-    themeDir=$out/share/plymouth/themes/catppuccin-mocha
-    mkdir -p "$themeDir"
-    cp -r ${pkgs.catppuccin-plymouth.override {variant = "mocha";}}/share/plymouth/themes/catppuccin-mocha/. "$themeDir"/
-    chmod -R u+w "$themeDir"
-    magick ${pkgs.nixos-artwork.wallpapers.catppuccin-mocha.gnomeFilePath} -resize 1920x1080\! -strip "$themeDir/background.png"
-
-    # NixOS snowflake in Catppuccin mauve, one full turn every 2 s.
-    rm -f "$themeDir"/throbber-*.png
-    for i in $(seq 0 47); do
-      angle=$(awk "BEGIN { printf \"%.2f\", $i * 360 / 48 }")
-      magick ${pkgs.nixos-icons}/share/icons/hicolor/512x512/apps/nix-snowflake-white.png \
-        -trim +repage -resize 160x160 \
-        -background none -gravity center -extent 240x240 \
-        -channel RGB -fill '#CBA6F7' -colorize 100 +channel \
-        -background none -rotate "$angle" -gravity center -extent 240x240 +repage -depth 8 \
-        "$themeDir/throbber-$(printf '%02d' "$i").png"
-    done
-
-    sed -i \
-      -e "s|^ImageDir=.*|ImageDir=$themeDir|" \
-      -e 's|^VerticalAlignment=.*|VerticalAlignment=.8|' \
-      -e 's|^TitleVerticalAlignment=.*|TitleVerticalAlignment=.15|' \
-      -e 's|^BackgroundEndColor=.*|&\nScaleBackgroundImage=true|' \
-      "$themeDir/catppuccin-mocha.plymouth"
-  '';
-in {
+}: {
   config = {
     boot.loader.systemd-boot.enable = config.my.boot.loader == "systemd-boot";
     boot.loader.systemd-boot.configurationLimit = 10;
@@ -83,17 +55,30 @@ in {
     boot.loader.grub.efiSupport = config.my.boot.efi;
     boot.loader.grub.device = lib.mkIf (!config.my.boot.efi) config.my.boot.device;
 
-    # Catppuccin Mocha splash, matching the Limine theme.
-    # UseSimpledrm: draw on the firmware framebuffer at once instead of waiting
-    # 8 s for the NVIDIA driver (which only appears late in boot).
+    # Verbose text splash: shows systemd's boot messages. The details theme
+    # uses the TTY palette, so console.colors makes it Catppuccin Mocha.
     boot.plymouth = {
       enable = true;
-      theme = "catppuccin-mocha";
-      themePackages = [splashTheme];
-      extraConfig = "UseSimpledrm=1";
+      theme = "details";
     };
 
-    # Without quiet, systemd prints its service log over the splash.
-    boot.kernelParams = ["quiet"];
+    console.colors = [
+      "1e1e2e" # black (background)
+      "f38ba8" # red
+      "a6e3a1" # green
+      "f9e2af" # yellow
+      "89b4fa" # blue
+      "cba6f7" # magenta
+      "94e2d5" # cyan
+      "cdd6f4" # white (text)
+      "585b70" # bright black
+      "f38ba8" # bright red
+      "a6e3a1" # bright green
+      "f9e2af" # bright yellow
+      "89b4fa" # bright blue
+      "cba6f7" # bright magenta
+      "94e2d5" # bright cyan
+      "f5e0dc" # bright white
+    ];
   };
 }
