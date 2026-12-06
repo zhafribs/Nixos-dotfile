@@ -126,56 +126,38 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - `modules/desktop/obs.nix` enables OBS with `wlrobs`, `obs-vaapi`,
   `obs-vkcapture`, `obs-pipewire-audio-capture` and
-  `obs-backgroundremoval`; CUDA hosts also get `obs-ai-matting` and
-  `obs-frackground`.
-- `obs-frackground` 0.1.0-alpha.2 (RVM MobileNetV3 FP16, model bundled,
-  async worker) and `obs-ai-matting` 0.2.0 (RVM ResNet50, model under
-  `~/.local/share/obs-ai-matting/models`) both link the CUDA ONNX Runtime
-  from `pkgs/obs-frackground` and `pkgs/obs-ai-matting`.
-- Frackground tested at 1080p30: CUDA provider available, 5–10 ms inference,
-  60 fps, ~7.5% CPU. A fixed A/B with each filter alone showed that both
-  AI Matting and Frackground produce a soft RVM matte; on a white background
-  both leave a soft halo. Frackground `edge_softness 0` sharpens slightly;
-  AI Matting exposes `alpha_gamma` (try `1.5`) for a harder edge.
-- Use Frackground with a background image/blur if you want the soft-hair look.
-  For a hard cutout on plain white, the old `Background Removal` MediaPipe
-  threshold is sharper, but CPU-bound.
-- OBS hides the Frackground filter from the add-filter menu because it
-  declares async flags; it is added directly to the camera as **Frackground**.
-  Toggle it with `AI Background (Matting)` in the camera's Filters window.
-  If it is removed, re-add it with OBS WebSocket `CreateSourceFilter`
-  (`filterKind = "obs_frackground_filter"`).
-- Use one background filter at a time; disable the old `Background Removal`
-  filter before testing either RVM plugin.
-- On CUDA-capable NVIDIA hosts (Turing and newer, currently the desktop)
-  `obs-backgroundremoval` is overridden to 1.5.0 and built against an
-  `onnxruntime` with `cudaSupport`; select **GPU - CUDA** under
-  **Inference device**. Pascal/Volta hosts keep the nixpkgs CPU build.
-- The first CUDA build compiles ONNX Runtime's CUDA provider from source. The
-  CUDA runtime packages are unfree and not in the public cache; the custom
-  build is not optional in nixpkgs.
+  `obs-backgroundremoval` as a fallback; CUDA hosts also get
+  `obs-ai-matting`. Frackground was removed.
+- `obs-ai-matting` 0.2.0 (RVM ResNet50, model under
+  `~/.local/share/obs-ai-matting/models`) links the CUDA ONNX Runtime from
+  `pkgs/obs-ai-matting`; the log shows `CUDA ON`, and the filter is
+  **AI Background (Matting)**.
+- AI Matting is a soft RVM matte; on a white background it leaves a soft
+  halo. Use a background image/blur for the intended look; `alpha_gamma`
+  (try `1.5`) can harden the edge. The old `Background Removal` MediaPipe
+  threshold is sharper but CPU-bound.
+- The old `obs-backgroundremoval` 1.5.0 is kept as a fallback; no scene uses
+  it.
+- On CUDA-capable NVIDIA hosts (Turing and newer, currently the desktop) the
+  plugins link an `onnxruntime` with `cudaSupport`. The first CUDA build
+  compiles ONNX Runtime's CUDA provider from source; the CUDA runtime
+  packages are unfree and not in the public cache.
 - `modules/system/nix.nix` adds the official CUDA cache
   (`https://cache.nixos-cuda.org`). It has cuDNN/cuTENSOR but **not** our
   custom ONNX Runtime (404), so it does not remove the ORT compile.
-  `cuTENSOR` is not a dependency of the ORT CUDA provider.
+  `cuTENSOR` is not a dependency of the ORT CUDA provider. The Immich
+  `LD_LIBRARY_PATH` advice is for the Python ONNX Runtime and is not needed
+  here; AI Matting loads CUDA directly.
 - `scripts/obs-cuda-cache.sh save` creates a portable binary cache of the
-  CUDA ORT + background plugins (~5.1 GB). Upload the directory/tarball to
-  Google Drive; on another PC with the same flake commit, run
+  CUDA ORT + old plugin + AI Matting (~5.1 GB). Upload the directory/tarball
+  to Google Drive; on another PC with the same flake commit, run
   `scripts/obs-cuda-cache.sh restore <dir>` and then `activate.sh`. This is
   the no-compile path for a second machine.
 - `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
-  systemd-tmpfiles for the CUDA ORT and plugins. The `clean` alias is
-  `nh clean all --keep-since 7d --keep 3`; it keeps the current generation,
-  and the roots protect the CUDA build if you later switch generations.
-- Tested live at 1080p30 with CUDA: MediaPipe, threshold `0.4`, mask expansion
-  `-1`, smooth contour `0.6`, feather `0.05`, mask every frame, temporal smooth
-  `0.8`, image similarity on at `35`. This gives a sharp cutout.
-- RVM with the soft matte (threshold off) preserves hair but leaves a white
-  halo on a white background; use it only with a background image or blur.
-- CUDA accelerates inference, not the CPU-side frame resize/contour; 1080p30
-  still costs ~80% CPU. Use 720p30 or mask every 2 frames to lower it.
-- Background removal is a filter on the camera source: select the video
-  capture device, then Filters → `+` → Background Removal.
+  systemd-tmpfiles for the CUDA ORT, old plugin and AI Matting. The `clean`
+  alias is `nh clean all --keep-since 7d --keep 3`; it keeps the current
+  generation, and the roots protect the CUDA build if you later switch
+  generations.
 - Restart OBS after a rebuild; a running instance does not load new plugins.
 
 ### fastfetch

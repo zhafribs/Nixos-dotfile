@@ -45,10 +45,6 @@
   obs-ai-matting = pkgs.callPackage ../../pkgs/obs-ai-matting {
     onnxruntime = onnxruntime-cuda;
   };
-
-  obs-frackground = pkgs.callPackage ../../pkgs/obs-frackground {
-    onnxruntime = onnxruntime-cuda;
-  };
 in {
   programs.obs-studio = {
     enable = true;
@@ -60,7 +56,7 @@ in {
         obs-pipewire-audio-capture
       ])
       ++ [obs-backgroundremoval]
-      ++ lib.optionals cudaCapable [obs-ai-matting obs-frackground];
+      ++ lib.optionals cudaCapable [obs-ai-matting];
   };
 
   # Keep the 2.5 h CUDA/ONNX Runtime build alive across `nh clean`/GC.
@@ -68,6 +64,6 @@ in {
     "L+ /nix/var/nix/gcroots/obs-cuda-ort - - - - ${onnxruntime-cuda}"
     "L+ /nix/var/nix/gcroots/obs-backgroundremoval - - - - ${obs-backgroundremoval}"
     "L+ /nix/var/nix/gcroots/obs-ai-matting - - - - ${obs-ai-matting}"
-    "L+ /nix/var/nix/gcroots/obs-frackground - - - - ${obs-frackground}"
+    "R! /nix/var/nix/gcroots/obs-frackground"
   ];
 }

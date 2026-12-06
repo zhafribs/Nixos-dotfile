@@ -11,7 +11,7 @@ HOST="${OBS_CACHE_HOST:-$(cat "$REPO/current-host" 2>/dev/null || echo intel-nvi
 
 paths() {
   nix eval --json ".#nixosConfigurations.$HOST.config.programs.obs-studio.plugins" \
-    --apply 'ps: map (p: p.outPath) (builtins.filter (p: builtins.elem (p.pname or "") ["obs-backgroundremoval" "obs-ai-matting" "obs-frackground"]) ps)' |
+    --apply 'ps: map (p: p.outPath) (builtins.filter (p: builtins.elem (p.pname or "") ["obs-backgroundremoval" "obs-ai-matting"]) ps)' |
     python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)))'
 }
 
