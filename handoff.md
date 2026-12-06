@@ -133,9 +133,13 @@ This is the fast path for a fresh session. Read `README.md`,
   `~/.local/share/obs-ai-matting/models`) both link the CUDA ONNX Runtime
   from `pkgs/obs-frackground` and `pkgs/obs-ai-matting`.
 - Frackground tested at 1080p30: CUDA provider available, 5–10 ms inference,
-  60 fps, ~7.5% CPU. It produces a soft RVM matte, so a white background
-  shows a soft halo; AI Matting's `alpha_gamma 1.5` gives a sharper cutout.
-  Use Frackground with a background image/blur if you want the soft-hair look.
+  60 fps, ~7.5% CPU. A fixed A/B with each filter alone showed that both
+  AI Matting and Frackground produce a soft RVM matte; on a white background
+  both leave a soft halo. Frackground `edge_softness 0` sharpens slightly;
+  AI Matting exposes `alpha_gamma` (try `1.5`) for a harder edge.
+- Use Frackground with a background image/blur if you want the soft-hair look.
+  For a hard cutout on plain white, the old `Background Removal` MediaPipe
+  threshold is sharper, but CPU-bound.
 - OBS hides the Frackground filter from the add-filter menu because it
   declares async flags; it is added directly to the camera as **Frackground**.
   Toggle it with `AI Background (Matting)` in the camera's Filters window.
