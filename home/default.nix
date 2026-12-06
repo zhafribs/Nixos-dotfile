@@ -26,6 +26,10 @@
     kde.enable = false;
     opencode.enable = false;
     fish.enable = false;
+    bat.enable = false;
+    fzf.enable = false;
+    gnome-text-editor.enable = false;
+    gtksourceview.enable = false;
   };
 
   home.stateVersion = "26.11";

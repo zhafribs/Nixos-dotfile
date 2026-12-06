@@ -45,6 +45,8 @@
       gtk.enable = false;
       qt.enable = false;
       fish.enable = false;
+      limine.enable = false;
+      console.enable = false;
     };
   };
 

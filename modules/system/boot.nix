@@ -20,6 +20,20 @@
       # Editing a boot entry would allow init=/bin/sh; keep it off.
       enableEditor = false;
 
+      # Stylix does not theme the boot menu. Use Limine's default dark-grey
+      # wallpaper with the classic high-contrast console palette.
+      style = {
+        backdrop = "2F302F";
+        graphicalTerminal = {
+          background = "000000";
+          foreground = "FFFFFF";
+          brightBackground = "000000";
+          brightForeground = "FFFFFF";
+          palette = "000000;AA0000;00AA00;AA5500;0000AA;AA00AA;00AAAA;AAAAAA";
+          brightPalette = "555555;FF5555;55FF55;FFFF55;5555FF;FF55FF;55FFFF;FFFFFF";
+        };
+      };
+
       # Scan every ESP on every attached disk and append entries for other
       # OSes (Windows, CachyOS/other Limine, systemd-boot, GRUB, rEFInd, UKIs).
       # Runs as root during the rebuild, so it uses the same sudo prompt.

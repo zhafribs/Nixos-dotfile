@@ -94,10 +94,14 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia GUI colours (kitty/btop/GTK/Qt) use Noctalia's wallpaper palette
   (`m3-tonal-spot`). Stylix uses its own image generator for the CLI. Both
   follow the wallpaper, but they are not byte-identical.
-- Stylix active on: starship, bat, fzf, TTY console, Limine,
-  GtkSourceView/GNOME Text Editor, fonts.
-- Stylix disabled on: kitty, btop, GTK, Qt, KDE, opencode. Noctalia owns those
-  GUI configs.
+- Stylix active on: starship and fonts. The font targets are effectively
+  no-ops: `modules/theming.nix` hardcodes the same packages and
+  `fonts.fontconfig.defaultFonts` values that Stylix would add.
+- Stylix disabled on: kitty, btop, GTK, Qt, KDE, opencode, fish, bat, fzf,
+  GNOME Text Editor, GtkSourceView, Limine and the TTY console.
+  Noctalia owns the GUI configs; the rest use their own defaults.
+- Limine (`modules/system/boot.nix`) keeps the NixOS dark-grey boot wallpaper
+  and the classic high-contrast console palette (black background, white text).
 - Stylix is also disabled on fish (both the NixOS and Home Manager targets),
   so fish keeps its built-in colours. Compare with the Stylix palette before
   deciding whether to keep it.
