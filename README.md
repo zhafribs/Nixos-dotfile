@@ -555,7 +555,8 @@ wallpaper cannot be stored as an image, so it is left alone.
 
 Boot and splash are fixed Catppuccin Mocha and do not follow the desktop
 wallpaper: Limine uses the NixOS Catppuccin wallpaper with a matching palette,
-and Plymouth shows the same wallpaper with the Catppuccin dot spinner.
+and Plymouth shows the same wallpaper with a spinning Catppuccin NixOS
+snowflake.
 
 ### CachyOS look (ported)
 

@@ -12,6 +12,19 @@
     cp -r ${pkgs.catppuccin-plymouth.override {variant = "mocha";}}/share/plymouth/themes/catppuccin-mocha/. "$themeDir"/
     chmod -R u+w "$themeDir"
     magick ${pkgs.nixos-artwork.wallpapers.catppuccin-mocha.gnomeFilePath} -resize 1920x1080\! -strip "$themeDir/background.png"
+
+    # NixOS snowflake in Catppuccin mauve, one full turn every 2 s.
+    rm -f "$themeDir"/throbber-*.png
+    for i in $(seq 0 47); do
+      angle=$(awk "BEGIN { printf \"%.2f\", $i * 360 / 48 }")
+      magick ${pkgs.nixos-icons}/share/icons/hicolor/512x512/apps/nix-snowflake-white.png \
+        -trim +repage -resize 160x160 \
+        -background none -gravity center -extent 240x240 \
+        -channel RGB -fill '#CBA6F7' -colorize 100 +channel \
+        -background none -rotate "$angle" -gravity center -extent 240x240 +repage -depth 8 \
+        "$themeDir/throbber-$(printf '%02d' "$i").png"
+    done
+
     sed -i \
       -e "s|^ImageDir=.*|ImageDir=$themeDir|" \
       -e 's|^VerticalAlignment=.*|VerticalAlignment=.8|' \
