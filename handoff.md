@@ -153,15 +153,19 @@ This is the fast path for a fresh session. Read `README.md`,
   plugin narinfo return 404. `cachix push zhafribs` uploads the **full
   closure (~5 GB)**, not the 279 MB partial cache. Pushing CUDA to a public
   cache redistributes NVIDIA binaries; use a private cache if that matters.
-- `scripts/obs-cuda-cache.sh save` makes a small binary cache of only the
-  custom ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly
-  copies the full closure locally, then prunes it). CUDA/cuDNN come from
-  `cache.nixos-cuda.org`; `activate.sh` detects `~/obs-cuda-cache` and passes
-  it plus the official CUDA cache on the first switch. Upload the small
-  directory to Google Drive; on another PC with the same flake commit,
-  extract it at `~/obs-cuda-cache`, then run `activate.sh`. Cachix's `push`
-  has no `--no-recursive`, so it would upload the ~5 GB closure; the small
-  file cache + official CUDA cache is the better route.
+- `scripts/obs-cuda-cache.sh save` makes the small cache of only the custom
+  ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly copies
+  the full closure locally, then prunes). `scripts/obs-cuda-cache.sh fetch`
+  downloads the shared Google Drive copy, verifies
+  `efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f`, and
+  extracts it to `~/obs-cuda-cache`. On another PC with the same flake
+  commit: `fetch`, then `activate.sh`. CUDA/cuDNN come from
+  `cache.nixos-cuda.org`; the cache excludes them. Shared links:
+  https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view
+  and checksum
+  https://drive.google.com/file/d/1ryZHCQBEmi5VtuWK_twt7X0cv12yiLL4/view.
+  Cachix's `push` has no `--no-recursive`, so it would upload the ~5 GB
+  closure; the small file cache + official CUDA cache is the better route.
 - `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
   systemd-tmpfiles for the CUDA ORT, old plugin and AI Matting. The `clean`
   alias is `nh clean all --keep-since 7d --keep 3`; it keeps the current

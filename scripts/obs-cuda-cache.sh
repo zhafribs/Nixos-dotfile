@@ -65,6 +65,24 @@ case "${1:-}" in
     echo "CUDA/cuDNN are excluded; the new PC gets them from"
     echo "cache.nixos-cuda.org, which activate.sh passes on the first switch."
     ;;
+  fetch)
+    # Shared cache:
+    #   https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view
+    # Checksum:
+    #   https://drive.google.com/file/d/1ryZHCQBEmi5VtuWK_twt7X0cv12yiLL4/view
+    url='https://drive.usercontent.google.com/download?id=1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7&export=download&confirm=t'
+    hash='efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f'
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    echo "downloading the 279 MB cache from Google Drive..."
+    curl -L --fail --retry 2 -o "$tmp/obs-cuda-cache.tar.gz" "$url"
+    echo "$hash  $tmp/obs-cuda-cache.tar.gz" | sha256sum -c -
+    rm -rf "$DIR"
+    mkdir -p "$DIR"
+    tar -xzf "$tmp/obs-cuda-cache.tar.gz" -C "$DIR"
+    echo "cache: $DIR"
+    echo "run activate.sh next"
+    ;;
   restore)
     dir="${2:-$DIR}"
     [[ -f "$dir/paths.txt" ]] || { echo "$dir/paths.txt not found" >&2; exit 1; }
@@ -78,7 +96,7 @@ case "${1:-}" in
       awk '{s+=$2} END {printf "custom paths (CUDA excluded): %.0f MB\n", s/1e6}'
     ;;
   *)
-    echo "usage: $0 {save [dir]|restore <cache-dir>|size}" >&2
+    echo "usage: $0 {save [dir]|fetch|restore <cache-dir>|size}" >&2
     exit 1
     ;;
 esac
