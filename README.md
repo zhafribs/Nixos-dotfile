@@ -544,14 +544,14 @@ Noctalia's own settings are configured in its UI and stored at runtime
 `my.keyboardLayout`; its cursor theme is Bibata.
 
 The wallpaper lives in `home/apps/noctalia/wallpapers/current.jpg` and is exposed
-at `/etc/wallpapers/current.jpg`. `rebuild` and `update` capture whatever
-Noctalia is currently showing into that file before switching; `activate.sh`
-then points Noctalia at `/etc/wallpapers/current.jpg` and reapplies its
-templates. `pull` applies the repo image without capturing, and `push` moves it
-to the other machine. Stylix generates its palette from the same image, so
-fish, starship, bat, fzf, the console, GtkSourceView and Limine follow it too.
-A solid `color:#...` wallpaper cannot be stored as an image, so it is left
-alone.
+at `/etc/wallpapers/current.jpg`. It is synced manually: run
+`scripts/sync-wallpaper.sh` (same as `--capture`; double-click works) to copy
+whatever Noctalia is showing into the repo, and `--apply` to point Noctalia
+back at the repo image and reapply its templates. `rebuild`, `update`, `pull`
+and `activate.sh` do not touch it. `push` moves the image to the other machine.
+Stylix generates its palette from the same image, so starship and the fonts
+follow it; kitty/GTK/Qt/btop use Noctalia's own palette. A solid `color:#...`
+wallpaper cannot be stored as an image, so it is left alone.
 
 ### CachyOS look (ported)
 
@@ -584,10 +584,10 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
   are symlinked from `home/apps/`.
 - **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
-  `rebuild` / `update` (which capture the current Noctalia wallpaper and call
-  `activate.sh` so the correct host is detected; `update` also bumps the pinned
-  PhoneBox agent), `pull` (status, fast-forward pull, then rebuild), and `push`
-  (commit all changes and push with `git-sync.sh`). `clean` runs
+  `rebuild` / `update` (which call `activate.sh` so the correct host is
+  detected; `update` also bumps the pinned PhoneBox agent), `pull` (status,
+  fast-forward pull, then rebuild), and `push` (commit all changes and push
+  with `git-sync.sh`). `clean` runs
   `nh clean all --keep-since 7d --keep 3`.
 - **CLI extras**: `nix-ld` for downloaded/prebuilt binaries, `, <package>`
   (nix-index-database) to run a package without installing it, and weekly

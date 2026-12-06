@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Keep the repo wallpaper and Noctalia in step.
 #
-#   sync-wallpaper.sh --capture   before a rebuild: copy the image Noctalia is
-#                                 showing into home/apps/noctalia/wallpapers/current.jpg
-#   sync-wallpaper.sh --apply     after a rebuild: point Noctalia at the repo path
+#   sync-wallpaper.sh             same as --capture (also works on double-click)
+#   sync-wallpaper.sh --capture   copy the image Noctalia is showing into
+#                                 home/apps/noctalia/wallpapers/current.jpg
+#   sync-wallpaper.sh --apply     point Noctalia at the repo path
 #                                 (/etc/wallpapers/current.jpg) and reapply templates
 #
+# A rebuild does not run this; call it when you change the wallpaper.
 # A solid colour (color:#...) cannot be stored as the repo image; it is left
 # alone. The script never commits or pushes; run `push` afterwards.
 set -euo pipefail
@@ -14,9 +16,10 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="$REPO/home/apps/noctalia/wallpapers/current.jpg"
 ETC="/etc/wallpapers/current.jpg"
 MODE="${1:-}"
+[ -n "$MODE" ] || MODE=--capture
 
 usage() {
-  echo "usage: $0 --capture|--apply" >&2
+  echo "usage: $0 [--capture|--apply]" >&2
   exit 2
 }
 

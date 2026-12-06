@@ -81,11 +81,12 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - Wallpaper: `home/apps/noctalia/wallpapers/current.jpg`, exposed at
   `/etc/wallpapers/current.jpg`.
-- `scripts/sync-wallpaper.sh --capture` copies the current Noctalia wallpaper
-  into the repo; `--apply` points Noctalia back at `/etc/wallpapers/current.jpg`
-  and reapplies templates.
-- `rebuild` and `update` capture; `activate.sh` applies; `pull` only applies;
-  `push` syncs the image to the other machine.
+- `scripts/sync-wallpaper.sh` copies the current Noctalia wallpaper into the
+  repo (default, also works on double-click); `--apply` points Noctalia back at
+  `/etc/wallpapers/current.jpg` and reapplies templates.
+- Rebuilding never touches the wallpaper: `rebuild`, `update`, `pull` and
+  `activate.sh` leave it alone. Run the script yourself when you change it,
+  then `push` to sync the image to the other machine.
 - Stylix generates its palette from the repo wallpaper. `base16Scheme` was
   removed; `modules/catppuccin-mocha.yaml` remains as a fallback.
 - CI builds `config.stylix.generated.json` before
@@ -196,9 +197,9 @@ This is the fast path for a fresh session. Read `README.md`,
 ## Workflows
 
 ```fish
-rebuild   # capture wallpaper, switch, apply wallpaper/templates, PhoneBox sync
-update    # capture wallpaper, bump PhoneBox, flake update, switch
-pull      # git pull + switch + apply wallpaper
+rebuild   # switch, PhoneBox sync
+update    # bump PhoneBox, flake update, switch
+pull      # git pull + switch
 push      # commit all changes + push (git-sync.sh)
 clean     # nh clean all --keep-since 7d --keep 3
 ```
@@ -207,8 +208,8 @@ Manual helpers:
 
 ```bash
 bash ~/nixos-btw/scripts/phonebox-sync
-bash ~/nixos-btw/scripts/sync-wallpaper.sh --capture
-bash ~/nixos-btw/scripts/sync-wallpaper.sh --apply
+bash ~/nixos-btw/scripts/sync-wallpaper.sh           # capture (default)
+bash ~/nixos-btw/scripts/sync-wallpaper.sh --apply   # restore the repo image
 bash ~/nixos-btw/activate.sh [host]
 ```
 
@@ -239,10 +240,11 @@ bash -n activate.sh scripts/*.sh
   OpenCode is primary.
 - Hostnames stay `nixos-home`/`nixos-work`; hardware UUIDs are per host.
 - PhoneBox UI page/setting/shortcut edits revert on the next rebuild.
-- Changing wallpaper needs `rebuild` to capture and regenerate the Stylix
-  palette; then `push`, then `pull` on the laptop.
+- Changing wallpaper is manual: run `scripts/sync-wallpaper.sh` to capture it,
+  then `rebuild` to regenerate the Stylix palette, then `push`; on the laptop
+  `pull` and `scripts/sync-wallpaper.sh --apply`.
 - After the alias change, open a new fish shell so the new `rebuild` alias
-  (with wallpaper capture) is active.
+  (no wallpaper capture) is active.
 - Tailscale SSH is enabled; ordinary OpenSSH has no keys. The short
   `nixos-home` on the host is `127.0.0.2`; use the FQDN or `100.x`.
 - HTTPS certificates alone do not serve a page; `tailscale serve` does.

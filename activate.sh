@@ -345,13 +345,6 @@ if find "$REPO/home" -type l -lname '/nix/store/*' -print -quit | grep -q .; the
   echo "         restore them, e.g. git -C '$REPO' checkout -- home/" >&2
 fi
 
-# Noctalia stores the wallpaper per machine. Point it back at the image in the
-# repo and reapply its templates after the new generation is live.
-if [ "${EUID:-$(id -u)}" -ne 0 ]; then
-  bash "$REPO/scripts/sync-wallpaper.sh" --apply || \
-    echo "warning: could not apply the repo wallpaper." >&2
-fi
-
 # Keep the user's OpenCode skill collection in sync with this repo.
 if [ "${EUID:-$(id -u)}" -eq 0 ]; then
   echo "warning: run activate.sh as your user, not root; skipping OpenCode skills." >&2
