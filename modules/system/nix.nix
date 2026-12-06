@@ -41,13 +41,16 @@
 
       # Prebuilt Noctalia shell binaries (see flake.nix).
       # Official NixOS CUDA cache: prebuilt CUDA/cuDNN/cuTENSOR packages.
+      # zhafribs is the user cache; it is empty until pushed.
       extra-substituters = [
         "https://noctalia.cachix.org"
         "https://cache.nixos-cuda.org"
+        "https://zhafribs.cachix.org"
       ];
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+        "zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY="
       ];
     };
 
