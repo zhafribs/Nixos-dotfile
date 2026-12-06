@@ -131,9 +131,16 @@ This is the fast path for a fresh session. Read `README.md`,
 - `obs-frackground` 0.1.0-alpha.2 (RVM MobileNetV3 FP16, model bundled,
   async worker) and `obs-ai-matting` 0.2.0 (RVM ResNet50, model under
   `~/.local/share/obs-ai-matting/models`) both link the CUDA ONNX Runtime
-  from `pkgs/obs-frackground` and `pkgs/obs-ai-matting`. Frackground is the
-  primary test: filter **Frackground Background Removal**, **Prefer CUDA
-  inference** on, Balanced, 512x512.
+  from `pkgs/obs-frackground` and `pkgs/obs-ai-matting`.
+- Frackground tested at 1080p30: CUDA provider available, 5–10 ms inference,
+  60 fps, ~7.5% CPU. It produces a soft RVM matte, so a white background
+  shows a soft halo; AI Matting's `alpha_gamma 1.5` gives a sharper cutout.
+  Use Frackground with a background image/blur if you want the soft-hair look.
+- OBS hides the Frackground filter from the add-filter menu because it
+  declares async flags; it is added directly to the camera as **Frackground**.
+  Toggle it with `AI Background (Matting)` in the camera's Filters window.
+  If it is removed, re-add it with OBS WebSocket `CreateSourceFilter`
+  (`filterKind = "obs_frackground_filter"`).
 - Use one background filter at a time; disable the old `Background Removal`
   filter before testing either RVM plugin.
 - On CUDA-capable NVIDIA hosts (Turing and newer, currently the desktop)
