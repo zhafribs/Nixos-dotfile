@@ -336,6 +336,36 @@ If two machines share the same profile, the second one gets a suffixed host
 name (`intel-nvidia-1a2b3c4d`) automatically instead of overwriting the first
 machine's disk configuration. Use `--host` if you prefer a name.
 
+### OBS AI Matting cache (CUDA hosts)
+
+The desktop's OBS uses a locally built CUDA ONNX Runtime for `obs-ai-matting`
+and the old `obs-backgroundremoval` fallback. A second CUDA PC can skip the
+~2.5 h ONNX Runtime compile by fetching the shared 279 MB cache:
+
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+cd ~/nixos-btw
+bash scripts/obs-cuda-cache.sh fetch
+bash ~/nixos-btw/activate.sh
+```
+
+`fetch` downloads the shared Google Drive tarball, verifies
+`efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f`, and
+extracts it to `~/obs-cuda-cache`. `activate.sh` detects that directory and
+passes it plus `cache.nixos-cuda.org` to the first switch.
+
+- [Shared cache (279 MB)](https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view)
+- [Checksum file](https://drive.google.com/file/d/1ryZHCQBEmi5VtuWK_twt7X0cv12yiLL4/view)
+- Use the **same flake commit**: the cache is keyed by Nix store path.
+- The cache contains only the custom ONNX Runtime + OBS plugins; CUDA/cuDNN
+  come from the official `cache.nixos-cuda.org` (configured in the flake).
+- Without the cache, or with no external cache at all, a CUDA host compiles
+  ONNX Runtime from source (about 2.5 h).
+- The cache is for CUDA hosts (Turing and newer). The Pascal laptop uses the
+  CPU plugin and does not need it.
+- Cachix `zhafribs` is **not** used for this: `cachix push` uploads the full
+  ~5 GB closure and cannot upload the pruned 279 MB cache.
+
 ### Detection details
 
 `scripts/detect-hardware.sh` uses:
