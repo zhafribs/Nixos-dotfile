@@ -5,14 +5,15 @@ ui_scale = 0.95000000670552254
 
 [bar.default]
 background_opacity = 0.69999998435378075
+center = [ "clock" ]
 end = [
     "media",
     "spacer_1",
-    "nix-monitor",
     "spacer_1",
     "workspaces",
     "spacer_1",
     "tray",
+    "nix-monitor",
     "keybinds",
     "notifications",
     "brightness",
@@ -104,6 +105,9 @@ widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-login-box@HDMI-A-1" ]
         show_session_buttons = true
         show_unlock_hint = true
         show_weather = true
+
+[osd]
+hide_delay_ms = 700
 
 [plugin_settings."avivbintangaringga/nix-monitor"]
 branch = "nixos-26.11"

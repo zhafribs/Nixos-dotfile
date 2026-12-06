@@ -11,6 +11,8 @@
       extraGroups = [
         "networkmanager"
         "wheel"
+        "i2c"
+        "video"
       ];
       shell = pkgs.fish;
     };
