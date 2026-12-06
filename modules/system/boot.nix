@@ -6,12 +6,12 @@
   ...
 }: let
   # Upstream Catppuccin theme, plus the same NixOS wallpaper Limine shows.
-  splashTheme = pkgs.runCommand "catppuccin-mocha-plymouth" {} ''
+  splashTheme = pkgs.runCommand "catppuccin-mocha-plymouth" {nativeBuildInputs = [pkgs.imagemagick];} ''
     themeDir=$out/share/plymouth/themes/catppuccin-mocha
     mkdir -p "$themeDir"
     cp -r ${pkgs.catppuccin-plymouth.override {variant = "mocha";}}/share/plymouth/themes/catppuccin-mocha/. "$themeDir"/
     chmod -R u+w "$themeDir"
-    cp ${pkgs.nixos-artwork.wallpapers.catppuccin-mocha.gnomeFilePath} "$themeDir/background.png"
+    magick ${pkgs.nixos-artwork.wallpapers.catppuccin-mocha.gnomeFilePath} -resize 1920x1080\! -strip "$themeDir/background.png"
     sed -i \
       -e "s|^ImageDir=.*|ImageDir=$themeDir|" \
       -e 's|^VerticalAlignment=.*|VerticalAlignment=.8|' \
@@ -76,5 +76,8 @@ in {
       theme = "catppuccin-mocha";
       themePackages = [splashTheme];
     };
+
+    # Without quiet, systemd prints its service log over the splash.
+    boot.kernelParams = ["quiet"];
   };
 }
