@@ -553,6 +553,10 @@ Stylix generates its palette from the same image, so starship and the fonts
 follow it; kitty/GTK/Qt/btop use Noctalia's own palette. A solid `color:#...`
 wallpaper cannot be stored as an image, so it is left alone.
 
+Boot and splash are fixed Catppuccin Mocha and do not follow the desktop
+wallpaper: Limine uses the NixOS Catppuccin wallpaper with a matching palette,
+Plymouth uses the `catppuccin-plymouth` spinner on `#1E1E2E`.
+
 ### CachyOS look (ported)
 
 The Noctalia bar layout, wallpaper/palette, session actions, and theme

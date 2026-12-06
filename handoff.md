@@ -99,11 +99,14 @@ This is the fast path for a fresh session. Read `README.md`,
   no-ops: `modules/theming.nix` hardcodes the same packages and
   `fonts.fontconfig.defaultFonts` values that Stylix would add.
 - Stylix disabled on: kitty, btop, GTK, Qt, KDE, opencode, fish, bat, fzf,
-  GNOME Text Editor, GtkSourceView, Limine and the TTY console.
+  GNOME Text Editor, GtkSourceView, Limine, Plymouth and the TTY console.
   Noctalia owns the GUI configs; the rest use their own defaults.
 - Limine (`modules/system/boot.nix`) uses a Catppuccin Mocha theme: the NixOS
   Catppuccin wallpaper plus a matching palette, blue "NixOS" title, and
   green/yellow help text. Stylix does not generate it.
+- Plymouth is enabled with `catppuccin-plymouth` (variant `mocha`), so the
+  splash matches Limine: `#1E1E2E` background with the pink/violet spinner.
+  Stylix's own Plymouth theme is disabled.
 - Stylix is also disabled on fish (both the NixOS and Home Manager targets),
   so fish keeps its built-in colours. Compare with the Stylix palette before
   deciding whether to keep it.

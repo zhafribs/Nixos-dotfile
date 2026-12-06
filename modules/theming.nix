@@ -47,6 +47,7 @@
       fish.enable = false;
       limine.enable = false;
       console.enable = false;
+      plymouth.enable = false;
     };
   };
 

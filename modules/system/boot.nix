@@ -54,5 +54,12 @@
     boot.loader.grub.enable = config.my.boot.loader == "grub";
     boot.loader.grub.efiSupport = config.my.boot.efi;
     boot.loader.grub.device = lib.mkIf (!config.my.boot.efi) config.my.boot.device;
+
+    # Catppuccin Mocha splash, matching the Limine theme.
+    boot.plymouth = {
+      enable = true;
+      theme = "catppuccin-mocha";
+      themePackages = [(pkgs.catppuccin-plymouth.override {variant = "mocha";})];
+    };
   };
 }
