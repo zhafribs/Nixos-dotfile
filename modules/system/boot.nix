@@ -91,6 +91,7 @@ in {
     };
 
     # Without quiet, systemd prints its service log over the splash.
-    boot.kernelParams = ["quiet"];
+    # (temporary) plymouth.debug feeds the splash diagnostics to the journal.
+    boot.kernelParams = ["quiet" "plymouth.debug=stream:/dev/kmsg"];
   };
 }
