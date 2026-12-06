@@ -84,14 +84,16 @@ in {
     boot.loader.grub.device = lib.mkIf (!config.my.boot.efi) config.my.boot.device;
 
     # Catppuccin Mocha splash, matching the Limine theme.
+    # UseSimpledrm: draw on the firmware framebuffer at once instead of waiting
+    # 8 s for the NVIDIA driver (which only appears late in boot).
     boot.plymouth = {
       enable = true;
       theme = "catppuccin-mocha";
       themePackages = [splashTheme];
+      extraConfig = "UseSimpledrm=1";
     };
 
     # Without quiet, systemd prints its service log over the splash.
-    # (temporary) plymouth.debug feeds the splash diagnostics to the journal.
-    boot.kernelParams = ["quiet" "plymouth.debug=stream:/dev/kmsg"];
+    boot.kernelParams = ["quiet"];
   };
 }
