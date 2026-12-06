@@ -125,29 +125,24 @@ This is the fast path for a fresh session. Read `README.md`,
 ### OBS
 
 - `modules/desktop/obs.nix` enables OBS with `wlrobs`, `obs-vaapi`,
-  `obs-vkcapture`, `obs-pipewire-audio-capture`,
-  `obs-backgroundremoval` and `live-backgroundremoval-lite`.
-- `live-backgroundremoval-lite` 4.0.1 is packaged from the prebuilt Linux
-  `.deb` in `pkgs/live-backgroundremoval-lite` (CPU-only ncnn, 12 MB). It
-  uses 256x144 matting, motion detection and a time-averaged mask, so it is
-  much lighter than the CPU build of the main plugin.
-- Use one background filter at a time: disable the old `Background Removal`
-  filter, add `Live Background Removal Lite`, set Filter level to
-  `Time Averaged Filter`, Motion Tracking Speed to `0.8`, then lower the
-  Motion Intensity Threshold until tracking starts to lag and raise it one
-  step.
+  `obs-vkcapture`, `obs-pipewire-audio-capture` and
+  `obs-backgroundremoval`.
+- On CUDA-capable NVIDIA hosts (Turing and newer, currently the desktop)
+  `obs-backgroundremoval` is overridden to 1.5.0 and built against an
+  `onnxruntime` with `cudaSupport`; select **GPU - CUDA** under
+  **Inference device**. Pascal/Volta hosts keep the nixpkgs CPU build.
+- The first CUDA build compiles ONNX Runtime's CUDA provider from source. The
+  CUDA runtime packages are unfree and not in the public cache; the custom
+  build is not optional in nixpkgs.
+- Tested live at 1080p30 with CUDA: MediaPipe, threshold `0.4`, mask expansion
+  `-1`, smooth contour `0.6`, feather `0.05`, mask every frame, temporal smooth
+  `0.8`, image similarity on at `35`. This gives a sharp cutout.
+- RVM with the soft matte (threshold off) preserves hair but leaves a white
+  halo on a white background; use it only with a background image or blur.
+- CUDA accelerates inference, not the CPU-side frame resize/contour; 1080p30
+  still costs ~80% CPU. Use 720p30 or mask every 2 frames to lower it.
 - Background removal is a filter on the camera source: select the video
-  capture device, then Filters → `+` → Background Removal. The plugin bundles
-  its models; it uses CPU ONNX Runtime (no CUDA build in nixpkgs).
-- Desktop tuning (machine-local, in OBS): MediaPipe, threshold `0.35`, mask
-  every frame, `2` threads, temporal smooth `0.7`, smooth contour `0.5`,
-  feather `0.08`, mask expansion `-2`, image similarity on at `35`; camera
-  `1280x720@30`. Every-frame plus lower smoothing keeps motion responsive;
-  `-2` keeps the face while trimming the background ring. CPU-bound: ~60 fps
-  idle, ~48 fps at ~96% CPU under constant motion.
-- Nixpkgs builds this plugin CPU-only. YouTube-style smoothness usually comes
-  from GPU (CUDA RVM or NVIDIA Broadcast); a CUDA build needs a custom
-  override.
+  capture device, then Filters → `+` → Background Removal.
 - Restart OBS after a rebuild; a running instance does not load new plugins.
 
 ### fastfetch

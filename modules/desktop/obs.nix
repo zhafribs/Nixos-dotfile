@@ -1,5 +1,46 @@
 # OBS and Wayland/GPU capture plugins.
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: let
+  hardware = config.my.hardware;
+  # CUDA 13 supports Turing and newer. Pascal/Volta use the CPU plugin.
+  cudaCapable =
+    hardware.gpu
+    == "nvidia"
+    && builtins.elem hardware.nvidia.generation [
+      "auto"
+      "turing"
+      "ampere"
+      "ada-lovelace"
+      "blackwell"
+    ];
+
+  onnxruntime-cuda = pkgs.onnxruntime.override {
+    cudaSupport = true;
+    inherit (pkgs) cudaPackages;
+    ncclSupport = false;
+    tensorrtSupport = false;
+  };
+
+  obs-backgroundremoval =
+    if cudaCapable
+    then
+      (pkgs.obs-studio-plugins.obs-backgroundremoval.override {
+        onnxruntime = onnxruntime-cuda;
+      })
+      .overrideAttrs (_: {
+        version = "1.5.0";
+        src = pkgs.fetchFromGitHub {
+          owner = "occ-ai";
+          repo = "obs-backgroundremoval";
+          tag = "1.5.0";
+          hash = "sha256-ekZMiKl68r576v/tXvu5eMgDTaE7QAaIHa+I/GqIxBA=";
+        };
+      })
+    else pkgs.obs-studio-plugins.obs-backgroundremoval;
+in {
   programs.obs-studio = {
     enable = true;
     plugins =
@@ -8,10 +49,7 @@
         obs-vaapi
         obs-vkcapture
         obs-pipewire-audio-capture
-        obs-backgroundremoval
       ])
-      ++ [
-        (pkgs.callPackage ../../pkgs/live-backgroundremoval-lite {})
-      ];
+      ++ [obs-backgroundremoval];
   };
 }
