@@ -7,6 +7,7 @@
 # SMB share below. There is no PC-side scanner daemon or SANE setup.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -17,6 +18,34 @@ in {
     services.printing = {
       enable = true;
       drivers = [brotherDriver];
+
+      # cupsd checks /etc/cups and its config symlinks; the O_PATH fallback
+      # in 2.4.20 makes fchown fail with EBADF. Point the daemon at the real
+      # /var/lib/cups and use regular config copies, below.
+      extraConf = "ServerRoot /var/lib/cups";
+    };
+
+    systemd.services.cups = {
+      serviceConfig.ExecStart = lib.mkForce [
+        ""
+        "${pkgs.cups}/sbin/cupsd -l -c /var/lib/cups/cupsd.conf -s /var/lib/cups/cups-files.conf"
+      ];
+
+      # The NixOS preStart makes /var/lib/cups/* symlinks to the store.
+      # Replace the two files cupsd ownership-checks with regular copies so
+      # its fchown works; keep the rest as symlinks. Drop the copies first so
+      # the module recreates the symlinks on every start.
+      preStart = lib.mkMerge [
+        (lib.mkBefore ''
+          ${pkgs.coreutils}/bin/rm -f /var/lib/cups/cupsd.conf /var/lib/cups/cups-files.conf
+        '')
+        (lib.mkAfter ''
+          for f in cupsd.conf cups-files.conf; do
+            src=$(${pkgs.coreutils}/bin/readlink -f "/var/lib/cups/$f") || exit 1
+            ${pkgs.coreutils}/bin/cp --remove-destination "$src" "/var/lib/cups/$f"
+          done
+        '')
+      ];
     };
 
     hardware.printers = {
