@@ -1,6 +1,7 @@
 # CLI quality-of-life: shell, prompt, search, cd, git, direnv, USB automount.
 {
   config,
+  lib,
   pkgs,
   local,
   ...
@@ -121,6 +122,16 @@ in {
       pkgs.coreutils
     ])
     (wrapPython "mic-toggle" ../scripts/mic-toggle [pkgs.pulseaudio])
+  ];
+
+  # Keep the user-only Flatpak path out of the system-wide XDG_DATA_DIRS:
+  # the greeter user cannot read this home, and dbus-daemon logs a permission
+  # error for it. The user session gets it here instead.
+  home.sessionVariables.XDG_DATA_DIRS = lib.concatStringsSep ":" [
+    "${config.home.homeDirectory}/.local/share/flatpak/exports/share"
+    "/var/lib/flatpak/exports/share"
+    "${config.home.profileDirectory}/share"
+    "/run/current-system/sw/share"
   ];
 
   # zoxide's startup doctor warns about its own fish init order; the hook works.
