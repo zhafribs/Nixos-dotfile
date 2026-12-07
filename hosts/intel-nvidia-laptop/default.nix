@@ -34,7 +34,7 @@
   # invalid version strings on every boot. Limine boots from limine.conf, so
   # drop only the NixOS systemd-boot entries when Limine is the active loader.
   system.activationScripts.cleanStaleSystemdBootEntries = ''
-    if [ "${config.my.boot.loader}" = "limine" ] && [ -e /boot/limine.conf ]; then
+    if [ "${config.my.boot.loader}" = "limine" ]; then
       rm -f /boot/loader/entries/nixos-*.conf
     fi
   '';
