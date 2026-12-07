@@ -43,14 +43,8 @@
     # aliases (~/.nix-profile, /nix/var/nix/profiles/default, ...).
     environment.profileRelativeSessionVariables.XDG_DATA_DIRS = lib.mkForce [];
 
-    # greetd's PAM stack includes login, whose gnome-keyring module starts
-    # before the user keyring daemon exists (gkr-pam: unable to locate daemon
-    # control file). Use the same stack without the keyring lines for greetd.
-    security.pam.services.greetd.text = lib.mkForce (
-      lib.concatLines (
-        lib.filter (line: !(lib.hasInfix "pam_gnome_keyring" line))
-        (lib.splitString "\n" config.security.pam.services.login.text)
-      )
-    );
+    # greetd includes login's PAM stack, so the login keyring is unlocked at
+    # login. Removing the keyring lines here would make every boot prompt for
+    # the keyring password; the gkr-pam journal line is harmless.
   };
 }
