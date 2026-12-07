@@ -202,23 +202,25 @@ This is the fast path for a fresh session. Read `README.md`,
   `LD_LIBRARY_PATH` advice is for the Python ONNX Runtime and is not needed
   here; AI Matting loads CUDA directly.
 - `zhafribs.cachix.org` is **not** configured and is not used: the ORT and
-  plugin narinfo return 404 there. The shared cache is the Google Drive
-  tarball below. `cachix push zhafribs` would upload the **full closure
-  (~5 GB)**, not the 279 MB partial cache, and pushing CUDA to a public cache
-  redistributes NVIDIA binaries.
+  plugin narinfo return 404 there. The shared cache is the public GitHub
+  release in `zhafribs/obs-cuda-cache`; Google Drive is the fallback.
+  `cachix push zhafribs` would upload the **full closure (~5 GB)**, not the
+  279 MB partial cache, and pushing CUDA to a public cache redistributes
+  NVIDIA binaries.
 - `scripts/obs-cuda-cache.sh save` makes the small cache of only the custom
   ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly copies
   the full closure locally, then prunes). `scripts/obs-cuda-cache.sh fetch`
-  downloads the shared Google Drive copy, verifies
-  `efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f`, and
-  extracts it to `~/obs-cuda-cache`. On another PC with the same flake
-  commit: `fetch`, then `activate.sh`. CUDA/cuDNN come from
-  `cache.nixos-cuda.org`; the cache excludes them. Shared links:
-  https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view
+  downloads the public GitHub asset, verifies
+  `2ceefe16fd57aa26ff20ec7b1b3008d40afefaf0d61807e2aeb6b704293c1a26`, and
+  extracts it to `~/obs-cuda-cache`; it falls back to Google Drive. On another
+  PC with the same flake commit: `fetch`, then `activate.sh`. CUDA/cuDNN come
+  from `cache.nixos-cuda.org`; the cache excludes them. Links:
+  https://github.com/zhafribs/obs-cuda-cache/releases/tag/obs-cuda-cache-61ee68f
   and checksum
-  https://drive.google.com/file/d/1ryZHCQBEmi5VtuWK_twt7X0cv12yiLL4/view.
-  Cachix's `push` has no `--no-recursive`, so it would upload the ~5 GB
-  closure; the small file cache + official CUDA cache is the better route.
+  https://github.com/zhafribs/obs-cuda-cache/releases/download/obs-cuda-cache-61ee68f/obs-cuda-cache.tar.gz.sha256.
+  The public cache repo exists because `Nixos-dotfile` is private. Cachix's
+  `push` has no `--no-recursive`, so it would upload the ~5 GB closure; the
+  small file cache + official CUDA cache is the better route.
 - `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
   systemd-tmpfiles for the CUDA ORT, old plugin and AI Matting. The `clean`
   alias is `nh clean all --keep-since 7d --keep 3`; it keeps the current

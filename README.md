@@ -355,13 +355,17 @@ bash scripts/obs-cuda-cache.sh fetch
 bash ~/nixos-btw/activate.sh
 ```
 
-`fetch` downloads the shared Google Drive tarball, verifies
-`efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f`, and
-extracts it to `~/obs-cuda-cache`. `activate.sh` detects that directory and
+`fetch` downloads the public GitHub release asset, verifies
+`2ceefe16fd57aa26ff20ec7b1b3008d40afefaf0d61807e2aeb6b704293c1a26`, and
+extracts it to `~/obs-cuda-cache`. If GitHub is unavailable it falls back to
+the old Google Drive copy. `activate.sh` detects the cache directory and
 passes it plus `cache.nixos-cuda.org` to the first switch.
 
-- [Shared cache (279 MB)](https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view)
-- [Checksum file](https://drive.google.com/file/d/1ryZHCQBEmi5VtuWK_twt7X0cv12yiLL4/view)
+- [Shared cache (279 MB)](https://github.com/zhafribs/obs-cuda-cache/releases/tag/obs-cuda-cache-61ee68f)
+- [Checksum](https://github.com/zhafribs/obs-cuda-cache/releases/download/obs-cuda-cache-61ee68f/obs-cuda-cache.tar.gz.sha256)
+- [Google Drive fallback](https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view)
+- The cache lives in the public `zhafribs/obs-cuda-cache` repository because
+  `Nixos-dotfile` is private.
 - Use the **same flake commit**: the cache is keyed by Nix store path.
 - The cache contains only the custom ONNX Runtime + OBS plugins; CUDA/cuDNN
   come from the official `cache.nixos-cuda.org` (configured in the flake).

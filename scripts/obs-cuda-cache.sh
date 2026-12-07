@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Save a small private binary cache of ONLY the custom CUDA ONNX Runtime +
-# OBS plugins. The full closure is copied locally, then pruned; CUDA/cuDNN,
-# OBS and the compiler libs come from cache.nixos.org/cache.nixos-cuda.org.
-# The upload is ~400 MB, not ~5 GB. Same flake commit/nixpkgs is required.
+# Save a small binary cache of ONLY the custom CUDA ONNX Runtime + OBS
+# plugins. The full closure is copied locally, then pruned; CUDA/cuDNN, OBS
+# and the compiler libs come from cache.nixos.org/cache.nixos-cuda.org.
+# `fetch` prefers the public GitHub release in zhafribs/obs-cuda-cache and
+# falls back to the old Google Drive copy. Same flake commit/nixpkgs required.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -62,21 +63,40 @@ case "${1:-}" in
     echo
     echo "cache: $dir ($(du -sh "$dir" | cut -f1))"
     echo "upload: tar -C \"$dir\" -czf obs-cuda-cache.tar.gz ."
+    echo "publish: gh release create obs-cuda-cache-<rev> obs-cuda-cache.tar.gz --repo zhafribs/obs-cuda-cache"
     echo "CUDA/cuDNN are excluded; the new PC gets them from"
     echo "cache.nixos-cuda.org, which activate.sh passes on the first switch."
     ;;
   fetch)
-    # Shared cache:
-    #   https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view
-    # Checksum:
-    #   https://drive.google.com/file/d/1ryZHCQBEmi5VtuWK_twt7X0cv12yiLL4/view
-    url='https://drive.usercontent.google.com/download?id=1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7&export=download&confirm=t'
-    hash='efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f'
+    # Primary: public GitHub release (the dotfiles repo is private).
+    gh_url='https://github.com/zhafribs/obs-cuda-cache/releases/download/obs-cuda-cache-61ee68f/obs-cuda-cache.tar.gz'
+    gh_hash='2ceefe16fd57aa26ff20ec7b1b3008d40afefaf0d61807e2aeb6b704293c1a26'
+    # Fallback: the original Google Drive copy.
+    drive_url='https://drive.usercontent.google.com/download?id=1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7&export=download&confirm=t'
+    drive_hash='efb8a0025d449ae1fb5151bdb24cf4b6935e5bf69ed944162572257a41cdd66f'
+
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
-    echo "downloading the 279 MB cache from Google Drive..."
-    curl -L --fail --retry 2 -o "$tmp/obs-cuda-cache.tar.gz" "$url"
-    echo "$hash  $tmp/obs-cuda-cache.tar.gz" | sha256sum -c -
+
+    try_cache() {
+      local label="$1" url="$2" hash="$3"
+      echo "downloading the 279 MB cache from $label..."
+      if ! curl -L --fail --retry 2 -o "$tmp/obs-cuda-cache.tar.gz" "$url"; then
+        echo "$label download failed." >&2
+        return 1
+      fi
+      if ! echo "$hash  $tmp/obs-cuda-cache.tar.gz" | sha256sum -c -; then
+        echo "$label checksum failed." >&2
+        rm -f "$tmp/obs-cuda-cache.tar.gz"
+        return 1
+      fi
+    }
+
+    if ! try_cache "GitHub Releases" "$gh_url" "$gh_hash"; then
+      echo "GitHub cache unavailable; trying the Google Drive fallback." >&2
+      try_cache "Google Drive" "$drive_url" "$drive_hash"
+    fi
+
     rm -rf "$DIR"
     mkdir -p "$DIR"
     tar -xzf "$tmp/obs-cuda-cache.tar.gz" -C "$DIR"
