@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Save the live PhoneBox UI state into the repo.
+
+The UI writes ~/.config/PhoneBox/config.json, but activate.sh replaces the
+managed keys from home/apps/phonebox. Run this after editing pages, shortcuts
+or shared settings, before rebuilding.
+
+Audio device IDs are machine-specific and are dropped from page widgets so the
+shared page still works on the other host. --dry-run shows the changes.
+"""
+import copy
+import json
+import pathlib
+import shutil
+import sys
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+DATA = REPO / "home" / "apps" / "phonebox"
+CONFIG = pathlib.Path.home() / ".config" / "PhoneBox" / "config.json"
+SETTINGS = DATA / "settings.json"
+SHORTCUTS = DATA / "shortcuts.json"
+ICONS = DATA / "icons"
+DRY_RUN = "--dry-run" in sys.argv
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def save_json(path, value):
+    text = json.dumps(value, indent=2, ensure_ascii=True) + "\n"
+    if path.exists() and path.read_text() == text:
+        return False
+    if not DRY_RUN:
+        path.write_text(text)
+    return True
+
+
+def strip_device_filters(pages):
+    pages = copy.deepcopy(pages)
+    for page in pages:
+        for widget in page.get("widgets", []):
+            if widget.get("type") in ("audio-outputs", "audio-inputs"):
+                widget.get("options", {}).pop("devices", None)
+    return pages
+
+
+if not CONFIG.exists():
+    sys.exit(f"PhoneBox config not found: {CONFIG}")
+
+settings = load(SETTINGS)
+live = load(CONFIG)
+new_settings = copy.deepcopy(settings)
+changed = []
+
+for key, old in settings.items():
+    if key == "discord":
+        # Keep only the keys the repo already manages; the secret and token
+        # stay in the live config.
+        value = copy.deepcopy(old)
+        for sub in value:
+            if sub in live.get("discord", {}):
+                value[sub] = live["discord"][sub]
+    elif key == "pages":
+        value = strip_device_filters(live.get("pages", old))
+    else:
+        value = live.get(key, old)
+
+    new_settings[key] = value
+    if value != old:
+        changed.append(key)
+
+settings_changed = save_json(SETTINGS, new_settings)
+
+old_shortcuts = load(SHORTCUTS) if SHORTCUTS.exists() else []
+live_shortcuts = live.get("shortcuts")
+new_shortcuts = live_shortcuts if isinstance(live_shortcuts, list) else old_shortcuts
+shortcuts_changed = save_json(SHORTCUTS, new_shortcuts)
+
+icons_changed = []
+live_icons = CONFIG.parent / "icons"
+if live_icons.is_dir():
+    for icon in sorted(live_icons.glob("*.png")):
+        target = ICONS / icon.name
+        if not target.exists() or target.read_bytes() != icon.read_bytes():
+            icons_changed.append(icon.name)
+            if not DRY_RUN:
+                ICONS.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(icon, target)
+
+if DRY_RUN:
+    print("dry run: no files written")
+if changed:
+    print(f"settings: {', '.join(changed)} changed")
+elif settings_changed:
+    print("settings: formatting updated")
+else:
+    print("settings: up to date")
+print(f"shortcuts: {'updated' if shortcuts_changed else 'up to date'}")
+if icons_changed:
+    print(f"icons: {len(icons_changed)} updated ({', '.join(icons_changed[:8])})")
+else:
+    print("icons: up to date")
+if not (settings_changed or shortcuts_changed or icons_changed):
+    print("PhoneBox repo already matches the live config.")

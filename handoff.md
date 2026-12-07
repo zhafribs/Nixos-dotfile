@@ -73,8 +73,10 @@ This is the fast path for a fresh session. Read `README.md`,
   runs it on every switch.
 - Pairing, LAN, Discord client ID/secret/token and other machine state stay
   local in `~/.config/PhoneBox/`.
-- PhoneBox UI page/setting/shortcut edits are reverted on `rebuild`; update
-  the repo files to make them permanent.
+- PhoneBox UI page/setting/shortcut edits are reverted on `rebuild`. Run
+  `phonebox-save` before rebuilding (or `scripts/phonebox-save --dry-run`
+  first); it copies pages, shortcuts, shared settings and icons into
+  `home/apps/phonebox` and drops per-machine audio device IDs.
 - Mic switch: `mic-toggle` mutes Discord/TeamSpeak at the PipeWire stream
   level; `Alt+F4` swaps. Two keys share one pushed state. Keep both apps
   unmuted in-app. `Alt+F4` is grabbed with `allow-inhibiting=false`, so games

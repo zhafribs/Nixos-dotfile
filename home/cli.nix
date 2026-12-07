@@ -141,6 +141,9 @@ in {
       pkgs.coreutils
     ])
     (wrapPython "mic-toggle" ../scripts/mic-toggle [pkgs.pulseaudio])
+    (pkgs.writeShellScriptBin "phonebox-save" ''
+      exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/phonebox-save "$@"
+    '')
   ];
 
   # Keep the user-only Flatpak path out of the system-wide XDG_DATA_DIRS:
