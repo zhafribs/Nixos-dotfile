@@ -91,7 +91,9 @@
   spawn-at-startup "zapfast-nvidia" "--start-hidden"
 
   // File transfer, remote desktop and Proton Drive start hidden in the tray.
-  spawn-at-startup "localsend_app" "--hidden"
+  // LocalSend registers its tray item at startup; Noctalia's
+  // StatusNotifierWatcher may not be ready yet, so wait for the bus name.
+  spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden"
   spawn-at-startup "rustdesk" "--tray"
   spawn-at-startup "proton-drive-gui"
 
