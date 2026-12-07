@@ -239,6 +239,10 @@ push      # commit all changes + push (git-sync.sh)
 clean     # nh clean all --keep-since 7d --keep 3
 ```
 
+`update` and `pull` also re-run `direnv export fish` after a flake change, so
+the dev-shell rebuild happens in the command instead of the next prompt. A
+plain `git pull` that changes `flake.lock` needs one `direnv reload`.
+
 Manual helpers:
 
 ```bash

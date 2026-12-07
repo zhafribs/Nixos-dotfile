@@ -27,8 +27,8 @@ in {
         cat = "bat";
         top = "btop";
         rebuild = "bash ~/nixos-btw/activate.sh";
-        update = "bash ~/nixos-btw/scripts/update-phonebox.sh; nix flake update --flake ~/nixos-btw && bash ~/nixos-btw/activate.sh";
-        pull = "cd ~/nixos-btw && git status && git pull --ff-only && bash ~/nixos-btw/activate.sh";
+        update = "bash ~/nixos-btw/scripts/update-phonebox.sh; nix flake update --flake ~/nixos-btw && begin; direnv export fish >/dev/null 2>&1; bash ~/nixos-btw/activate.sh; end";
+        pull = "cd ~/nixos-btw && git status && git pull --ff-only && begin; direnv export fish >/dev/null 2>&1; bash ~/nixos-btw/activate.sh; end";
         push = "bash ~/nixos-btw/scripts/git-sync.sh";
         clean = "nh clean all --keep-since 7d --keep 3";
       };
