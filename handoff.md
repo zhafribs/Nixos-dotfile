@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-05
+Last updated: 2026-12-07
 Repo: ~/nixos-btw
-HEAD at writing: 2f70e09
+HEAD at writing: 0231863
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -14,13 +14,42 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - NixOS 26.11, Niri + Noctalia. Flake at `~/nixos-btw`.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
-- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 2f70e09.
+- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
   100.67.239.74; MagicDNS `nixos-home.taila806d4.ts.net`.
 - The running system may lag the repo; run `rebuild` to apply.
 - Project policy: Ponytail, verify before claiming done, no secrets in git.
 
 ## Current setup
+
+### System / boot warnings
+
+- D-Bus uses the classic **`dbus-daemon`**, not `dbus-broker`. The broker
+  logged every duplicate service file at error level. `dbus-broker.service`
+  remains only as an alias to `dbus.service` for the switch. Do not set it
+  back to `broker` without expecting the duplicate-name lines again.
+- CUPS: `cupsd` runs against `/var/lib/cups`; `cupsd.conf` and
+  `cups-files.conf` are regular copies refreshed in preStart. This avoids the
+  `Unable to change ownership ... Bad file descriptor` errors from CUPS 2.4.20
+  on NixOS symlinked configs. The Brother driver/queue is unchanged.
+- Login keyring: greetd includes `login`'s PAM stack, so the keyring unlocks
+  at login. The line `gkr-pam: unable to locate daemon control file` is
+  harmless; the next lines show the stashed password and successful unlock.
+  If the keyring prompts every boot, the keyring password differs from the
+  login password; fix it in Seahorse or recreate `login.keyring`.
+- Laptop mDNS: `hosts/intel-nvidia-laptop` sets
+  `services.resolved.settings.Resolve.MulticastDNS = false`; Avahi is the
+  mDNS responder. The desktop keeps both stacks.
+- Laptop stale boot entries: the host activation script removes
+  `/boot/loader/entries/nixos-*.conf` when `my.boot.loader = "limine"`, so
+  `systemd-logind` stops warning about invalid version strings. **Tradeoff:**
+  the old `Linux Boot Manager` fallback then has no NixOS entries on the
+  laptop; use Limine or a live USB. CachyOS/Limine entries are untouched.
+- Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
+  F.24), NVIDIA proprietary taint on Pascal (`open = false`; desktop Ada uses
+  open modules), CPU mitigations, CUPS policy/Colord, keyring daemon
+  duplicate-start, accounts/systemd-homed, NetworkManager. `systemctl --failed`
+  is empty.
 
 ### PhoneBox
 
@@ -260,6 +289,11 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- Laptop warning cleanup: after `rebuild` + reboot, expect `Version string` 0,
+  mDNS 0, `Permission denied` 0, `gcr-prompter` 0, `gkr-pam` 1 (expected),
+  and no failed units. The boot-entry cleanup removes the old NixOS
+  systemd-boot entries on the laptop; see README **Bootloader** for the
+  fallback tradeoff.
 - `rebuild`, then verify Firefox policies in `about:policies`, that Sync is
   still signed in, and that Pywalfox colours apply.
 - Test wallpaper capture/apply on the laptop (`push`/`pull`).

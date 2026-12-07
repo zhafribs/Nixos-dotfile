@@ -99,6 +99,12 @@ firmware boot order. The old systemd-boot files stay on the ESP, so the
 firmware boot menu can still start the previous generation if Limine has a
 problem.
 
+On the laptop, `hosts/intel-nvidia-laptop` removes the stale NixOS
+systemd-boot entries (`/boot/loader/entries/nixos-*.conf`) once Limine is the
+active loader, to silence `systemd-logind` version warnings. The old
+`Linux Boot Manager` fallback therefore has no NixOS entries on the laptop;
+use Limine or a live USB. The desktop keeps the entries.
+
 Do not reboot until the rebuild finishes successfully. If Limine fails to boot,
 open the firmware boot menu and pick the old `Linux Boot Manager` entry, or use
 a NixOS live USB.
@@ -741,6 +747,27 @@ MateusAquino) with the specific ideas worth borrowing and the ones to avoid.
 - **Wrong NVIDIA driver branch**: set `my.hardware.nvidia.generation` in
   `hosts/<name>/default.nix`, or override `hardware.nvidia.open` /
   `hardware.nvidia.package`.
+- **`dbus-broker` “Ignoring duplicate name …” lines**: the repo now uses the
+  classic `dbus-daemon`, which ignores duplicate service files silently. If
+  they return, D-Bus was switched back to `broker` (`services.dbus.implementation`).
+- **CUPS `Unable to change ownership … Bad file descriptor`**: CUPS 2.4.20 on
+  NixOS symlinked configs; the repo runs `cupsd` against `/var/lib/cups` with
+  regular copies of `cupsd.conf` and `cups-files.conf`. If it returns, check
+  those copies and the CUPS preStart script.
+- **`gkr-pam: unable to locate daemon control file`**: harmless; the next
+  lines show the stashed password and `gnome-keyring-daemon … unlocked keyring`.
+  If the keyring prompts every boot, its password differs from the login
+  password; change it in Seahorse or recreate `login.keyring`.
+- **Avahi “another mDNS stack”**: laptop disables systemd-resolved mDNS
+  (`services.resolved.settings.Resolve.MulticastDNS = false`); Avahi remains.
+  The desktop still runs both.
+- **`systemd-logind … Version string … is not a valid version`**: stale
+  systemd-boot entries. The laptop removes them while Limine is active; the
+  desktop keeps them (see **Bootloader**). The warnings are harmless.
+- **ACPI/TPM, NVIDIA taint, CPU vulnerability lines**: firmware/hardware.
+  ACPI/TPM is HP BIOS F.24; the laptop GTX 1050 is Pascal and must use the
+  proprietary driver (`open = false`), so the taint is expected. The desktop
+  RTX 4060 uses the open modules and does not taint. These are not failures.
 ## Migration note
 
 The old host names were renamed to profile names:
