@@ -27,10 +27,29 @@ in {
         cat = "bat";
         top = "btop";
         rebuild = "bash ~/nixos-btw/activate.sh";
-        update = "bash ~/nixos-btw/scripts/update-phonebox.sh; nix flake update --flake ~/nixos-btw && begin; direnv export fish >/dev/null 2>&1; bash ~/nixos-btw/activate.sh; end";
-        pull = "cd ~/nixos-btw && git status && git pull --ff-only && begin; direnv export fish >/dev/null 2>&1; bash ~/nixos-btw/activate.sh; end";
         push = "bash ~/nixos-btw/scripts/git-sync.sh";
         clean = "nh clean all --keep-since 7d --keep 3";
+      };
+
+      functions = {
+        pull = ''
+          cd ~/nixos-btw
+          and git status
+          and git pull --ff-only
+          and begin
+            direnv export fish >/dev/null 2>&1
+            bash ~/nixos-btw/activate.sh
+          end
+        '';
+        update = ''
+          cd ~/nixos-btw
+          bash ~/nixos-btw/scripts/update-phonebox.sh
+          nix flake update --flake ~/nixos-btw
+          and begin
+            direnv export fish >/dev/null 2>&1
+            bash ~/nixos-btw/activate.sh
+          end
+        '';
       };
 
       interactiveShellInit = ''
