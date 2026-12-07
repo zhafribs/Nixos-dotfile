@@ -33,6 +33,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Lifting Plan Calculator (Tauri app), packaged by its own repo.
+    lifting-plan-calculator = {
+      url = "github:zhafribs/lifting-plan-calculator";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Noctalia desktop shell. The `cachix` branch points at the latest commit
     # that already has prebuilt binaries on the Noctalia Cachix cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
@@ -48,7 +54,7 @@
     };
   };
 
-  outputs = {
+  outputs = inputs @ {
     self,
     nixpkgs,
     nixos-hardware,
@@ -64,11 +70,12 @@
   }: let
     inherit (nixpkgs) lib;
     local = import ./local.nix;
+    lpc = inputs.lifting-plan-calculator;
 
     mkHost = name:
       lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = {inherit nixos-hardware artcraft proton-drive local;};
+        specialArgs = {inherit nixos-hardware artcraft proton-drive local lpc;};
         modules = [
           ./hosts/${name}
           ./modules

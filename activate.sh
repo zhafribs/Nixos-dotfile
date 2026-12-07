@@ -326,8 +326,8 @@ fi
 # "path:" makes Nix include freshly generated, not-yet-committed host files
 # (a plain path inside a git repo would only see tracked files).
 sudo env NIX_CONFIG="experimental-features = nix-command flakes
-extra-substituters = https://cache.nixos-cuda.org https://zhafribs.cachix.org$cache_subs
-extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY=
+extra-substituters = https://cache.nixos-cuda.org$cache_subs
+extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
 $cache_trusted" \
   nixos-rebuild switch --flake "path:$REPO#$host"
 

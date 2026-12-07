@@ -181,6 +181,26 @@
         "type": "github"
       }
     },
+    "lifting-plan-calculator": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796679389,
+        "narHash": "sha256-7OlITaA7bW/ewiCGVB57RJ8GnmB94gC6ePt7rWSN0R0=",
+        "owner": "zhafribs",
+        "repo": "lifting-plan-calculator",
+        "rev": "50a9c247a0f7132838c4de8423f082f58fb1e6db",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhafribs",
+        "repo": "lifting-plan-calculator",
+        "type": "github"
+      }
+    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -361,6 +381,7 @@
       "inputs": {
         "artcraft": "artcraft",
         "home-manager": "home-manager",
+        "lifting-plan-calculator": "lifting-plan-calculator",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",

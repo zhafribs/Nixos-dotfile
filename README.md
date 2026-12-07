@@ -369,8 +369,9 @@ passes it plus `cache.nixos-cuda.org` to the first switch.
   ONNX Runtime from source (about 2.5 h).
 - The cache is for CUDA hosts (Turing and newer). The Pascal laptop uses the
   CPU plugin and does not need it.
-- Cachix `zhafribs` is **not** used for this: `cachix push` uploads the full
-  ~5 GB closure and cannot upload the pruned 279 MB cache.
+- Cachix is not used for this, and the flake configures no `zhafribs` cache:
+  `cachix push` uploads the full ~5 GB closure and cannot upload the pruned
+  279 MB cache.
 
 ### Detection details
 

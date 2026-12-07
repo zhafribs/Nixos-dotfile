@@ -2,6 +2,7 @@
 {
   config,
   pkgs,
+  lpc,
   ...
 }: let
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
@@ -38,6 +39,9 @@ in {
     discord
     localsend
     spotify
+
+    # Crane lift planner (packaged in zhafribs/lifting-plan-calculator)
+    lpc.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''

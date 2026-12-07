@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 Repo: ~/nixos-btw
 HEAD at writing: 0231863
 Hosts:
@@ -18,6 +18,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
   100.67.239.74; MagicDNS `nixos-home.taila806d4.ts.net`.
 - The running system may lag the repo; run `rebuild` to apply.
+- Lifting Plan Calculator comes from the `lpc` flake input
+  (`github:zhafribs/lifting-plan-calculator`), installed in
+  `modules/desktop/apps.nix`.
 - Project policy: Ponytail, verify before claiming done, no secrets in git.
 
 ## Current setup
@@ -198,11 +201,11 @@ This is the fast path for a fresh session. Read `README.md`,
   `cuTENSOR` is not a dependency of the ORT CUDA provider. The Immich
   `LD_LIBRARY_PATH` advice is for the Python ONNX Runtime and is not needed
   here; AI Matting loads CUDA directly.
-- `https://zhafribs.cachix.org` is also configured (public key in
-  `nix.settings` and `activate.sh`). It is currently empty: the ORT and
-  plugin narinfo return 404. `cachix push zhafribs` uploads the **full
-  closure (~5 GB)**, not the 279 MB partial cache. Pushing CUDA to a public
-  cache redistributes NVIDIA binaries; use a private cache if that matters.
+- `zhafribs.cachix.org` is **not** configured and is not used: the ORT and
+  plugin narinfo return 404 there. The shared cache is the Google Drive
+  tarball below. `cachix push zhafribs` would upload the **full closure
+  (~5 GB)**, not the 279 MB partial cache, and pushing CUDA to a public cache
+  redistributes NVIDIA binaries.
 - `scripts/obs-cuda-cache.sh save` makes the small cache of only the custom
   ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly copies
   the full closure locally, then prunes). `scripts/obs-cuda-cache.sh fetch`
