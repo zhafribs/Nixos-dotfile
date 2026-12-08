@@ -15,10 +15,10 @@
         title = "Screenshot screen";
         action = ''spawn-sh "noctalia msg screenshot-fullscreen"'';
       };
-      # Ctrl rather than Alt. Note: Noctalia window capture still needs
+      # Shift rather than Alt/Ctrl. Note: Noctalia window capture still needs
       # ext_foreign_toplevel_image_capture_source_v1, which Niri 26.04 does
       # not advertise, so this may remain a no-op until Niri supports it.
-      "Ctrl+Print" = {
+      "Shift+Print" = {
         title = "Screenshot window";
         action = ''spawn-sh "noctalia msg screenshot-window"'';
       };
