@@ -3,7 +3,11 @@
 # GPU: Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus, no MUX)
 #
 # Username comes from ../../local.nix; the hostname is per host.
-{config, ...}: {
+{
+  config,
+  lib,
+  ...
+}: {
   imports = [
     ./hardware-configuration.nix
     ./profile.nix
@@ -17,6 +21,11 @@
 
     # Kaby Lake: Intel's legacy OpenCL runtime.
     hardware.intelComputeRuntime = "legacy";
+
+    # GTX 1050 is Pascal: 580 is the last proprietary branch and nvidia-open
+    # does not support it. Pin the generation so a regenerated profile or a
+    # failed probe ("auto") cannot select the open modules or a newer branch.
+    hardware.nvidia.generation = lib.mkForce "pascal";
   };
 
   # Kaby Lake i915 tuning (from nixos-hardware's kaby-lake profile).
