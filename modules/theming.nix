@@ -57,7 +57,6 @@
     noto-fonts
     noto-fonts-cjk-sans
     noto-fonts-color-emoji
-    (callPackage ../pkgs/ms-office-fonts {})
   ];
 
   fonts.fontconfig.defaultFonts = {

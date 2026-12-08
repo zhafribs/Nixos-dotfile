@@ -5,31 +5,6 @@
   lpc,
   ...
 }: let
-  # OnlyOffice ignores the NixOS system fonts and its scanner skips symlinks
-  # (including its own /usr/share/fonts entries). Copy the Office fonts into
-  # its bundled font dir, which it scans recursively.
-  msOfficeFonts = pkgs.callPackage ../../pkgs/ms-office-fonts {};
-  onlyoffice = pkgs.callPackage (pkgs.path + "/pkgs/by-name/on/onlyoffice-desktopeditors/package.nix") {
-    buildFHSEnv = args:
-      pkgs.buildFHSEnv (args
-        // {
-          targetPkgs = fhsPkgs:
-            map (p:
-              if (p.pname or "") == "onlyoffice-desktopeditors"
-              then
-                p.overrideAttrs (old: {
-                  installPhase =
-                    (old.installPhase or "")
-                    + ''
-                      mkdir -p $out/share/desktopeditors/fonts/ms-office
-                      cp ${msOfficeFonts}/share/fonts/*.ttf $out/share/desktopeditors/fonts/ms-office/
-                    '';
-                })
-              else p)
-            (args.targetPkgs fhsPkgs);
-        });
-  };
-
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
   # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
   # is not reliable across boots. Running it on the dGPU works consistently,
@@ -74,7 +49,7 @@ in {
     '')
 
     # Office / creative
-    onlyoffice
+    onlyoffice-desktopeditors
 
     # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
     proton-drive
