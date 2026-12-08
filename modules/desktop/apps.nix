@@ -5,6 +5,17 @@
   lpc,
   ...
 }: let
+  # OnlyOffice scans /usr/share/fonts inside its FHS sandbox and ignores the
+  # NixOS system fonts, so feed the Office fonts through its targetPkgs.
+  msOfficeFonts = pkgs.callPackage ../../pkgs/ms-office-fonts {};
+  onlyoffice = pkgs.callPackage (pkgs.path + "/pkgs/by-name/on/onlyoffice-desktopeditors/package.nix") {
+    buildFHSEnv = args:
+      pkgs.buildFHSEnv (args
+        // {
+          targetPkgs = fhsPkgs: (args.targetPkgs fhsPkgs) ++ [msOfficeFonts];
+        });
+  };
+
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
   # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
   # is not reliable across boots. Running it on the dGPU works consistently,
@@ -49,7 +60,7 @@ in {
     '')
 
     # Office / creative
-    onlyoffice-desktopeditors
+    onlyoffice
 
     # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
     proton-drive

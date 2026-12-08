@@ -14,8 +14,8 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    mkdir -p $out/share/fonts/truetype
-    cp *.ttf $out/share/fonts/truetype/
+    mkdir -p $out/share/fonts
+    cp *.ttf $out/share/fonts/
     runHook postInstall
   '';
 

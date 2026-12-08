@@ -1,26 +1,11 @@
 # App config symlinks kept in the repo, so GUI edits survive rebuilds.
 {
   config,
-  lib,
   pkgs,
   ...
 }: let
   repo = "${config.home.homeDirectory}/nixos-btw";
-  msOfficeFonts = pkgs.callPackage ../pkgs/ms-office-fonts {};
-  # OnlyOffice has its own font scanner that ignores the NixOS system font
-  # path; it only reads ~/.local/share/fonts and /usr/share/fonts.
-  officeFontFiles = lib.filter (lib.hasSuffix ".ttf") (
-    builtins.attrNames (builtins.readDir ../pkgs/ms-office-fonts)
-  );
 in {
-  home.file = lib.listToAttrs (
-    map (f: {
-      name = ".local/share/fonts/${f}";
-      value.source = "${msOfficeFonts}/share/fonts/truetype/${f}";
-    })
-    officeFontFiles
-  );
-
   # Model for the obs-ai-matting OBS filter (RVM, not bundled upstream).
   xdg.dataFile."obs-ai-matting/models/rvm_resnet50.onnx".source = pkgs.fetchurl {
     url = "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx";
