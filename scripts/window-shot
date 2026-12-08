@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Window screenshot on Niri, then open it in Noctalia's annotation editor.
+#
+# Niri 26.04 does not implement the foreign-toplevel image-capture protocol
+# Noctalia needs, so use Niri's native window capture and hand the file over.
+set -euo pipefail
+
+dir="$HOME/Pictures/Screenshots"
+mkdir -p "$dir"
+
+before="$(mktemp)"
+trap 'rm -f "$before"' EXIT
+ls -1 "$dir" 2>/dev/null | sort >"$before" || true
+
+if ! niri msg action screenshot-window >/dev/null 2>&1; then
+  notify-send -u critical "Screenshot" "Window capture failed"
+  exit 1
+fi
+
+new=""
+for _ in $(seq 1 60); do
+  new="$(comm -13 "$before" <(ls -1 "$dir" 2>/dev/null | sort) | head -n 1)"
+  [[ -n $new ]] && break
+  sleep 0.05
+done
+
+if [[ -z $new ]]; then
+  notify-send -u critical "Screenshot" "No window captured"
+  exit 1
+fi
+
+exec noctalia msg annotate "$dir/$new"

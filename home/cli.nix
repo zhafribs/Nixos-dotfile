@@ -131,6 +131,10 @@ in {
       pkgs.wl-clipboard
       pkgs.libnotify
     ])
+    (wrapScript "window-shot" ../scripts/window-shot [
+      pkgs.coreutils
+      pkgs.libnotify
+    ])
     (wrapScript "songrec-grab" ../scripts/songrec-grab [
       pkgs.songrec
       pkgs.wl-clipboard
