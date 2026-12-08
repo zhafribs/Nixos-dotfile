@@ -28,6 +28,12 @@
     hardware.nvidia.generation = lib.mkForce "pascal";
   };
 
+  # Experiment: try the open kernel modules on Pascal. Open requires GSP,
+  # which Pascal lacks, so expect the module to fail at load; the system
+  # still boots on the Intel iGPU. Revert these two lines if nvidia-smi dies.
+  hardware.nvidia.open = lib.mkForce true;
+  hardware.nvidia.gsp.enable = lib.mkForce true;
+
   # Kaby Lake i915 tuning (from nixos-hardware's kaby-lake profile).
   boot.kernelParams = [
     "i915.enable_guc=2"
