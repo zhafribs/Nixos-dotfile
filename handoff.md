@@ -209,18 +209,16 @@ This is the fast path for a fresh session. Read `README.md`,
   NVIDIA binaries.
 - `scripts/obs-cuda-cache.sh save` makes the small cache of only the custom
   ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly copies
-  the full closure locally, then prunes). `scripts/obs-cuda-cache.sh fetch`
-  downloads the public GitHub asset, verifies
-  `2ceefe16fd57aa26ff20ec7b1b3008d40afefaf0d61807e2aeb6b704293c1a26`, and
-  extracts it to `~/obs-cuda-cache`; it falls back to Google Drive. On another
-  PC with the same flake commit: `fetch`, then `activate.sh`. CUDA/cuDNN come
-  from `cache.nixos-cuda.org`; the cache excludes them. Links:
-  https://github.com/zhafribs/obs-cuda-cache/releases/tag/obs-cuda-cache-61ee68f
-  and checksum
-  https://github.com/zhafribs/obs-cuda-cache/releases/download/obs-cuda-cache-61ee68f/obs-cuda-cache.tar.gz.sha256.
-  The public cache repo exists because `Nixos-dotfile` is private. Cachix's
-  `push` has no `--no-recursive`, so it would upload the ~5 GB closure; the
-  small file cache + official CUDA cache is the better route.
+  the full closure locally, then prunes). `publish` uploads it under a
+  fingerprint tag in the public `zhafribs/obs-cuda-cache` repository;
+  `fetch` computes the same fingerprint and downloads the matching release,
+  verifying the release's `.sha256`. If the fingerprint is missing it falls
+  back to the legacy `obs-cuda-cache-61ee68f` release and then Google Drive
+  and warns. On a new host: `fetch`, then `activate.sh`. CUDA/cuDNN come from
+  `cache.nixos-cuda.org`; the cache excludes them. The public cache repo
+  exists because `Nixos-dotfile` is private. Cachix's `push` has no
+  `--no-recursive`, so it would upload the ~5 GB closure; the small file
+  cache + official CUDA cache is the better route.
 - `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
   systemd-tmpfiles for the CUDA ORT, old plugin and AI Matting. The `clean`
   alias is `nh clean all --keep-since 7d --keep 3`; it keeps the current

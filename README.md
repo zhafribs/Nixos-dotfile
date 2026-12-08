@@ -355,18 +355,20 @@ bash scripts/obs-cuda-cache.sh fetch
 bash ~/nixos-btw/activate.sh
 ```
 
-`fetch` downloads the public GitHub release asset, verifies
-`2ceefe16fd57aa26ff20ec7b1b3008d40afefaf0d61807e2aeb6b704293c1a26`, and
-extracts it to `~/obs-cuda-cache`. If GitHub is unavailable it falls back to
-the old Google Drive copy. `activate.sh` detects the cache directory and
-passes it plus `cache.nixos-cuda.org` to the first switch.
+`fetch` works out a fingerprint from the custom ONNX Runtime/plugin outputs,
+downloads the matching release from the public `zhafribs/obs-cuda-cache`
+repository, verifies the release's `.sha256`, and extracts it to
+`~/obs-cuda-cache`. If no release matches that build, it falls back to the
+legacy tagged release and then Google Drive and warns. `activate.sh` detects
+the cache directory and passes it plus `cache.nixos-cuda.org` to the first
+switch.
 
-- [Shared cache (279 MB)](https://github.com/zhafribs/obs-cuda-cache/releases/tag/obs-cuda-cache-61ee68f)
-- [Checksum](https://github.com/zhafribs/obs-cuda-cache/releases/download/obs-cuda-cache-61ee68f/obs-cuda-cache.tar.gz.sha256)
+- [All cache releases](https://github.com/zhafribs/obs-cuda-cache/releases)
 - [Google Drive fallback](https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view)
 - The cache lives in the public `zhafribs/obs-cuda-cache` repository because
   `Nixos-dotfile` is private.
-- Use the **same flake commit**: the cache is keyed by Nix store path.
+- The release tag is a **fingerprint** of the custom ORT/plugins, not a flake
+  commit. A newer nixpkgs/ORT produces a different fingerprint.
 - The cache contains only the custom ONNX Runtime + OBS plugins; CUDA/cuDNN
   come from the official `cache.nixos-cuda.org` (configured in the flake).
 - Without the cache, or with no external cache at all, a CUDA host compiles
@@ -376,6 +378,28 @@ passes it plus `cache.nixos-cuda.org` to the first switch.
 - Cachix is not used for this, and the flake configures no `zhafribs` cache:
   `cachix push` uploads the full ~5 GB closure and cannot upload the pruned
   279 MB cache.
+
+### Updating the cache
+
+When a nixpkgs, CUDA or plugin update changes the custom build, publish a new
+release from the machine that has the build:
+
+```bash
+bash scripts/obs-cuda-cache.sh save      # build the pruned cache
+bash scripts/obs-cuda-cache.sh publish   # fingerprint + upload to GitHub
+```
+
+`publish` computes the fingerprint, creates or updates the matching release
+and uploads the tarball and checksum. No tag or hash needs editing by hand.
+On another host, `fetch` computes the same fingerprint and downloads that
+release; if it is missing, the host compiles ORT or uses the fallback.
+
+Helpers:
+
+```bash
+bash scripts/obs-cuda-cache.sh key     # print the expected release tag
+bash scripts/obs-cuda-cache.sh check   # is that release published?
+```
 
 ### Detection details
 
