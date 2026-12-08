@@ -72,6 +72,13 @@ in
         --replace-fail "PRINTER =~" "PRINTER = \"${driverModel}\"; #" \
         --replace-fail 'my $LPDFILTER   =$basedir."lpd/filter_".$PRINTER;' 'my $LPDFILTER   =$basedir."/lpd/filter_".$PRINTER;'
 
+      # Keep only the PDF cupsFilter so CUPS routes PostScript and other input
+      # through cups-filters' universal filter to PDF first; that reproduces
+      # printing a PDF file instead of the vendor's direct PostScript path.
+      substituteInPlace ${driverCupsWrapper}/brother_${driverModel}_printer_en.ppd \
+        --replace-fail '*cupsFilter: "application/vnd.cups-postscript 0 brother_lpdwrapper_${driverModel}"' \
+                       '*% PostScript input is converted to PDF by cups-filters (universal).'
+
       substituteInPlace ${driverLpDir}/filter_${driverModel} \
         --replace-fail 'PRINTER =~' 'PRINTER = "${driverModel}"; #' \
         --replace-fail "BR_PRT_PATH =~ " "BR_PRT_PATH = \"$out/${driverPrinterDir}/${driverModel}\"; #" \
