@@ -15,10 +15,9 @@
         title = "Screenshot screen";
         action = ''spawn-sh "noctalia msg screenshot-fullscreen"'';
       };
-      "Alt+Print" = {
-        title = "Screenshot window";
-        action = ''spawn-sh "noctalia msg screenshot-window"'';
-      };
+      # No window bind: Noctalia's window capture needs
+      # ext_foreign_toplevel_image_capture_source_v1, which Niri does not
+      # advertise. CachyOS only binds region + fullscreen too.
     };
   }
 ]
