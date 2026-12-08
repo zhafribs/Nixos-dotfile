@@ -5,14 +5,28 @@
   lpc,
   ...
 }: let
-  # OnlyOffice scans /usr/share/fonts inside its FHS sandbox and ignores the
-  # NixOS system fonts, so feed the Office fonts through its targetPkgs.
+  # OnlyOffice ignores the NixOS system fonts and its scanner skips symlinks
+  # (including its own /usr/share/fonts entries). Copy the Office fonts into
+  # its bundled font dir, which it scans recursively.
   msOfficeFonts = pkgs.callPackage ../../pkgs/ms-office-fonts {};
   onlyoffice = pkgs.callPackage (pkgs.path + "/pkgs/by-name/on/onlyoffice-desktopeditors/package.nix") {
     buildFHSEnv = args:
       pkgs.buildFHSEnv (args
         // {
-          targetPkgs = fhsPkgs: (args.targetPkgs fhsPkgs) ++ [msOfficeFonts];
+          targetPkgs = fhsPkgs:
+            map (p:
+              if (p.pname or "") == "onlyoffice-desktopeditors"
+              then
+                p.overrideAttrs (old: {
+                  installPhase =
+                    (old.installPhase or "")
+                    + ''
+                      mkdir -p $out/share/desktopeditors/fonts/ms-office
+                      cp ${msOfficeFonts}/share/fonts/*.ttf $out/share/desktopeditors/fonts/ms-office/
+                    '';
+                })
+              else p)
+            (args.targetPkgs fhsPkgs);
         });
   };
 
