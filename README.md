@@ -621,6 +621,10 @@ Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
   system fonts (JetBrains Mono Nerd Font, Noto Sans/Serif/Emoji) and the Bibata
   cursor. Noctalia still owns kitty/GTK/Qt/btop colors because those configs
   are symlinked from `home/apps/`.
+- **Office fonts**: `modules/theming.nix` adds Carlito, Caladea and Liberation
+  from nixpkgs and aliases the Windows families (Arial, Times New Roman,
+  Calibri, Aptos, Cambria) to their metric-compatible substitutes, so Word
+  documents keep their layout. The font files come from nixpkgs, not the repo.
 - **CLI**: Fish + Starship, zoxide (`cd`), fzf + fd, bat, lsd,
   direnv + nix-direnv, and `nh`. Fish aliases include `cat`→bat, `top`→btop,
   `rebuild` / `update` (which call `activate.sh` so the correct host is

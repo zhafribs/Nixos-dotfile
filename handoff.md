@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-08
 Repo: ~/nixos-btw
-HEAD at writing: 0231863
+HEAD at writing: c69f057
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -34,7 +34,10 @@ This is the fast path for a fresh session. Read `README.md`,
 - CUPS: `cupsd` runs against `/var/lib/cups`; `cupsd.conf` and
   `cups-files.conf` are regular copies refreshed in preStart. This avoids the
   `Unable to change ownership ... Bad file descriptor` errors from CUPS 2.4.20
-  on NixOS symlinked configs. The Brother driver/queue is unchanged.
+  on NixOS symlinked configs. The Brother queue (`Brother_MFC_J3540DW_HQ`)
+  uses the vendor PPD over `ipps://Brother%20MFC-J3540DW._ipps._tcp.local/`;
+  only its PDF `*cupsFilter` remains, so CUPS converts PostScript and other
+  input to PDF first (the same path as printing a PDF file).
 - Login keyring: greetd includes `login`'s PAM stack, so the keyring unlocks
   at login. The line `gkr-pam: unable to locate daemon control file` is
   harmless; the next lines show the stashed password and successful unlock.
@@ -158,6 +161,21 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; it now
   has both HDMI-A-1 and eDP-1 wallpaper entries. Monitor/favourite paths are
   machine-specific and harmless.
+
+### Fonts (Word / Office documents)
+
+- `modules/theming.nix` installs Carlito, Caladea and Liberation from nixpkgs
+  and adds fontconfig aliases for the Windows families: Arial -> Liberation
+  Sans, Times New Roman -> Liberation Serif, Cambria -> Caladea, and
+  Calibri / Aptos / Aptos Display / Calibri Light -> Carlito.
+- These are metric-compatible substitutes, so Word tables, spacing and page
+  breaks stay put. No font binaries are committed; Nix supplies them. Aptos
+  and Calibri Light have no exact metrics clone, so they are close but not
+  pixel-identical.
+- OnlyOffice runs in a sandbox and resolves families through the host
+  fontconfig, so it picks up the aliases. It ignores the NixOS system font
+  list directly (its scanner skips symlinked fonts); do not add MS font
+  files back just for it.
 
 ### Firefox
 
