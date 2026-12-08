@@ -57,6 +57,10 @@
     noto-fonts
     noto-fonts-cjk-sans
     noto-fonts-color-emoji
+    # Metric-compatible substitutes so Word documents keep their layout:
+    # Calibri -> Carlito, Cambria -> Caladea.
+    carlito
+    caladea
   ];
 
   fonts.fontconfig.defaultFonts = {
