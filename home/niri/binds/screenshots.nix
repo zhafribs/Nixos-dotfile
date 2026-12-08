@@ -1,19 +1,23 @@
 # Niri keybinds: screenshots
+#
+# Use Noctalia's capture UI (the CachyOS Hyprland/Noctalia flow): region
+# overlay, then its annotation editor, then copy/save. Niri's native
+# `screenshot` actions bypass that, so they are not used here.
 {...}: [
   {
     name = "Screenshots";
     binds = {
-      "Ctrl+Print" = {
+      "Print" = {
+        title = "Screenshot region";
+        action = ''spawn-sh "noctalia msg screenshot-region"'';
+      };
+      "Mod+Print" = {
         title = "Screenshot screen";
-        action = "screenshot-screen";
+        action = ''spawn-sh "noctalia msg screenshot-fullscreen"'';
       };
       "Alt+Print" = {
         title = "Screenshot window";
-        action = "screenshot-window";
-      };
-      "Print" = {
-        title = "Screenshot region";
-        action = "screenshot";
+        action = ''spawn-sh "noctalia msg screenshot-window"'';
       };
     };
   }

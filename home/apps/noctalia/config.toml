@@ -44,6 +44,7 @@ settings_show_advanced = true
     session_position = "center"
 
     [shell.screenshot]
+    annotate = true
     copy_to_clipboard = true
     save_to_file = true
 
