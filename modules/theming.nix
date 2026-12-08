@@ -69,4 +69,26 @@
     serif = ["Noto Serif"];
     emoji = ["Noto Color Emoji"];
   };
+
+  # Arial, Times New Roman, Calibri and Cambria already resolve through
+  # fontconfig's metric aliases. Aptos (and its variants) has no metric
+  # clone, so map it to Carlito; Calibri Light has no clone either.
+  fonts.fontconfig.localConf = ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <alias binding="same">
+        <family>Aptos</family>
+        <accept><family>Carlito</family></accept>
+      </alias>
+      <alias binding="same">
+        <family>Aptos Display</family>
+        <accept><family>Carlito</family></accept>
+      </alias>
+      <alias binding="same">
+        <family>Calibri Light</family>
+        <accept><family>Carlito</family></accept>
+      </alias>
+    </fontconfig>
+  '';
 }
