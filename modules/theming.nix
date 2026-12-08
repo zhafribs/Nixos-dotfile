@@ -61,6 +61,7 @@
     # Calibri -> Carlito, Cambria -> Caladea.
     carlito
     caladea
+    liberation_ttf
   ];
 
   fonts.fontconfig.defaultFonts = {
