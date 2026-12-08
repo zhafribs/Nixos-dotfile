@@ -52,8 +52,10 @@ This is the fast path for a fresh session. Read `README.md`,
   the old `Linux Boot Manager` fallback then has no NixOS entries on the
   laptop; use Limine or a live USB. CachyOS/Limine entries are untouched.
 - Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
-  F.24), NVIDIA proprietary taint on Pascal (`open = false`; desktop Ada uses
-  open modules), CPU mitigations, CUPS policy/Colord, keyring daemon
+  F.24), NVIDIA proprietary taint on Pascal (`open = false`; the open modules
+  were tested and refuse GP107 with `does not include the required GPU`, so
+  keep them off; desktop Ada uses open modules), CPU mitigations, CUPS
+  policy/Colord, keyring daemon
   duplicate-start, accounts/systemd-homed, NetworkManager. `systemctl --failed`
   is empty.
 
