@@ -1,6 +1,7 @@
 # App config symlinks kept in the repo, so GUI edits survive rebuilds.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -33,10 +34,22 @@ in {
   xdg.configFile."xsettingsd".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/xsettingsd";
 
-  # ONLYOFFICE settings (system title bar, etc.). The whole config dir is
-  # symlinked so the app's own writes stay in the repo.
-  xdg.configFile."onlyoffice".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/onlyoffice";
+  # OnlyOffice owns its config (open folder, window position, printer), so it
+  # stays out of git. Only the system title bar is carried declaratively.
+  home.activation.onlyofficeTitlebar = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    cfg="$HOME/.config/onlyoffice/DesktopEditors.conf"
+    if [ -f "$cfg" ]; then
+      ${pkgs.gawk}/bin/awk '
+        /^\[/ { if (general && !done) { print "titlebar=system"; done = 1 } general = ($0 == "[General]") }
+        general && /^titlebar=/ { print "titlebar=system"; done = 1; next }
+        { print }
+        END { if (general && !done) print "titlebar=system" }
+      ' "$cfg" > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+    else
+      mkdir -p "$(dirname "$cfg")"
+      printf '[General]\ntitlebar=system\n' > "$cfg"
+    fi
+  '';
 
   # Root-level config files from CachyOS (KDE apps, default MIME apps).
   xdg.configFile."dolphinrc".source =
