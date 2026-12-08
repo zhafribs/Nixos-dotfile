@@ -54,7 +54,9 @@ in {
       ensurePrinters = [
         {
           name = "Brother_MFC_J3540DW_HQ";
-          deviceUri = "socket://192.168.1.206:9100";
+          # Match the CachyOS queue: IPPS through the printer's advertised
+          # service instead of raw port 9100. The vendor PPD is the same.
+          deviceUri = "ipps://Brother%20MFC-J3540DW._ipps._tcp.local/";
           model = "Brother/brother_mfcj3540dw_printer_en.ppd";
           ppdOptions = {
             PageSize = "A4";
