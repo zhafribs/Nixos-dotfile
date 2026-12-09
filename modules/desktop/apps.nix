@@ -5,6 +5,30 @@
   lpc,
   ...
 }: let
+  # OnlyOffice only lists fonts it scans itself and skips the symlinked NixOS
+  # system fonts, so Liberation Sans/Serif never show in its list. Copy the
+  # real TTFs into its bundled font dir to make them selectable.
+  onlyoffice = pkgs.callPackage (pkgs.path + "/pkgs/by-name/on/onlyoffice-desktopeditors/package.nix") {
+    buildFHSEnv = args:
+      pkgs.buildFHSEnv (args
+        // {
+          targetPkgs = fhsPkgs:
+            map (p:
+              if (p.pname or "") == "onlyoffice-desktopeditors"
+              then
+                p.overrideAttrs (old: {
+                  installPhase =
+                    (old.installPhase or "")
+                    + ''
+                      mkdir -p $out/share/desktopeditors/fonts/liberation
+                      cp ${pkgs.liberation_ttf}/share/fonts/truetype/Liberation*.ttf $out/share/desktopeditors/fonts/liberation/
+                    '';
+                })
+              else p)
+            (args.targetPkgs fhsPkgs);
+        });
+  };
+
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
   # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
   # is not reliable across boots. Running it on the dGPU works consistently,
@@ -49,7 +73,7 @@ in {
     '')
 
     # Office / creative
-    onlyoffice-desktopeditors
+    onlyoffice
 
     # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
     proton-drive
