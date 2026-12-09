@@ -232,6 +232,7 @@ nixos-btw/
 ├── INSTALL.md                # copy-paste install guide for normal users
 ├── AGENTS.md                 # project skill policy (Ponytail + verification)
 ├── handoff.md                # current state for new sessions
+├── mfc-j3540dw.md            # Brother printer notes + driverless 600 dpi test
 ├── statix.toml               # lint config
 ├── .envrc                    # `use flake` for direnv/nix-direnv
 ├── .github/workflows/        # eval, lint, build, update, format
@@ -359,9 +360,17 @@ bash ~/nixos-btw/activate.sh
 downloads the matching release from the public `zhafribs/obs-cuda-cache`
 repository, verifies the release's `.sha256`, and extracts it to
 `~/obs-cuda-cache`. If no release matches that build, it falls back to the
-legacy tagged release and then Google Drive and warns. `activate.sh` detects
-the cache directory and passes it plus `cache.nixos-cuda.org` to the first
-switch.
+legacy tagged release and then Google Drive and warns; neither fallback
+contains a different build's paths, so the host still compiles. `activate.sh`
+detects the cache directory and passes it plus `cache.nixos-cuda.org` to the
+first switch.
+
+The current build's cache is `obs-cuda-cache-9dff8c8e298d` (2026-12-09). The
+fingerprint is exact-build, not a flake commit: the 2026-12-08 `nix flake
+update` bumped `glibc-locales` from 2.44-57 to 2.44-79, which changed the
+ONNX Runtime derivation and therefore the key. The old
+`obs-cuda-cache-95829fb8888c` release could not be substituted, so that host
+compiled ORT again. Publish the new key after every lock bump.
 
 - [All cache releases](https://github.com/zhafribs/obs-cuda-cache/releases)
 - [Google Drive fallback](https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view)
@@ -393,6 +402,12 @@ bash scripts/obs-cuda-cache.sh publish   # fingerprint + upload to GitHub
 and uploads the tarball and checksum. No tag or hash needs editing by hand.
 On another host, `fetch` computes the same fingerprint and downloads that
 release; if it is missing, the host compiles ORT or uses the fallback.
+
+A `nix flake update` can change the ORT even when the ORT version is
+unchanged, because build inputs such as `glibc-locales` are part of the
+derivation. The old release then misses; rebuild once and publish the new
+key. The Google Drive file is a fixed legacy snapshot — `publish` does not
+update it, so the GitHub release is the real cache.
 
 Helpers:
 
@@ -675,6 +690,18 @@ ENABLE_VKBASALT=1 %command%
 - For non-Steam launchers: `nvidia-offload lutris`, `nvidia-offload heroic`.
   On AMD hybrid machines use `DRI_PRIME=1` instead.
 - Verify the GPU: `nvidia-smi`, `nvidia-offload glxinfo -B`.
+
+## Printing (Brother MFC-J3540DW)
+
+The default queue is `Brother_MFC_J3540DW_HQ`, using Brother's vendor PPD over
+`ipps://Brother%20MFC-J3540DW._ipps._tcp.local/` with `BRResolution=Normal`
+(300 dpi) and `BRMonoColor=FullColor`. The vendor CUPS filter is hard-capped at
+A4 300 dpi: a 600 dpi raster (`4960x7014`) crashes it, and `Fine` only sets
+`PRINTQUALITY=HIGH` on the same 300 dpi raster while printing slowly.
+
+The vendor driver, the AUR/Gutenprint checks and the driverless 600 dpi test
+are documented in [mfc-j3540dw.md](mfc-j3540dw.md). Scanning is only the
+printer's own SMB "Scan" profile; there is no PC-side SANE setup.
 
 ## Update
 

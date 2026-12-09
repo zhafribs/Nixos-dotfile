@@ -23,6 +23,7 @@ easier to trace and debug for two machines.
 | `profiles/` | CPU/GPU/form-factor profiles |
 | `scripts/` | Host detection, activation, boot-entry scan, capture tools |
 | `docs/` | Reference and architecture notes |
+| `mfc-j3540dw.md` | Brother MFC-J3540DW: vendor 300 dpi cap and driverless 600 dpi test |
 
 ## Adding something
 

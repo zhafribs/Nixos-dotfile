@@ -6,18 +6,18 @@ Instructions for the OpenCode session on the **laptop** (`nixos-work`,
 Goal: Windows-level print quality without the vendor driver's slow `Fine`
 mode, at `Normal` speed.
 
-## Already done on the desktop (uncommitted)
+## Already done (committed in `851f2ac`)
 
 `modules/system/printing.nix`, queue `Brother_MFC_J3540DW_HQ`:
 
 - `BRResolution = "Normal"` — `Fine` is slow and still only a 300 dpi raster.
 - `BRMonoColor = "FullColor"` — was `Mono`; that was printing color pages in
   grayscale.
-- Header comment now records the 300 dpi cap.
+- Header comment records the 300 dpi cap.
 
 Verified on the desktop: both hosts evaluate, `nix flake check --no-build`
-passes, `statix` clean. **No physical print was made.** Confirm these changes
-are present after `pull`.
+passes, `statix` clean. **No physical print was made.** These changes are in
+HEAD; no further edit is needed before testing the driverless queue below.
 
 ## Already ruled out — do not spend time on these
 

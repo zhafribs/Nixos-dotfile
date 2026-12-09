@@ -17,3 +17,6 @@ __pycache__/
 
 # Per-machine state written by activate.sh / new-host.sh
 current-host
+
+# Graphify generated graph (local tool output)
+graphify-out/

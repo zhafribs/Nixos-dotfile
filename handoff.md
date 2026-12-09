@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 Repo: ~/nixos-btw
-HEAD at writing: c69f057
+HEAD at writing: 851f2ac
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -37,7 +37,10 @@ This is the fast path for a fresh session. Read `README.md`,
   on NixOS symlinked configs. The Brother queue (`Brother_MFC_J3540DW_HQ`)
   uses the vendor PPD over `ipps://Brother%20MFC-J3540DW._ipps._tcp.local/`;
   only its PDF `*cupsFilter` remains, so CUPS converts PostScript and other
-  input to PDF first (the same path as printing a PDF file).
+  input to PDF first. The queue is `BRResolution=Normal` (300 dpi) with
+  `BRMonoColor=FullColor`. The vendor filter is hard-capped at A4 300 dpi (a
+  600 dpi raster crashes it, and `Fine` is slow), so the 600 dpi driverless
+  test is in `mfc-j3540dw.md`.
 - Login keyring: greetd includes `login`'s PAM stack, so the keyring unlocks
   at login. The line `gkr-pam: unable to locate daemon control file` is
   harmless; the next lines show the stashed password and successful unlock.
@@ -223,10 +226,14 @@ This is the fast path for a fresh session. Read `README.md`,
   here; AI Matting loads CUDA directly.
 - `zhafribs.cachix.org` is **not** configured and is not used: the ORT and
   plugin narinfo return 404 there. The shared cache is the public GitHub
-  release in `zhafribs/obs-cuda-cache`; Google Drive is the fallback.
-  `cachix push zhafribs` would upload the **full closure (~5 GB)**, not the
-  279 MB partial cache, and pushing CUDA to a public cache redistributes
-  NVIDIA binaries.
+  release in `zhafribs/obs-cuda-cache`; the Google Drive file is a fixed
+  legacy snapshot that `publish` does not update. `cachix push zhafribs`
+  would upload the **full closure (~5 GB)**, not the 279 MB partial cache,
+  and pushing CUDA to a public cache redistributes NVIDIA binaries.
+- Current cache release: `obs-cuda-cache-9dff8c8e298d` (2026-12-09). The
+  2026-12-08 flake update changed `glibc-locales` 2.44-57 → 2.44-79, which
+  changed the ORT derivation and the key from `95829fb8888c`; the old release
+  could not substitute, so ORT compiled again. Publish after every lock bump.
 - `scripts/obs-cuda-cache.sh save` makes the small cache of only the custom
   ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly copies
   the full closure locally, then prunes). `publish` uploads it under a
@@ -234,8 +241,9 @@ This is the fast path for a fresh session. Read `README.md`,
   `fetch` computes the same fingerprint and downloads the matching release,
   verifying the release's `.sha256`. If the fingerprint is missing it falls
   back to the legacy `obs-cuda-cache-61ee68f` release and then Google Drive
-  and warns. On a new host: `fetch`, then `activate.sh`. CUDA/cuDNN come from
-  `cache.nixos-cuda.org`; the cache excludes them. The public cache repo
+  and warns, but exits 0; `activate.sh` then compiles because the fallback
+  paths do not match. On a new host: `fetch`, then `activate.sh`.
+  CUDA/cuDNN come from `cache.nixos-cuda.org`; the cache excludes them. The public cache repo
   exists because `Nixos-dotfile` is private. Cachix's `push` has no
   `--no-recursive`, so it would upload the ~5 GB closure; the small file
   cache + official CUDA cache is the better route.
@@ -315,6 +323,8 @@ bash -n activate.sh scripts/*.sh
   `tailscale funnel` publishes a service to the internet; use only on purpose.
 - The current flake is desktop-first; a server host still needs its own
   module/type handling.
+- `graphify --code-only` indexes the shell/Python/Lua but has no Nix AST, so
+  `.nix` modules are missing from its graph. Use `rg`/`read` for module wiring.
 
 ## Pending checks
 
