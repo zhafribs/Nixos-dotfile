@@ -51,6 +51,13 @@ in {
     fi
   '';
 
+  # OnlyOffice caches its font list; a rebuild changes the app's store path
+  # but not the cache version marker, so it can keep showing the old fonts.
+  # Drop the cache on every activation; the app rebuilds it at next start.
+  home.activation.onlyofficeFonts = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    rm -rf "$HOME/.local/share/onlyoffice/desktopeditors/data/fonts"
+  '';
+
   # Root-level config files from CachyOS (KDE apps, default MIME apps).
   xdg.configFile."dolphinrc".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/dolphinrc";
