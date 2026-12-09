@@ -58,10 +58,22 @@ in {
     rm -rf "$HOME/.local/share/onlyoffice/desktopeditors/data/fonts"
   '';
 
-  # A Dolphin left open across a rebuild keeps the old desktop-entry Exec in
-  # memory, so double-clicking a document launches the previous store path.
-  # Rebuild the KDE service cache and notify running KDE apps.
-  home.activation.kdeServiceCache = lib.hm.dag.entryAfter ["writeBoundary"] ''
+  # KDE caches desktop entries, and the system OnlyOffice entry embeds the
+  # store path, so a Dolphin left open across a rebuild launches the previous
+  # binary. Shadow it with a user entry whose Exec is the stable
+  # /run/current-system path, then refresh the KDE service cache.
+  home.activation.onlyofficeDesktopEntry = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    src=/run/current-system/sw/share/applications/onlyoffice-desktopeditors.desktop
+    dst="$HOME/.local/share/applications/onlyoffice-desktopeditors.desktop"
+    if [ -f "$src" ]; then
+      mkdir -p "$(dirname "$dst")"
+      ${pkgs.gnused}/bin/sed -E \
+        's|^Exec=[^ ]*/bin/onlyoffice-desktopeditors|Exec=/run/current-system/sw/bin/onlyoffice-desktopeditors|' \
+        "$src" >"$dst"
+    fi
+  '';
+
+  home.activation.kdeServiceCache = lib.hm.dag.entryAfter ["writeBoundary" "onlyofficeDesktopEntry"] ''
     ${pkgs.kdePackages.kservice}/bin/kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
   '';
 
