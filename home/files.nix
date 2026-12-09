@@ -58,6 +58,13 @@ in {
     rm -rf "$HOME/.local/share/onlyoffice/desktopeditors/data/fonts"
   '';
 
+  # A Dolphin left open across a rebuild keeps the old desktop-entry Exec in
+  # memory, so double-clicking a document launches the previous store path.
+  # Rebuild the KDE service cache and notify running KDE apps.
+  home.activation.kdeServiceCache = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    ${pkgs.kdePackages.kservice}/bin/kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+  '';
+
   # Root-level config files from CachyOS (KDE apps, default MIME apps).
   xdg.configFile."dolphinrc".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/dolphinrc";
