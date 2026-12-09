@@ -38,9 +38,12 @@ Load the relevant installed skill before acting:
 | Implement | `implement` (hidden; load by ID), `surgical-patch`; `tdd` only when the repo has tests |
 | Verify before claiming done | `verification-before-completion` |
 | Review | `ponytail-review`, `code-review`, `requesting-code-review` |
-| Security | `security-audit` for audits, `security-and-hardening` for changes |
-| Docs | `documentation-and-adrs`, `humanizer`; `writing-for-agents` for AGENTS/skills |
+| Security | `security-audit` for audits, `security-and-hardening` for changes, `security-review` for a checklist |
+| Docs | `documentation-and-adrs`, `humanizer`, `living-docs-governance`; `writing-for-agents` for AGENTS/skills |
 | Handoff / research | `handoff` (hidden) to compact a session; `research` for external docs/API facts |
+| Git / commits | `git-workflow`, `conventional-commit-review` |
+| MCP config | `mcp-dependency-review` before approving MCP servers |
+| Skills | `skill-scout` before creating a skill |
 | Understand the codebase | `graphify` or `understand` when it is worth the setup |
 | Diagrams | `archify` |
 | UI/design (only for UI work) | `impeccable`, `ui-ux-pro-max` |
@@ -53,6 +56,10 @@ work. Do not load a skill just because it exists.
 The Matt Pocock collection is installed in full (stable skills). It is
 TypeScript/React/issue-tracker/PR/TDD oriented; for this repo use only the rows
 above. The upstream `in-progress` folder stays unsymlinked.
+
+ECC is a full Claude Code harness (72 agents, 99 commands, 328 skills, hooks).
+Only its portable skills listed above are installed; its OpenCode adapter is
+beta and is not used.
 
 ### Hidden / on-demand skills
 

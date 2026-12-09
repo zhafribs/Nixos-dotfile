@@ -18,7 +18,8 @@
     { "name": "agent-desktop", "url": "https://github.com/vercel-labs/agent-desktop.git" },
     { "name": "agent-skills", "url": "https://github.com/addyosmani/agent-skills.git" },
     { "name": "security-audit-skill", "url": "https://github.com/cloudflare/security-audit-skill.git" },
-    { "name": "rtk", "url": "https://github.com/rtk-ai/rtk.git" }
+    { "name": "rtk", "url": "https://github.com/rtk-ai/rtk.git" },
+    { "name": "ECC", "url": "https://github.com/affaan-m/ECC.git" }
   ],
   "skills": [
     "security-audit-skill/skills/security-audit",
@@ -58,6 +59,13 @@
     "skills/skills/productivity/to-questionnaire",
     "skills/skills/productivity/wait-what",
     "skills/skills/productivity/writing-for-agents",
+    "ECC/skills/architecture-decision-records",
+    "ECC/skills/conventional-commit-review",
+    "ECC/skills/git-workflow",
+    "ECC/skills/living-docs-governance",
+    "ECC/skills/mcp-dependency-review",
+    "ECC/skills/security-review",
+    "ECC/skills/skill-scout",
     "agent-skills/skills/security-and-hardening",
     "agent-skills/skills/performance-optimization",
     "agent-skills/skills/documentation-and-adrs",

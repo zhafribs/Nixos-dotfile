@@ -747,13 +747,14 @@ OpenCode is managed declaratively by Home Manager in `home/opencode.nix`.
 Installed repos: Ponytail, Graphify, API Anything, GitHub Spec Kit,
 Superpowers, UI UX Pro Max, Caveman, Understand Anything, Matt Pocock Skills,
 Archify, Impeccable, Humanizer, Agent Desktop, Addy Osmani Agent Skills,
-Cloudflare Security Audit, and RTK.
+Cloudflare Security Audit, RTK, and ECC (curated portable skills only).
 
 Superpowers and the other collections are installed as skills only, not as
 always-on plugins, so they do not fight Ponytail's ruleset. The Matt Pocock
 collection is installed in full (stable skills), but it is TypeScript and
 issue-tracker heavy; use only the entries relevant to this repo from the
-`AGENTS.md` skill table.
+`AGENTS.md` skill table. ECC is a full harness; only its portable skills are
+installed, not its agents, commands, hooks, or beta OpenCode adapter.
 
 The skill list is checked in at `scripts/opencode-skills.json`. Home Manager
 owns the config and skill symlinks; `scripts/opencode-skills.sh --vendor-only`
