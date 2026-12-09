@@ -33,13 +33,14 @@ Load the relevant installed skill before acting:
 
 | Task | Skills |
 | --- | --- |
-| Plan / design | `brainstorming`, `writing-plans` |
+| Plan / design | `brainstorming`, `writing-plans`; `grilling` to stress-test, `codebase-design`/`domain-modeling` for module/domain docs |
 | Debug a bug | `systematic-debugging` or `diagnosing-bugs`; `investigate-first` for ambiguous/intermittent failures |
-| Implement | `implement` (hidden; load by ID), `surgical-patch` |
+| Implement | `implement` (hidden; load by ID), `surgical-patch`; `tdd` only when the repo has tests |
 | Verify before claiming done | `verification-before-completion` |
 | Review | `ponytail-review`, `code-review`, `requesting-code-review` |
 | Security | `security-audit` for audits, `security-and-hardening` for changes |
-| Docs | `documentation-and-adrs`, `humanizer` |
+| Docs | `documentation-and-adrs`, `humanizer`; `writing-for-agents` for AGENTS/skills |
+| Handoff / research | `handoff` (hidden) to compact a session; `research` for external docs/API facts |
 | Understand the codebase | `graphify` or `understand` when it is worth the setup |
 | Diagrams | `archify` |
 | UI/design (only for UI work) | `impeccable`, `ui-ux-pro-max` |
@@ -48,6 +49,10 @@ Load the relevant installed skill before acting:
 
 Do not load UI/design, desktop-automation, or spec-kit skills for ordinary NixOS
 work. Do not load a skill just because it exists.
+
+The Matt Pocock collection is installed in full (stable skills). It is
+TypeScript/React/issue-tracker/PR/TDD oriented; for this repo use only the rows
+above. The upstream `in-progress` folder stays unsymlinked.
 
 ### Hidden / on-demand skills
 

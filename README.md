@@ -750,7 +750,10 @@ Archify, Impeccable, Humanizer, Agent Desktop, Addy Osmani Agent Skills,
 Cloudflare Security Audit, and RTK.
 
 Superpowers and the other collections are installed as skills only, not as
-always-on plugins, so they do not fight Ponytail's ruleset.
+always-on plugins, so they do not fight Ponytail's ruleset. The Matt Pocock
+collection is installed in full (stable skills), but it is TypeScript and
+issue-tracker heavy; use only the entries relevant to this repo from the
+`AGENTS.md` skill table.
 
 The skill list is checked in at `scripts/opencode-skills.json`. Home Manager
 owns the config and skill symlinks; `scripts/opencode-skills.sh --vendor-only`
