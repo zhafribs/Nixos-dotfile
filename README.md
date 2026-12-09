@@ -739,8 +739,9 @@ OpenCode is managed declaratively by Home Manager in `home/opencode.nix`.
   vendor repos. The complete repos live in
   `~/.config/opencode/skills-vendor/`.
 - **Ponytail** — `@dietrichgebert/ponytail` plugin.
-- **MCP** — GitMCP (`https://gitmcp.io/docs`) and Context7
-  (`https://mcp.context7.com/mcp`), both remote.
+- **MCP** — GitMCP (`https://gitmcp.io/docs`), Context7
+  (`https://mcp.context7.com/mcp`), and Firecrawl
+  (`https://mcp.firecrawl.dev/v2/mcp`; keyless scrape/search/parse), all remote.
 - **Project policy** — `~/nixos-btw/.opencode/skills/nixos-btw` plus
   `~/nixos-btw/AGENTS.md` enforce the project workflow and skill policy.
 

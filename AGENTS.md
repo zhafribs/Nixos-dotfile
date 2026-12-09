@@ -47,7 +47,7 @@ Load the relevant installed skill before acting:
 | Understand the codebase | `graphify` or `understand` when it is worth the setup |
 | Diagrams | `archify` |
 | UI/design (only for UI work) | `impeccable`, `ui-ux-pro-max` |
-| External site data | `api-anything` |
+| Web research / scrape | Firecrawl MCP (keyless scrape/search/parse); `api-anything` for site APIs |
 | Desktop GUI automation | `agent-desktop` (needs its CLI) |
 
 Do not load UI/design, desktop-automation, or spec-kit skills for ordinary NixOS

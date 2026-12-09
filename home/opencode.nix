@@ -34,6 +34,11 @@ in {
           type = "remote";
           url = "https://mcp.context7.com/mcp";
         };
+        # Keyless tier: scrape, search and parse. Crawl/map/agent need a key.
+        firecrawl = {
+          type = "remote";
+          url = "https://mcp.firecrawl.dev/v2/mcp";
+        };
       };
     };
 
