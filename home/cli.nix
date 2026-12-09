@@ -109,6 +109,7 @@ in {
 
   home.packages = [
     pkgs.fd
+    pkgs.ncdu
     (wrapScript "ocr-grab" ../scripts/ocr-grab [
       pkgs.grim
       pkgs.slurp

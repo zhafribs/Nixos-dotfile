@@ -10,6 +10,8 @@
     ./desktop-entries.nix
     ./dconf.nix
     ./proton-drive.nix
+    ./xdg.nix
+    ./session.nix
     ./cli.nix
     ./opencode.nix
     ./phonebox.nix

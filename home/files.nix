@@ -77,13 +77,11 @@ in {
     ${pkgs.kdePackages.kservice}/bin/kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
   '';
 
-  # Root-level config files from CachyOS (KDE apps, default MIME apps).
+  # Root-level config files from CachyOS (KDE apps).
   xdg.configFile."dolphinrc".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/dolphinrc";
   xdg.configFile."kdeglobals".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/kdeglobals";
-  xdg.configFile."mimeapps.list".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/mimeapps.list";
 
   # Examples — uncomment when you install/tweak these apps:
   #
