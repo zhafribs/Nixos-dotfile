@@ -140,6 +140,10 @@ in {
       pkgs.procps
       pkgs.coreutils
     ])
+    (pkgs.writeShellScriptBin "flatpak-sync" ''
+      export PATH="${pkgs.lib.makeBinPath [pkgs.flatpak]}:$PATH"
+      exec ${pkgs.bash}/bin/bash ${../scripts/flatpak-sync} ${../scripts/flatpak-apps.txt} "$@"
+    '')
     (wrapScript "songrec-grab" ../scripts/songrec-grab [
       pkgs.songrec
       pkgs.wl-clipboard

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Install the Flathub apps listed in flatpak-apps.txt for the current user.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+apps="${1:-$here/flatpak-apps.txt}"
+
+flatpak remote-add --user --if-not-exists flathub \
+  https://dl.flathub.org/repo/flathub.flatpakrepo
+
+while IFS= read -r app; do
+  app="${app%%#*}"
+  app="${app#"${app%%[![:space:]]*}"}"
+  app="${app%"${app##*[![:space:]]}"}"
+  [[ -z $app ]] && continue
+
+  if flatpak info --user "$app" >/dev/null 2>&1; then
+    echo "present: $app"
+  else
+    echo "installing: $app"
+    flatpak install --user -y --noninteractive flathub "$app"
+  fi
+done <"$apps"

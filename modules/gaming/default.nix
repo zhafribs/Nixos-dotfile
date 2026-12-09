@@ -2,6 +2,7 @@
 {lib, ...}: {
   imports = [
     ./steam.nix
+    ./hdr.nix
     ./performance.nix
   ];
 

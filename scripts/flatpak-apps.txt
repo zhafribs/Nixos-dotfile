@@ -1,0 +1,2 @@
+# Flathub application IDs, one per line.
+br.eng.silas.qpdftools

@@ -676,6 +676,13 @@ On hybrid laptops Steam is wrapped with the PRIME offload variables, so the
 client and every game it launches use the discrete GPU. On machines without
 PRIME the wrapper is a no-op.
 
+HDR is auto-detected at login by `hdr-env`: it checks the monitor EDID on
+AMD/Intel, or the NVIDIA HDR static metadata property when sysfs EDID is
+empty, and exports `DXVK_HDR`, `PROTON_ENABLE_HDR` and `ENABLE_HDR_WSI` only
+when an HDR display is connected. `hdr-detect` prints the result. The current
+monitor is SDR, so the variables stay unset. After hot-plugging an HDR
+display, run `systemctl --user restart hdr-env` and relaunch Steam.
+
 Useful Steam launch options:
 
 ```text
@@ -690,6 +697,8 @@ ENABLE_VKBASALT=1 %command%
 - For non-Steam launchers: `nvidia-offload lutris`, `nvidia-offload heroic`.
   On AMD hybrid machines use `DRI_PRIME=1` instead.
 - Verify the GPU: `nvidia-smi`, `nvidia-offload glxinfo -B`.
+- Flatpak apps are listed in `scripts/flatpak-apps.txt` and installed with
+  `flatpak-sync` (user install, Flathub). Current: Qpdf Tools.
 
 ## Printing (Brother MFC-J3540DW)
 

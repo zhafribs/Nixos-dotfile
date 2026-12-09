@@ -280,6 +280,7 @@ Manual helpers:
 
 ```bash
 bash ~/nixos-btw/scripts/phonebox-sync
+bash ~/nixos-btw/scripts/flatpak-sync                # install/update Flathub apps
 bash ~/nixos-btw/scripts/sync-wallpaper.sh           # capture (default)
 bash ~/nixos-btw/scripts/sync-wallpaper.sh --apply   # restore the repo image
 bash ~/nixos-btw/activate.sh [host]
@@ -325,6 +326,9 @@ bash -n activate.sh scripts/*.sh
   module/type handling.
 - `graphify --code-only` indexes the shell/Python/Lua but has no Nix AST, so
   `.nix` modules are missing from its graph. Use `rg`/`read` for module wiring.
+- HDR env is set by `hdr-env` at login only when `hdr-detect` sees an HDR
+  display. On NVIDIA, sysfs EDID is empty, so detection uses the
+  `NV_HDR_STATIC_METADATA` property. Restart the user unit after hot-plugging.
 
 ## Pending checks
 
