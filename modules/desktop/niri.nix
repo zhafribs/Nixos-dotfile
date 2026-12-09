@@ -13,6 +13,14 @@
       sed -i 's|^    systemctl --user import-environment$|    dbus-update-activation-environment --systemd --all|' \
         $out/bin/niri-session
       sh -n $out/bin/niri-session
+
+      # The copied package's unit still points at the original store path.
+      # Point it at the copy so the running session matches the system path.
+      for unit in $out/share/systemd/user/niri.service $out/lib/systemd/user/niri.service; do
+        if [ -f "$unit" ]; then
+          sed -i "s|${pkgs.niri}/bin/niri|$out/bin/niri|" "$unit"
+        fi
+      done
     '';
 in {
   programs.niri = {
