@@ -136,6 +136,10 @@ in {
       pkgs.coreutils
       pkgs.libnotify
     ])
+    (wrapScript "trouble-session" ../scripts/trouble-session.sh [
+      pkgs.procps
+      pkgs.coreutils
+    ])
     (wrapScript "songrec-grab" ../scripts/songrec-grab [
       pkgs.songrec
       pkgs.wl-clipboard

@@ -15,6 +15,12 @@
     __GLX_VENDOR_LIBRARY_NAME = "nvidia";
     __VK_LAYER_NV_optimus = "NVIDIA_only";
   };
+
+  # Proton-CachyOS SLR and Proton 10 already handle Wayland/WoW64. Set
+  # PROTON_USE_WAYLAND/PROTON_USE_WOW64 per game only when a title needs them.
+  protonEnv = {
+    WINEPIPEWIRE_RT = "1";
+  };
 in {
   config = lib.mkIf config.my.gaming.enable {
     programs.steam = {
@@ -22,9 +28,10 @@ in {
 
       remotePlay.openFirewall = true;
       dedicatedServer.openFirewall = false;
+      localNetworkGameTransfers.openFirewall = true;
 
       gamescopeSession.enable = true;
-      gamescopeSession.env = offloadEnv;
+      gamescopeSession.env = offloadEnv // protonEnv;
 
       # Proton-GE and Proton-CachyOS (SLR) appear in Steam's compatibility
       # drop-down. nixpkgs picks the x86_64/aarch64 build for the system.
@@ -40,10 +47,13 @@ in {
       ];
 
       package = pkgs.steam.override {
-        extraEnv = offloadEnv;
+        extraEnv = offloadEnv // protonEnv;
       };
     };
 
     programs.gamescope.enable = true;
+
+    # Steam Controller udev rules; harmless without one.
+    hardware.steam-hardware.enable = true;
   };
 }
