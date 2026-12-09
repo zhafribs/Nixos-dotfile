@@ -1,8 +1,9 @@
 # Printing, plus the printer's built-in "Scan to Network" SMB share.
 #
-# Printing uses Brother's official driver (HBP, 300 dpi "Normal", mono)
-# instead of the driverless IPP queue, which rasterizes at 200 dpi and makes
-# text look poor.
+# Printing uses Brother's official driver (HBP, 300 dpi raster) instead of the
+# driverless IPP queue, which defaults to 200 dpi. The vendor filter is capped
+# at 300 dpi: a 600 dpi A4 raster (4960x7014) crashes it, and its "Fine" mode
+# prints too slowly, so the queue stays on "Normal".
 #
 # Scanning is only the printer's own Network Profile: it writes to the "Scan"
 # SMB share below. There is no PC-side scanner daemon or SANE setup.
@@ -62,7 +63,7 @@ in {
             PageSize = "A4";
             BRResolution = "Normal";
             BRMediaType = "Plain";
-            BRMonoColor = "Mono";
+            BRMonoColor = "FullColor";
           };
         }
       ];
