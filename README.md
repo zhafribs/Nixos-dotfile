@@ -710,7 +710,7 @@ ENABLE_VKBASALT=1 %command%
   On AMD hybrid machines use `DRI_PRIME=1` instead.
 - Verify the GPU: `nvidia-smi`, `nvidia-offload glxinfo -B`.
 - Flatpak apps are listed in `scripts/flatpak-apps.txt` and installed with
-  `flatpak-sync` (user install, Flathub). Current: Qpdf Tools.
+  `flatpak-sync` (user install, Flathub). No apps are currently listed.
 
 ## Printing (Brother MFC-J3540DW)
 
