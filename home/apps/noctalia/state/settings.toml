@@ -135,13 +135,13 @@ telemetry_enabled = true
 community_ids = [ "steam", "pywalfox" ]
 
 [wallpaper.default]
-path = "/home/zhafrisbs/Pictures/catpuccin-wallpaper.png"
+path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
 [wallpaper.last]
-path = "/home/zhafrisbs/Pictures/catpuccin-wallpaper.png"
+path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
 [wallpaper.monitors.HDMI-A-1]
-path = "/home/zhafrisbs/Pictures/catpuccin-wallpaper.png"
+path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
 [wallpaper.monitors.eDP-1]
 path = "/home/zhafrisbs/Pictures/catpuccin-wallpaper.png"
