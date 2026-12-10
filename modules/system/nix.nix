@@ -7,6 +7,12 @@
 }: {
   config = {
     nixpkgs.config.allowUnfree = true;
+    # Ventoy 1.1.18 carries vendor binary blobs that nixpkgs marks insecure.
+    # It is installed deliberately for USB creation/updating.
+    nixpkgs.config.permittedInsecurePackages = [
+      "ventoy-1.1.18"
+      "ventoy-qt5-1.1.18"
+    ];
 
     nixpkgs.overlays = [
       artcraft.overlays.default
