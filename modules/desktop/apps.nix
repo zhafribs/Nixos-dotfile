@@ -104,6 +104,9 @@ in {
     hyprpicker
     fastfetch
 
+    # Disk tools
+    gparted
+
     # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
     nwg-look
     qt6Packages.qt6ct
