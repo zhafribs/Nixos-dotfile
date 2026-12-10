@@ -107,9 +107,8 @@ in {
     # Disk tools
     gparted
 
-    # PDF viewer + size reducer
+    # PDF viewer
     qpdfview
-    pdfmm
 
     # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
     nwg-look

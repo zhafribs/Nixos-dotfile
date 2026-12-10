@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Compress a PDF with Ghostscript presets.
+#
+#   pdf-compress [screen|ebook|printer|prepress] input.pdf [output.pdf]
+#
+# screen   = 72 dpi, smallest
+# ebook    = 150 dpi, good default
+# printer  = 300 dpi, high quality
+# prepress = 300 dpi, color-preserving
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: pdf-compress [preset] input.pdf [output.pdf]
+
+Presets (default: ebook):
+  screen    72 dpi, smallest
+  ebook     150 dpi, good default
+  printer   300 dpi, high quality
+  prepress  300 dpi, color-preserving
+
+If output.pdf is omitted, writes <input>-<preset>.pdf next to the input.
+EOF
+}
+
+preset=ebook
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  screen | ebook | printer | prepress)
+    preset="$1"
+    shift
+    ;;
+esac
+
+if (( $# < 1 || $# > 2 )); then
+  usage >&2
+  exit 2
+fi
+
+input=$1
+output=${2:-}
+[[ -r $input ]] || {
+  echo "cannot read: $input" >&2
+  exit 1
+}
+
+case "$input" in
+  *.pdf | *.PDF) ;;
+  *)
+    echo "input must be a PDF: $input" >&2
+    exit 2
+    ;;
+esac
+
+if [[ -z $output ]]; then
+  output="${input%.*}-${preset}.pdf"
+fi
+
+if [[ $output == "$input" ]]; then
+  echo "output must differ from input" >&2
+  exit 2
+fi
+
+gs -q -dNOPAUSE -dBATCH -dSAFER \
+  -sDEVICE=pdfwrite \
+  -dCompatibilityLevel=1.7 \
+  -dPDFSETTINGS="/$preset" \
+  -dDetectDuplicateImages=true \
+  -dCompressFonts=true \
+  -sOutputFile="$output" \
+  "$input"
+
+printf '%s -> %s (%s)\n' "$input" "$output" "$(du -h "$output" | cut -f1)"

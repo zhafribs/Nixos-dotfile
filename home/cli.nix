@@ -148,6 +148,10 @@ in {
       export PATH="${pkgs.lib.makeBinPath [pkgs.flatpak]}:$PATH"
       exec ${pkgs.bash}/bin/bash ${../scripts/flatpak-sync} ${../scripts/flatpak-apps.txt} "$@"
     '')
+    (wrapScript "pdf-compress" ../scripts/pdf-compress [
+      pkgs.ghostscript
+      pkgs.coreutils
+    ])
     (wrapScript "songrec-grab" ../scripts/songrec-grab [
       pkgs.songrec
       pkgs.wl-clipboard
