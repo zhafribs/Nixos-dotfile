@@ -56,6 +56,9 @@ in {
         set -g fish_greeting ""
         fastfetch
         fish_add_path ~/.local/bin
+        if test -r /run/secrets/github_token
+          set -gx GH_TOKEN (cat /run/secrets/github_token)
+        end
       '';
     };
 

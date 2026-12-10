@@ -17,9 +17,10 @@
     # `cat /run/secrets/demo_secret` works without sudo.
     secrets.demo_secret = {owner = config.my.username;};
 
-    # Non-interactive Tailscale login (optional): add `tailscale_authkey` to
-    # secrets/secrets.yaml, then uncomment these and the matching lines in
-    # modules/system/network.nix:
-    # secrets.tailscale_authkey = {};
+    # Replace the Xs in secrets/secrets.yaml before rebuilding.
+    # Tailscale auth key: root-only; tailscaled-autoconnect reads it.
+    secrets.tailscale_authkey = {};
+    # GitHub token: readable by the login user for gh/git.
+    secrets.github_token = {owner = config.my.username;};
   };
 }
