@@ -5,6 +5,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-hardware.url = "github:NixOS/nixos-hardware";
 
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -58,6 +63,7 @@
     self,
     nixpkgs,
     nixos-hardware,
+    sops-nix,
     nix-index-database,
     home-manager,
     stylix,
@@ -79,6 +85,7 @@
         modules = [
           ./hosts/${name}
           ./modules
+          sops-nix.nixosModules.sops
           nix-index-database.nixosModules.default
           stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
@@ -112,6 +119,9 @@
         nix-output-monitor
         glow
         gitleaks
+        sops
+        age
+        ssh-to-age
       ];
     };
   };

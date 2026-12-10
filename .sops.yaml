@@ -1,0 +1,20 @@
+# sops-nix recipients.
+#
+# The user age key lives outside the repo at
+#   ~/.config/sops/age/keys.txt
+# Copy that file to any other machine that should decrypt these secrets.
+#
+# A host's SSH key can also be a recipient:
+#   cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age
+# Add the desktop's age key below before rebuilding it, then re-encrypt:
+#   sops updatekeys secrets/secrets.yaml
+keys:
+  - &user age195f4verrrad38a0d7ea8m9jt7zll80huz2p8hqhydj7llur0kpzqmw65yx
+  - &laptop age19q05w6j36dmuja822h9lmm2zctl5r28e504dsgxmkcm9r38jtazs6efc67
+  # - &desktop age1...
+creation_rules:
+  - path_regex: secrets/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+      - age:
+          - *user
+          - *laptop
