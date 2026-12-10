@@ -107,9 +107,6 @@ in {
     # Disk tools
     gparted
 
-    # PDF viewer
-    qpdfview
-
     # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
     nwg-look
     qt6Packages.qt6ct
