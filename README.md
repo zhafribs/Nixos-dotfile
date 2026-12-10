@@ -89,7 +89,19 @@ enabled. `nixos-home` is on the tailnet; PhoneBox works over Tailscale on port
 needs no SSH key pair. HTTPS certificates are enabled in the tailnet, but no
 `tailscale serve` is configured: the `*.ts.net` name has no web server until
 `tailscale serve --bg 8765`. Do not use Funnel unless you intend to publish a
-service.
+service. The laptop joins with `sudo tailscale up --ssh`; non-interactive
+login can use a Tailscale auth key stored in sops.
+
+### Secrets (sops-nix)
+
+`sops-nix` is enabled. Encrypted secrets live in `secrets/secrets.yaml` and
+decrypt at activation to `/run/secrets/<name>`. Recipients are in `.sops.yaml`
+(user age key + host keys); the private key is
+`~/.config/sops/age/keys.txt` and is not committed. Edit with
+`sops secrets/secrets.yaml`, then declare the key under `sops.secrets` in
+`modules/system/secrets.nix`. Copy the age key to any other host that must
+decrypt, or add its SSH host key to `.sops.yaml` and run
+`sops updatekeys secrets/secrets.yaml`.
 
 ## Bootloader
 

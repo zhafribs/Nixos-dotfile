@@ -12,5 +12,10 @@
 
     # Secrets become /run/secrets/<name>. Add real ones here.
     secrets.example = {};
+
+    # Non-interactive Tailscale login (optional): add `tailscale_authkey` to
+    # secrets/secrets.yaml, then uncomment these and the matching lines in
+    # modules/system/network.nix:
+    # secrets.tailscale_authkey = {};
   };
 }

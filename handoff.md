@@ -116,8 +116,25 @@ This is the fast path for a fresh session. Read `README.md`,
   config. The `*.ts.net` name has no web server until
   `tailscale serve --bg 8765`; the PhoneBox app does not use it. Avoid
   `tailscale funnel` unless you intend to publish a service.
-- The laptop `nixos-work` is not on the tailnet yet; install Tailscale and log
-  in there before SSHing from it.
+- The laptop `nixos-work` is not on the tailnet yet; the service is already
+  enabled by `network.nix`. Run `sudo tailscale up --ssh` there and finish the
+  browser login. For non-interactive login, put a Tailscale auth key in sops
+  as `tailscale_authkey` and set `services.tailscale.authKeyFile` +
+  `extraUpFlags = [ "--ssh" ]` (snippet in `modules/system/secrets.nix`).
+
+### Secrets (sops-nix)
+
+- `sops-nix` is imported in `flake.nix`; settings live in
+  `modules/system/secrets.nix`, encrypted data in `secrets/secrets.yaml`.
+- Recipients are in `.sops.yaml`: the user age key plus the laptop host key
+  (`cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age`). Secrets decrypt at
+  activation to `/run/secrets/<name>`.
+- The private age key is `~/.config/sops/age/keys.txt` (outside git). Copy it
+  to any other machine that must decrypt, or add that host's SSH key to
+  `.sops.yaml` and run `sops updatekeys secrets/secrets.yaml` before
+  rebuilding it.
+- Edit with `sops secrets/secrets.yaml`; declare each key under
+  `sops.secrets.<name>` in `modules/system/secrets.nix`.
 
 ### Wallpaper and theming
 
@@ -304,7 +321,8 @@ bash -n activate.sh scripts/*.sh
 
 - Never commit secrets. `~/.config/PhoneBox/config.json` contains the Discord
   client secret; `config.json.spotify.json`, `discord-token.json` and
-  `lan-cert.pfx` are local. No sops yet.
+  `lan-cert.pfx` are local. sops-nix is configured; the private age key lives
+  outside git at `~/.config/sops/age/keys.txt`.
 - Do not disable Firefox Sync/password manager/autofill.
 - `Alt+F4` is the mic switch, not close-window; apps/games do not receive it.
 - `Mod+Shift+R` is Niri resize, not reload. Use
