@@ -13,6 +13,10 @@
     # Secrets become /run/secrets/<name>. Add real ones here.
     secrets.example = {};
 
+    # Demo: `owner` makes it readable by the login user, so
+    # `cat /run/secrets/demo_secret` works without sudo.
+    secrets.demo_secret = {owner = config.my.username;};
+
     # Non-interactive Tailscale login (optional): add `tailscale_authkey` to
     # secrets/secrets.yaml, then uncomment these and the matching lines in
     # modules/system/network.nix:
