@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Zenity front-end for pdf-compress.
+set -euo pipefail
+
+pdf_compress=${PDF_COMPRESS:-pdf-compress}
+
+input=$(zenity --file-selection \
+  --title="Compress PDF" \
+  --file-filter='PDF files | *.pdf' \
+  --file-filter='All files | *') || exit 0
+[[ -n $input ]] || exit 0
+
+preset=$(zenity --list \
+  --title="Compress PDF" \
+  --text="Choose a quality preset" \
+  --column="Preset" \
+  --column="Description" \
+  ebook "150 dpi (recommended)" \
+  screen "72 dpi (smallest)" \
+  printer "300 dpi (high quality)" \
+  prepress "300 dpi (color-preserving)") || exit 0
+preset=${preset%%|*}
+[[ -n $preset ]] || exit 0
+
+default="${input%.*}-${preset}.pdf"
+output=$(zenity --file-selection --save --confirm-overwrite \
+  --title="Save compressed PDF" \
+  --filename="$default" \
+  --file-filter='PDF files | *.pdf') || exit 0
+[[ -n $output ]] || exit 0
+
+if ! ("$pdf_compress" "$preset" "$input" "$output") |
+  zenity --progress --pulsate --auto-close --no-cancel \
+    --title="Compressing PDF" \
+    --text="Compressing $input"; then
+  zenity --error --title="Compress PDF" \
+    --text="Compression failed. Run pdf-compress in a terminal for details."
+  exit 1
+fi
+
+zenity --info --title="Compress PDF" \
+  --text="Saved:\n$output\n\nSize: $(du -h "$output" | cut -f1)"

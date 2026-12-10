@@ -17,6 +17,11 @@
       export PATH="${pkgs.lib.makeBinPath bins}:$PATH"
       exec ${pkgs.python3}/bin/python3 ${script} "$@"
     '';
+
+  pdfCompress = wrapScript "pdf-compress" ../scripts/pdf-compress [
+    pkgs.ghostscript
+    pkgs.coreutils
+  ];
 in {
   programs = {
     fish = {
@@ -147,10 +152,12 @@ in {
       export PATH="${pkgs.lib.makeBinPath [pkgs.flatpak]}:$PATH"
       exec ${pkgs.bash}/bin/bash ${../scripts/flatpak-sync} ${../scripts/flatpak-apps.txt} "$@"
     '')
-    (wrapScript "pdf-compress" ../scripts/pdf-compress [
-      pkgs.ghostscript
-      pkgs.coreutils
-    ])
+    pdfCompress
+    (pkgs.writeShellScriptBin "pdf-compress-gui" ''
+      export PATH="${pkgs.lib.makeBinPath [pkgs.zenity pkgs.coreutils]}:$PATH"
+      export PDF_COMPRESS="${pdfCompress}/bin/pdf-compress"
+      exec ${pkgs.bash}/bin/bash ${../scripts/pdf-compress-gui} "$@"
+    '')
     (wrapScript "songrec-grab" ../scripts/songrec-grab [
       pkgs.songrec
       pkgs.wl-clipboard

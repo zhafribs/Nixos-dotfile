@@ -21,4 +21,17 @@
     ];
     settings.StartupWMClass = "zapfast";
   };
+
+  xdg.desktopEntries.pdf-compress = {
+    name = "Compress PDF";
+    genericName = "PDF compressor";
+    comment = "Reduce PDF size with Ghostscript";
+    exec = "pdf-compress-gui";
+    icon = "application-pdf";
+    terminal = false;
+    categories = [
+      "Utility"
+      "Office"
+    ];
+  };
 }
