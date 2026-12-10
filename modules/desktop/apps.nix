@@ -107,6 +107,7 @@ in {
     # Disk tools
     gparted
     ventoy-full-qt
+    smartmontools
 
     # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
     nwg-look
