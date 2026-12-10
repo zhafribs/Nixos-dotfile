@@ -6,6 +6,7 @@
 {...}: {
   imports = [
     ./hardware-configuration.nix
+    ./filesystems.nix
     ./profile.nix
   ];
 
