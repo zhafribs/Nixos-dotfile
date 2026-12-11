@@ -586,7 +586,9 @@ backlight. After changing groups or adding a monitor, re-login and run
 `ddcutil detect`.
 
 ZapFast, LocalSend (`--hidden`), RustDesk (`--tray`), and the Proton Drive GUI
-start at login in the tray. The Proton Drive sync engine runs as the
+start at login in the tray. LocalSend and Proton Drive wait for Noctalia's
+`org.kde.StatusNotifierWatcher` before starting; without it they give up on
+the tray and open a window. The Proton Drive sync engine runs as the
 `proton-sync.service` user unit.
 
 Niri keybinds (Umbriel has its own map; see the Umbriel section below):
