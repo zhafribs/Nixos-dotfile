@@ -563,6 +563,10 @@ per-machine setting. Run it manually after connecting a new monitor if needed:
 ~/.config/niri/scripts/output-refresh.sh
 ```
 
+Umbriel has no equivalent script: the desktop monitor is pinned to
+`1920x1080@75.003` in `home/apps/umbriel/config.toml`; `[output.eDP-1]` only
+sets the laptop panel's scale.
+
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus
 (`focus-follows-mouse max-scroll-amount="30%"`); windows further out are
