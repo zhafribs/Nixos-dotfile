@@ -1,0 +1,161 @@
+# Umbriel configuration ported from the Niri setup.
+# Docs: https://docs.noctalia.dev/umbriel/
+
+[general]
+# Noctalia owns the bar, wallpaper, notifications and lock screen; without
+# this the session is a black screen.
+autostart = [
+  "noctalia",
+  "zapfast-nvidia --start-hidden",
+  "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden'",
+  "rustdesk --tray",
+  "proton-drive-gui",
+]
+
+[input.keyboard]
+layout = "us"
+numlock_toggle = true
+
+[input.touchpad]
+tap = true
+natural_scroll = true
+accel_profile = "flat"
+
+[input.mouse]
+accel_profile = "flat"
+
+[input.focus]
+follows_mouse = "sloppy"
+hover_raises = false
+
+# Built-in laptop panel; other machines auto-detect their outputs.
+[output.eDP-1]
+scale = 1.0
+
+# The default [keybinds] table replaces Umbriel's built-in set, so this file
+# lists every binding the Niri config uses.
+[keybinds]
+# Applications
+"Mod+B" = { action = "spawn firefox", repeat = false }
+"Mod+C" = { action = "spawn gnome-calculator", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
+"Mod+N" = { action = "spawn bijiben", repeat = false }
+"Mod+P" = { action = "spawn hyprpicker -a -n", repeat = false }
+"Mod+T" = { action = "spawn kitty", repeat = false }
+"Mod+Y" = { action = "spawn gnome-text-editor --new-window", repeat = false }
+"Ctrl+Shift+Escape" = { action = "spawn kitty -e btop", repeat = false }
+"Mod+Ctrl+D" = { action = "spawn discord", repeat = false }
+
+# Noctalia
+"Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
+"Mod+X" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
+"Mod+Z" = { action = "spawn noctalia msg settings-toggle", repeat = false }
+"Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }
+"Mod+Shift+A" = { action = "spawn noctalia msg panel-toggle control-center notifications", repeat = false }
+"Mod+Shift+L" = { action = "spawn noctalia msg session lock", repeat = false }
+"Mod+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
+"Mod+Shift+W" = { action = "spawn noctalia msg panel-toggle wallpaper", repeat = false }
+"Mod+Shift+Slash" = { action = "spawn noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet", repeat = false }
+"Mod+Alt+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }
+"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }
+"Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
+
+# Windows
+"Mod+Q" = "window-close"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
+"Mod+Shift+F" = "window-toggle-fullscreen"
+"Mod+Shift+V" = "window-toggle-floating"
+"Mod+Ctrl+Up" = "window-move-up"
+"Mod+Ctrl+Down" = "window-move-down"
+
+# Columns
+"Mod+F" = "window-toggle-maximize-to-edges"
+"Mod+R" = "window-cycle-primary-extent"
+"Mod+Shift+R" = "window-cycle-primary-extent-back"
+"Mod+BracketLeft" = "window-consume-or-expel-left"
+"Mod+BracketRight" = "window-consume-or-expel-right"
+"Mod+Comma" = "window-consume-left"
+"Mod+Period" = "window-consume-or-expel-right"
+"Mod+Equal" = "window-modify-primary-extent +0.1"
+"Mod+Minus" = "window-modify-primary-extent -0.1"
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+WheelUp" = "window-focus-left"
+"Mod+WheelDown" = "window-focus-right"
+"Mod+Ctrl+Left" = "column-move-left"
+"Mod+Ctrl+Right" = "column-move-right"
+"Mod+Ctrl+WheelUp" = "column-move-left"
+"Mod+Ctrl+WheelDown" = "column-move-right"
+"Mod+G" = "column-toggle-tabbed"
+
+# Workspaces
+"Mod+1" = "workspace-switch 1"
+"Mod+2" = "workspace-switch 2"
+"Mod+3" = "workspace-switch 3"
+"Mod+4" = "workspace-switch 4"
+"Mod+5" = "workspace-switch 5"
+"Mod+6" = "workspace-switch 6"
+"Mod+7" = "workspace-switch 7"
+"Mod+8" = "workspace-switch 8"
+"Mod+9" = "workspace-switch 9"
+"Mod+O" = { action = "overview-toggle", repeat = false }
+"Mod+Shift+1" = "window-move-to-workspace 1"
+"Mod+Shift+2" = "window-move-to-workspace 2"
+"Mod+Shift+3" = "window-move-to-workspace 3"
+"Mod+Shift+4" = "window-move-to-workspace 4"
+"Mod+Shift+5" = "window-move-to-workspace 5"
+"Mod+Shift+6" = "window-move-to-workspace 6"
+"Mod+Shift+7" = "window-move-to-workspace 7"
+"Mod+Shift+8" = "window-move-to-workspace 8"
+"Mod+Shift+9" = "window-move-to-workspace 9"
+"Mod+Shift+Down" = "window-move-to-workspace-next"
+"Mod+Shift+Up" = "window-move-to-workspace-previous"
+"Mod+Shift+Page_Down" = "workspace-move-down"
+"Mod+Shift+Page_Up" = "workspace-move-up"
+"Mod+Shift+WheelDown" = "window-move-to-workspace-next"
+"Mod+Shift+WheelUp" = "window-move-to-workspace-previous"
+"Mod+Shift+Ctrl+1" = "column-move-to-workspace 1"
+"Mod+Shift+Ctrl+2" = "column-move-to-workspace 2"
+"Mod+Shift+Ctrl+3" = "column-move-to-workspace 3"
+"Mod+Shift+Ctrl+4" = "column-move-to-workspace 4"
+"Mod+Shift+Ctrl+5" = "column-move-to-workspace 5"
+"Mod+Shift+Ctrl+6" = "column-move-to-workspace 6"
+"Mod+Shift+Ctrl+7" = "column-move-to-workspace 7"
+"Mod+Shift+Ctrl+8" = "column-move-to-workspace 8"
+"Mod+Shift+Ctrl+9" = "column-move-to-workspace 9"
+"Mod+Shift+Ctrl+Down" = "column-move-to-workspace-next"
+"Mod+Shift+Ctrl+Up" = "column-move-to-workspace-previous"
+"Mod+Shift+Ctrl+WheelDown" = "column-move-to-workspace-next"
+"Mod+Shift+Ctrl+WheelUp" = "column-move-to-workspace-previous"
+
+# Screenshots
+"Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }
+"Mod+Print" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
+"Shift+Print" = { action = "spawn window-shot", repeat = false }
+
+# Tools
+"Mod+Shift+O" = { action = "spawn ocr-grab", repeat = false }
+"Mod+Shift+G" = { action = "spawn qr-scan", repeat = false }
+"Mod+Shift+C" = { action = "spawn color-pick", repeat = false }
+"Mod+Shift+M" = { action = "spawn songrec-grab", repeat = false }
+
+# System
+"Mod+Shift+E" = "session-quit"
+"Mod+Shift+P" = "dpms-off"
+"Ctrl+Alt+Delete" = "session-quit"
+
+# Hardware keys
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86Calculator" = { action = "spawn gnome-calculator", repeat = false }
+
+# Voice
+"Alt+F4" = { action = "spawn mic-toggle", allow_when_inhibited = true, repeat = false }
+
+# Other
+"Mod+Alt+V" = "window-focus-switch-floating"

@@ -11,6 +11,10 @@ in {
   home.file."Pictures/Wallpapers".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/Assets/Wallpapers";
 
+  # Umbriel session config (ported from the Niri/Noctalia setup).
+  xdg.configFile."umbriel/config.toml".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.toml";
+
   # Model for the obs-ai-matting OBS filter (RVM, not bundled upstream).
   xdg.dataFile."obs-ai-matting/models/rvm_resnet50.onnx".source = pkgs.fetchurl {
     url = "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx";
