@@ -22,6 +22,17 @@
   # alphabetically by Name, so it appears after Niri and Steam.
   services.displayManager.sessionPackages = [pkgs.umbriel];
 
+  # Umbriel's start script runs the compositor as the user unit
+  # umbriel.service, so install the package's user units and make the CLI and
+  # its effect shaders available.
+  environment.systemPackages = [pkgs.umbriel];
+  environment.pathsToLink = ["/share/umbriel/effects"];
+  systemd.packages = [pkgs.umbriel];
+  systemd.user.services.umbriel = {
+    restartIfChanged = false;
+    enableDefaultPath = false;
+  };
+
   # The greeter's own wlroots compositor needs DRM/input devices.
   users.users.greeter.extraGroups = ["video" "render" "input"];
 
