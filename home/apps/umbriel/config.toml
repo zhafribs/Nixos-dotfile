@@ -90,6 +90,12 @@ scale = 1.0
 "Mod+Ctrl+WheelDown" = "column-move-right"
 "Mod+G" = "column-toggle-tabbed"
 
+# Tab groups: left/right focus or move the tab inside the group.
+"Mod+Alt+Left" = "column-focus-tab-previous"
+"Mod+Alt+Right" = "column-focus-tab-next"
+"Mod+Ctrl+Alt+Left" = "column-move-tab-previous"
+"Mod+Ctrl+Alt+Right" = "column-move-tab-next"
+
 # Workspaces
 "Mod+1" = "workspace-switch 1"
 "Mod+2" = "workspace-switch 2"
@@ -112,10 +118,22 @@ scale = 1.0
 "Mod+Shift+9" = "window-move-to-workspace 9"
 "Mod+Shift+Down" = "window-move-to-workspace-next"
 "Mod+Shift+Up" = "window-move-to-workspace-previous"
-"Mod+Shift+Page_Down" = "workspace-move-down"
-"Mod+Shift+Page_Up" = "workspace-move-up"
 "Mod+Shift+WheelDown" = "window-move-to-workspace-next"
 "Mod+Shift+WheelUp" = "window-move-to-workspace-previous"
+
+# Go to another workspace.
+"Mod+Alt+Up" = "workspace-previous"
+"Mod+Alt+Down" = "workspace-next"
+"Mod+Alt+WheelUp" = "workspace-previous"
+"Mod+Alt+WheelDown" = "workspace-next"
+
+# Reorder the current workspace.
+"Mod+Ctrl+Shift+Up" = "workspace-move-up"
+"Mod+Ctrl+Shift+Down" = "workspace-move-down"
+"Mod+Ctrl+Shift+WheelUp" = "workspace-move-up"
+"Mod+Ctrl+Shift+WheelDown" = "workspace-move-down"
+
+# Move the focused column (the whole group) to a numbered workspace.
 "Mod+Shift+Ctrl+1" = "column-move-to-workspace 1"
 "Mod+Shift+Ctrl+2" = "column-move-to-workspace 2"
 "Mod+Shift+Ctrl+3" = "column-move-to-workspace 3"
@@ -125,10 +143,6 @@ scale = 1.0
 "Mod+Shift+Ctrl+7" = "column-move-to-workspace 7"
 "Mod+Shift+Ctrl+8" = "column-move-to-workspace 8"
 "Mod+Shift+Ctrl+9" = "column-move-to-workspace 9"
-"Mod+Shift+Ctrl+Down" = "column-move-to-workspace-next"
-"Mod+Shift+Ctrl+Up" = "column-move-to-workspace-previous"
-"Mod+Shift+Ctrl+WheelDown" = "column-move-to-workspace-next"
-"Mod+Shift+Ctrl+WheelUp" = "column-move-to-workspace-previous"
 
 # Screenshots
 "Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }

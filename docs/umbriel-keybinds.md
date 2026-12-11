@@ -89,9 +89,9 @@ Working reference for the Niri keymap and the Umbriel port (2026-12-11).
 | Workspaces | `Mod+8` | Workspace 8 | `Mod+8` | `workspace-switch 8` |  |
 | Workspaces | `Mod+9` | Workspace 9 | `Mod+9` | `workspace-switch 9` |  |
 | Workspaces | `Mod+O` | Overview | `Mod+O` | `overview-toggle` |  |
-| Workspaces | `Mod+U` | Workspace down | — | `workspace-next` | Umbriel action exists; unbound |
-| Workspaces | `Mod+Page_Down` | Workspace down | — | `workspace-next` | Umbriel action exists; unbound |
-| Workspaces | `Mod+Page_Up` | Workspace up | — | `workspace-previous` | Umbriel action exists; unbound |
+| Workspaces | `Mod+U` | Workspace down | `Mod+Alt+Down`, `Mod+Alt+WheelDown` | `workspace-next` |  |
+| Workspaces | `Mod+Page_Down` | Workspace down | `Mod+Alt+Down`, `Mod+Alt+WheelDown` | `workspace-next` |  |
+| Workspaces | `Mod+Page_Up` | Workspace up | `Mod+Alt+Up`, `Mod+Alt+WheelUp` | `workspace-previous` |  |
 | Workspaces | `Mod+Ctrl+D` | Discord | `Mod+Ctrl+D` | `spawn discord` |  |
 | Workspaces | `Mod+Shift+1` | Move window to workspace 1 | `Mod+Shift+1` | `window-move-to-workspace 1` |  |
 | Workspaces | `Mod+Shift+2` | Move window to workspace 2 | `Mod+Shift+2` | `window-move-to-workspace 2` |  |
@@ -103,8 +103,8 @@ Working reference for the Niri keymap and the Umbriel port (2026-12-11).
 | Workspaces | `Mod+Shift+8` | Move window to workspace 8 | `Mod+Shift+8` | `window-move-to-workspace 8` |  |
 | Workspaces | `Mod+Shift+9` | Move window to workspace 9 | `Mod+Shift+9` | `window-move-to-workspace 9` |  |
 | Workspaces | `Mod+Shift+Down` | Move window to workspace down | `Mod+Shift+Down`, `Mod+Shift+WheelDown` | `window-move-to-workspace-next` |  |
-| Workspaces | `Mod+Shift+Page_Down` | Move workspace down | `Mod+Shift+Page_Down` | `workspace-move-down` |  |
-| Workspaces | `Mod+Shift+Page_Up` | Move workspace up | `Mod+Shift+Page_Up` | `workspace-move-up` |  |
+| Workspaces | `Mod+Shift+Page_Down` | Move workspace down | `Mod+Ctrl+Shift+Down`, `Mod+Ctrl+Shift+WheelDown` | `workspace-move-down` |  |
+| Workspaces | `Mod+Shift+Page_Up` | Move workspace up | `Mod+Ctrl+Shift+Up`, `Mod+Ctrl+Shift+WheelUp` | `workspace-move-up` |  |
 | Workspaces | `Mod+Shift+Up` | Move window to workspace up | `Mod+Shift+Up`, `Mod+Shift+WheelUp` | `window-move-to-workspace-previous` |  |
 | Workspaces | `Mod+Shift+WheelScrollDown` | Move window to workspace down | `Mod+Shift+Down`, `Mod+Shift+WheelDown` | `window-move-to-workspace-next` |  |
 | Workspaces | `Mod+Shift+WheelScrollUp` | Move window to workspace up | `Mod+Shift+Up`, `Mod+Shift+WheelUp` | `window-move-to-workspace-previous` |  |
@@ -117,10 +117,21 @@ Working reference for the Niri keymap and the Umbriel port (2026-12-11).
 | Workspaces | `Mod+Shift+Ctrl+7` | Move column to workspace 7 | `Mod+Shift+Ctrl+7` | `column-move-to-workspace 7` |  |
 | Workspaces | `Mod+Shift+Ctrl+8` | Move column to workspace 8 | `Mod+Shift+Ctrl+8` | `column-move-to-workspace 8` |  |
 | Workspaces | `Mod+Shift+Ctrl+9` | Move column to workspace 9 | `Mod+Shift+Ctrl+9` | `column-move-to-workspace 9` |  |
-| Workspaces | `Mod+Shift+Ctrl+Down` | Move column to workspace down | `Mod+Shift+Ctrl+Down`, `Mod+Shift+Ctrl+WheelDown` | `column-move-to-workspace-next` |  |
-| Workspaces | `Mod+Shift+Ctrl+Up` | Move column to workspace up | `Mod+Shift+Ctrl+Up`, `Mod+Shift+Ctrl+WheelUp` | `column-move-to-workspace-previous` |  |
-| Workspaces | `Mod+Shift+Ctrl+WheelScrollDown` | Move column to workspace down | `Mod+Shift+Ctrl+Down`, `Mod+Shift+Ctrl+WheelDown` | `column-move-to-workspace-next` |  |
-| Workspaces | `Mod+Shift+Ctrl+WheelScrollUp` | Move column to workspace up | `Mod+Shift+Ctrl+Up`, `Mod+Shift+Ctrl+WheelUp` | `column-move-to-workspace-previous` |  |
+| Workspaces | `Mod+Shift+Ctrl+Down` | Move column to workspace down | — | `column-move-to-workspace-next` | keys now reorder workspaces |
+| Workspaces | `Mod+Shift+Ctrl+Up` | Move column to workspace up | — | `column-move-to-workspace-previous` | keys now reorder workspaces |
+| Workspaces | `Mod+Shift+Ctrl+WheelScrollDown` | Move column to workspace down | — | `column-move-to-workspace-next` | keys now reorder workspaces |
+| Workspaces | `Mod+Shift+Ctrl+WheelScrollUp` | Move column to workspace up | — | `column-move-to-workspace-previous` | keys now reorder workspaces |
+
+## Umbriel-only bindings
+
+These have no Niri counterpart. They cover moving inside a tab group.
+
+| Umbriel key | Action | What it does |
+|---|---|---|
+| `Mod+Alt+Left` | `column-focus-tab-previous` | Focus the previous tab in the focused tab group |
+| `Mod+Alt+Right` | `column-focus-tab-next` | Focus the next tab in the focused tab group |
+| `Mod+Ctrl+Alt+Left` | `column-move-tab-previous` | Move the focused tab one place earlier among its tabs |
+| `Mod+Ctrl+Alt+Right` | `column-move-tab-next` | Move the focused tab one place later among its tabs |
 
 ## Umbriel actions with no binding
 
@@ -137,8 +148,6 @@ Fill the last column for the ones you want.
 | Focus | `column-focus-first` | Focus the first column in the workspace | — |  |
 | Focus | `column-focus-last` | Focus the last column in the workspace | — |  |
 | Focus | `column-focus-tab` | Focus a tab of the focused tab group by its position | — |  |
-| Focus | `column-focus-tab-next` | Focus the next tab in the focused tab group | — |  |
-| Focus | `column-focus-tab-previous` | Focus the previous tab in the focused tab group | — |  |
 | Focus | `output-focus-down` | Focus the output below | — |  |
 | Focus | `output-focus-left` | Focus the output to the left | — |  |
 | Focus | `output-focus-next` | Focus the next output, wrapping around | — |  |
@@ -210,8 +219,6 @@ Fill the last column for the ones you want.
 | Move & size | `window-swap-right` | Swap with the window to the right | — |  |
 | Move & size | `window-swap-up` | Swap with the window above | — |  |
 | Windows | `column-hide-tab-bar` | Hide the focused tab group's bar; its tabs take the space | — |  |
-| Windows | `column-move-tab-next` | Move the focused tab one place later among its tabs | — |  |
-| Windows | `column-move-tab-previous` | Move the focused tab one place earlier among its tabs | — |  |
 | Windows | `column-set-display` | Show the rows around the focused window as tabs or stacked | — |  |
 | Windows | `column-show-tab-bar` | Show the focused tab group's bar | — |  |
 | Windows | `column-toggle-tab-bar` | Show or hide the focused tab group's bar | — |  |
@@ -227,6 +234,8 @@ Fill the last column for the ones you want.
 | Scratchpad | `window-move-to-scratchpad` | Move the focused window into a scratchpad | — |  |
 | Scratchpad | `window-restore-from-scratchpad` | Return a scratchpad window to its saved workspace | — |  |
 | Scratchpad | `window-toggle-scratchpad` | Move the focused window to or from a scratchpad | — |  |
+| Workspaces | `column-move-to-workspace-next` | Move the focused column to the next workspace | `Mod+Shift+Ctrl+Down`, `Mod+Shift+Ctrl+WheelScrollDown` |  |
+| Workspaces | `column-move-to-workspace-previous` | Move the focused column to the previous workspace | `Mod+Shift+Ctrl+Up`, `Mod+Shift+Ctrl+WheelScrollUp` |  |
 | Workspaces | `window-move-to-workspace-silent` | Move the focused window to the selected workspace silently | — |  |
 | Workspaces | `window-move-to-workspace-silent-next` | Move the focused window to the next workspace silently | — |  |
 | Workspaces | `window-move-to-workspace-silent-previous` | Move the focused window to the previous workspace silently | — |  |
@@ -237,8 +246,6 @@ Fill the last column for the ones you want.
 | Workspaces | `workspace-move-to-output-previous` | Move the workspace to the previous output | — |  |
 | Workspaces | `workspace-move-to-output-right` | Move the workspace to the output right | — |  |
 | Workspaces | `workspace-move-to-output-up` | Move the workspace to the output above | — |  |
-| Workspaces | `workspace-next` | Switch to the next workspace on this output | `Mod+U`, `Mod+Page_Down` |  |
-| Workspaces | `workspace-previous` | Switch to the previous workspace on this output | `Mod+Page_Up` |  |
 | Workspaces | `workspace-set-layout` | Set the active workspace's layout mode | — |  |
 | Workspaces | `workspace-swap-active-output-down` | Swap active workspace windows with the output below | — |  |
 | Workspaces | `workspace-swap-active-output-left` | Swap active workspace windows with the output left | — |  |
@@ -280,10 +287,25 @@ Fill the last column for the ones you want.
 | System | `shortcuts-inhibit-toggle` | Toggle shortcuts inhibition for the focused surface | — |  |
 | System | `submap` | Enter a submap layer, or leave one with 'reset' | — |  |
 
+## Workspace and tab keys
+
+- **Go to workspace:** `Mod+Alt+Up` / `Mod+Alt+WheelUp` previous;
+  `Mod+Alt+Down` / `Mod+Alt+WheelDown` next; `Mod+1..9` direct.
+- **Move the focused window to another workspace:** `Mod+Shift+Up/Down`
+  and `Mod+Shift+WheelUp/Down`.
+- **Reorder the current workspace:** `Mod+Ctrl+Shift+Up/Down` and
+  `Mod+Ctrl+Shift+WheelUp/Down`.
+- **Move the focused column/group to a numbered workspace:**
+  `Mod+Ctrl+Shift+1..9`. Umbriel has no numbered workspace-reorder action;
+  use the arrow/wheel binds to change workspace order.
+- **Inside a tab group:** `Mod+Alt+Left/Right` focuses the previous/next tab;
+  `Mod+Ctrl+Alt+Left/Right` moves the tab. `Mod+Ctrl+Up/Down` still moves the
+  window vertically; `Mod+Ctrl+Left/Right` moves the whole column.
+
 ## Differences to remember
 
-- Niri `Mod+U`, `Mod+Page_Down`, `Mod+Page_Up` are workspace next/previous;
-  Umbriel has `workspace-next` / `workspace-previous`, currently unbound.
+- Niri `Mod+U`, `Mod+Page_Down`, `Mod+Page_Up` were workspace next/previous;
+  they now live on `Mod+Alt+Up/Down` and the wheel.
 - `Mod+Shift+E` and `Ctrl+Alt+Delete` use `session-quit` (asks confirmation).
 - `Mod+Shift+P` is `dpms-off`; add a `dpms-on` bind (e.g. `Mod+Alt+D`) if
   you want a way back without relying on input wake.
