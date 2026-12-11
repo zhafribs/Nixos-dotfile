@@ -553,19 +553,19 @@ Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
 launches Discord (or focuses the running instance); the rule places it on that
 workspace.
 
-Refresh rate is not hardcoded. `home/apps/niri/scripts/output-refresh.sh`
-runs at login, picks the highest refresh rate for each monitor's current
-resolution, and re-applies when outputs change or the config reloads. That
-gives 75 Hz on the desktop monitor and 60 Hz on the laptop panel with no
-per-machine setting. Run it manually after connecting a new monitor if needed:
+Refresh rate is not hardcoded. `scripts/output-refresh.sh` runs at login and
+picks the highest refresh rate for each monitor's current resolution. It
+detects the session: Niri uses its IPC and re-applies on output changes;
+Umbriel uses `wlr-randr` once at login. That gives 75 Hz on the desktop monitor
+and 60 Hz on the laptop panel with no per-machine setting. Run it manually
+after connecting a new monitor if needed:
 
 ```bash
 ~/.config/niri/scripts/output-refresh.sh
 ```
 
-Umbriel has no equivalent script: the desktop monitor is pinned to
-`1920x1080@75.003` in `home/apps/umbriel/config.toml`; `[output.eDP-1]` only
-sets the laptop panel's scale.
+`[output.eDP-1]` only sets the laptop panel's scale; the refresh rate is left
+to the script.
 
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus

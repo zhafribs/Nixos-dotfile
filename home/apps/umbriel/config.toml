@@ -6,6 +6,7 @@
 # this the session is a black screen.
 autostart = [
   "noctalia",
+  "sh -c 'exec ~/.config/niri/scripts/output-refresh.sh'",
   "zapfast-nvidia --start-hidden",
   "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden'",
   "rustdesk --tray",
@@ -33,10 +34,6 @@ hover_raises = false
 # Built-in laptop panel; other machines auto-detect their outputs.
 [output.eDP-1]
 scale = 1.0
-
-# Desktop monitor: 75 Hz instead of its preferred 60 Hz.
-[output.HDMI-A-1]
-mode = "1920x1080@75.003"
 
 # The default [keybinds] table replaces Umbriel's built-in set, so this file
 # lists every binding the Niri config uses.
