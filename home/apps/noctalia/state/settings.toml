@@ -146,9 +146,6 @@ path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 [wallpaper.monitors.eDP-1]
 path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
-[[wallpaper.favorite]]
-path = "/home/zhafrisbs/Pictures/tree_stones_light_1359768_3840x2400.jpg"
-
 [widget.clock]
 format = "{:%H:%M %A %d/%m/%Y}"
 
