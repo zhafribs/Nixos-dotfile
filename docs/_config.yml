@@ -1,0 +1,3 @@
+title: NixOS flake
+description: Portable, per-machine NixOS configuration
+theme: jekyll-theme-primer

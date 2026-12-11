@@ -1,6 +1,7 @@
 # NixOS flake — one repo, any CPU/GPU
 
 [![check](https://github.com/zhafribs/Nixos-dotfile/actions/workflows/check.yml/badge.svg)](https://github.com/zhafribs/Nixos-dotfile/actions/workflows/check.yml)
+[Documentation](https://zhafribs.github.io/Nixos-dotfile/)
 
 Portable, per-machine NixOS configuration. A **profile** describes the CPU,
 GPU and form factor; `activate.sh` detects the current machine, writes the
@@ -253,6 +254,8 @@ nixos-btw/
 ├── .opencode/
 │   └── skills/nixos-btw/     # project skill loaded when working here
 ├── docs/
+│   ├── _config.yml           # GitHub Pages site config
+│   ├── index.md              # Pages landing page
 │   ├── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
 │   ├── ARCHITECTURE.md       # module map and where to add things
 │   └── umbriel-keybinds.md   # Umbriel formula, current map and free slots
