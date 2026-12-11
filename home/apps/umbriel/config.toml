@@ -67,7 +67,7 @@ scale = 1.0
 "Mod+Down" = "window-focus-down"
 "Mod+grave" = "window-focus-last"
 "Mod+Shift+F" = "window-toggle-fullscreen"
-"Mod+Shift+V" = "window-toggle-floating"
+"Mod+Ctrl+V" = "window-toggle-floating"
 "Mod+Ctrl+Up" = "window-move-up"
 "Mod+Ctrl+Down" = "window-move-down"
 
@@ -79,13 +79,14 @@ scale = 1.0
 "Mod+Alt+C" = "window-center"
 
 # Columns
-"Mod+F" = "window-toggle-maximize-to-edges"
+"Mod+F" = "window-toggle-maximize"
 "Mod+R" = "window-cycle-primary-extent"
 "Mod+Shift+R" = "window-cycle-primary-extent-back"
-"Mod+BracketLeft" = "window-consume-or-expel-left"
-"Mod+BracketRight" = "window-consume-or-expel-right"
-"Mod+Comma" = "window-consume-left"
-"Mod+Period" = "window-consume-or-expel-right"
+# Consume or expel the focused column's window.
+"Mod+Ctrl+Alt+Left" = "window-consume-or-expel-left"
+"Mod+Ctrl+Alt+Right" = "window-consume-or-expel-right"
+"Mod+Ctrl+Alt+WheelUp" = "window-consume-or-expel-left"
+"Mod+Ctrl+Alt+WheelDown" = "window-consume-or-expel-right"
 "Mod+Equal" = "window-modify-primary-extent +0.1"
 "Mod+Minus" = "window-modify-primary-extent -0.1"
 "Mod+Left" = "window-focus-left"
@@ -102,13 +103,13 @@ scale = 1.0
 "Mod+Ctrl+WheelDown" = "column-move-right"
 "Mod+Shift+Alt+Left" = "window-swap-left"
 "Mod+Shift+Alt+Right" = "window-swap-right"
+"Mod+Shift+Alt+WheelUp" = "window-swap-left"
+"Mod+Shift+Alt+WheelDown" = "window-swap-right"
 "Mod+G" = "column-toggle-tabbed"
 
-# Tab groups: left/right focus or move the tab inside the group.
+# Tab groups: left/right focus the tab inside the group.
 "Mod+Alt+Left" = "column-focus-tab-previous"
 "Mod+Alt+Right" = "column-focus-tab-next"
-"Mod+Ctrl+Alt+Left" = "column-move-tab-previous"
-"Mod+Ctrl+Alt+Right" = "column-move-tab-next"
 
 # Workspaces
 "Mod+1" = "workspace-switch 1"
