@@ -40,7 +40,6 @@ scale = 1.0
 "Mod+C" = { action = "spawn gnome-calculator", repeat = false }
 "Mod+E" = { action = "spawn luciole", repeat = false }
 "Mod+N" = { action = "spawn bijiben", repeat = false }
-"Mod+P" = { action = "spawn hyprpicker -a -n", repeat = false }
 "Mod+T" = { action = "spawn kitty", repeat = false }
 "Mod+Y" = { action = "spawn gnome-text-editor --new-window", repeat = false }
 "Ctrl+Shift+Escape" = { action = "spawn kitty -e btop", repeat = false }
@@ -59,7 +58,6 @@ scale = 1.0
 "Mod+Shift+Slash" = { action = "spawn noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet", repeat = false }
 "Mod+Alt+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }
 "Alt+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
-"Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
 
 # Windows
 "Mod+Q" = "window-close"

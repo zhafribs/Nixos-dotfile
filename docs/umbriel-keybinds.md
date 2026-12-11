@@ -123,7 +123,6 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+C` / `XF86Calculator` | Calculator |
 | `Mod+E` | Luciole |
 | `Mod+N` | Notes |
-| `Mod+P` | Colour picker (same as `Mod+Shift+C`) |
 | `Mod+T` | Terminal |
 | `Mod+Y` | Text editor |
 | `Ctrl+Shift+Escape` | btop |
@@ -139,7 +138,6 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Space` | Launcher |
 | `Mod+Tab` | Window switcher |
 | `Alt+Tab` | Window switcher reverse |
-| `Alt+Shift+Tab` | Window switcher reverse |
 | `Mod+Shift+A` | Notifications |
 | `Mod+Shift+L` | Lock screen |
 | `Mod+Shift+Q` | Session menu |
