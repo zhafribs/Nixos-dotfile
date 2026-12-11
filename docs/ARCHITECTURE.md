@@ -32,7 +32,7 @@ easier to trace and debug for two machines.
 - **A desktop app** → `modules/desktop/apps.nix`.
 - **A desktop service** (Bluetooth, printing, power) → `modules/desktop/services.nix`.
 - **A Niri setting** → `home/niri/settings.nix`; a window rule → `home/niri/rules.nix`.
-- **A keybind** → the matching `home/niri/binds/<section>.nix`; the renderer is `home/niri/binds/default.nix`.
+- **A keybind** → the matching `home/niri/binds/<section>.nix`; the renderer is `home/niri/binds/default.nix`. The Umbriel port lives in `home/apps/umbriel/config.toml`; its current map and unbound actions are in `docs/umbriel-keybinds.md`.
 - **A Home Manager app config** → `home/files.nix` for symlinks, or a new module imported from `home/default.nix`.
 - **A new host** → `bash activate.sh --detect` then `activate.sh --host <name> --profile <profile>`; keep `default.nix` thin.
 
