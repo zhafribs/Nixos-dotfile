@@ -14,7 +14,6 @@ end = [
     "spacer_1",
     "tray",
     "nix-monitor",
-    "keybinds",
     "notifications",
     "brightness",
     "bluetooth",
@@ -146,9 +145,6 @@ path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
 [widget.clock]
 format = "{:%H:%M %A %d/%m/%Y}"
-
-[widget.keybinds]
-type = "kenn/keybind-cheatsheet:keybinds"
 
 [widget.launcher]
 enabled = false
