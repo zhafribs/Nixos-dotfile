@@ -150,8 +150,8 @@ scale = 1.0
 # Reorder the current workspace.
 "Mod+Ctrl+Shift+Up" = "workspace-move-up"
 "Mod+Ctrl+Shift+Down" = "workspace-move-down"
-"Mod+Ctrl+Shift+WheelUp" = "workspace-move-up"
-"Mod+Ctrl+Shift+WheelDown" = "workspace-move-down"
+"Mod+Ctrl+Shift+Alt+WheelUp" = "workspace-move-up"
+"Mod+Ctrl+Shift+Alt+WheelDown" = "workspace-move-down"
 
 # Cycle the workspace layout (inside the current workspace).
 "Mod+Alt+L" = "workspace-set-layout toggle scrolling dwindle master stacking"
@@ -159,6 +159,8 @@ scale = 1.0
 # Move the whole column to the previous/next workspace.
 "Mod+Shift+Page_Up" = "column-move-to-workspace-previous"
 "Mod+Shift+Page_Down" = "column-move-to-workspace-next"
+"Mod+Shift+Ctrl+WheelUp" = "column-move-to-workspace-previous"
+"Mod+Shift+Ctrl+WheelDown" = "column-move-to-workspace-next"
 
 # Move the focused column (the whole group) to a numbered workspace.
 "Mod+Shift+Ctrl+1" = "column-move-to-workspace 1"

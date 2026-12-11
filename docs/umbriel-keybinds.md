@@ -27,6 +27,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 - **Up/Down = vertical**: window focus, window move, workspace order.
 - **WheelUp/WheelDown = Left/Right** for horizontal actions.
 - **Shift+WheelUp/Down = Shift+Up/Down** for workspace navigation.
+- On the `Ctrl+Shift` layer, Wheel moves the column to the previous/next workspace; workspace reordering uses `Ctrl+Shift+Alt+Wheel`.
 
 ### Brackets and numbers
 
@@ -97,8 +98,9 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Shift+Alt+Down` / `Mod+Shift+Alt+WheelDown` | Move window to next workspace |
 | `Mod+Shift+Ctrl+1..9` | Move focused column to workspace |
 | `Mod+Shift+Page_Up` / `Mod+Shift+Page_Down` | Move column to previous / next workspace |
-| `Mod+Ctrl+Shift+Up` / `Mod+Ctrl+Shift+WheelUp` | Reorder workspace up |
-| `Mod+Ctrl+Shift+Down` / `Mod+Ctrl+Shift+WheelDown` | Reorder workspace down |
+| `Mod+Shift+Ctrl+WheelUp` / `Mod+Shift+Ctrl+WheelDown` | Move column to previous / next workspace |
+| `Mod+Ctrl+Shift+Up` / `Mod+Ctrl+Shift+Alt+WheelUp` | Reorder workspace up |
+| `Mod+Ctrl+Shift+Down` / `Mod+Ctrl+Shift+Alt+WheelDown` | Reorder workspace down |
 | `Mod+Alt+L` | Cycle workspace layout |
 | `Mod+O` | Toggle overview |
 | `Mod+Ctrl+D` | Spawn Discord on its named workspace |
@@ -186,8 +188,9 @@ This map is Umbriel-first. The old Niri comparison is in git history.
 - Tab move uses `Mod+Ctrl+Alt+BracketLeft/Right`.
 - Column first/last move uses `Mod+Ctrl+Home/End`.
 - Layout cycle is `Mod+Alt+L`; overview is `Mod+O`.
-- `Mod+Shift+Page_Up/Page_Down` moves the column to another workspace;
-  `Mod+Ctrl+Shift+Up/Down` reorders the workspace itself.
+- `Mod+Shift+Page_Up/Page_Down` and `Mod+Shift+Ctrl+WheelUp/Down` move the
+  column to another workspace; `Mod+Ctrl+Shift+Up/Down` and
+  `Mod+Ctrl+Shift+Alt+WheelUp/Down` reorder the workspace itself.
 
 ## Reference setups
 
