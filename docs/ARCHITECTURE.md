@@ -16,7 +16,7 @@ easier to trace and debug for two machines.
 | `modules/desktop/` | Niri, Noctalia, greeter, audio, desktop services, session env, apps, OBS |
 | `modules/gaming/` | Steam/Proton/Gamescope and GameMode/MangoHud/vkBasalt |
 | `modules/theming.nix` | Stylix palette, fonts, cursor |
-| `modules/rustdesk.nix` | RustDesk service and firewall |
+| `modules/rustdesk.nix` | RustDesk unattended service ([details](rustdesk.md)) |
 | `modules/home.nix` | Home Manager NixOS-module wiring |
 | `home/` | Per-user configuration and real app config files |
 | `hosts/<name>/` | Machine-specific settings, generated profile and disk config |

@@ -10,6 +10,7 @@ host profile, and builds it.
 
 - [Repository, install guide and README](https://github.com/zhafribs/Nixos-dotfile)
 - [Architecture](ARCHITECTURE.md) — module map and where to add things
+- [RustDesk unattended](rustdesk.md) — DRM/KMS capture, uinput, sudo shim, Niri/Umbriel
 - [Umbriel keybinds](umbriel-keybinds.md) — formula, current map and free slots
 - [Inspiration](INSPIRATION.md) — reference NixOS, Niri and Noctalia setups
 

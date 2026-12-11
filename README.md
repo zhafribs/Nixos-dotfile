@@ -258,6 +258,7 @@ nixos-btw/
 │   ├── index.md              # Pages landing page
 │   ├── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
 │   ├── ARCHITECTURE.md       # module map and where to add things
+│   ├── rustdesk.md           # unattended RustDesk: DRM/KMS, uinput, sudo shim
 │   └── umbriel-keybinds.md   # Umbriel formula, current map and free slots
 ├── modules/
 │   ├── default.nix           # domain import hub
@@ -537,7 +538,9 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   captures via DRM/KMS instead of the portal because niri's GNOME portal
   backend provides `ScreenCast` but not `RemoteDesktop`
   (`rustdesk/rustdesk#16077`). `rustdesk.service` runs the capture service;
-  the tray app starts from niri. This also works at the greetd login screen.
+  the tray app starts from Niri/Umbriel. This also works at the greetd login
+  screen. How the DRM capture, `uinput`, sudo shim and config handoff work:
+  [docs/rustdesk.md](docs/rustdesk.md).
 
 The niri config is generated from `home/niri/*.nix`: `settings.nix` (input,
 output, layout, autostart), `binds/` (keybinds as data), and `rules.nix`
