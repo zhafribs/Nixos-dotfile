@@ -33,3 +33,13 @@ jobs:
         run: nix fmt -- --check .
       - name: Lint
         run: nix develop --command statix check .
+
+  sops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Check sops file is encrypted
+        run: |
+          set -o pipefail
+          nix develop --command sops filestatus secrets/secrets.yaml | grep -q '"encrypted":true'

@@ -1,5 +1,7 @@
 # NixOS flake — one repo, any CPU/GPU
 
+[![check](https://github.com/zhafribs/Nixos-dotfile/actions/workflows/check.yml/badge.svg)](https://github.com/zhafribs/Nixos-dotfile/actions/workflows/check.yml)
+
 Portable, per-machine NixOS configuration. A **profile** describes the CPU,
 GPU and form factor; `activate.sh` detects the current machine, writes the
 matching profile into a host folder, and builds it. Only the hardware that is
@@ -247,7 +249,7 @@ nixos-btw/
 ├── mfc-j3540dw.md            # Brother printer notes + driverless 600 dpi test
 ├── statix.toml               # lint config
 ├── .envrc                    # `use flake` for direnv/nix-direnv
-├── .github/workflows/        # eval, lint, build, update, format
+├── .github/workflows/        # eval, lint, sops, update, format
 ├── .opencode/
 │   └── skills/nixos-btw/     # project skill loaded when working here
 ├── docs/
@@ -681,10 +683,11 @@ Niri extras: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
   deadnix, nh, nom, glow, gitleaks), `nix flake check --no-build`, and
   `nix run nixpkgs#statix -- check .`. `gitleaks detect --source .` scans the
   repo for committed secrets.
-- **CI**: `.github/workflows/check.yml` evaluates and lints both hosts;
-  `update.yml` updates the lock weekly; `format.yml` is a manual formatter.
-  The full system build stays local because GitHub runners lack the disk for
-  the Steam/NVIDIA/KDE closure.
+- **CI**: `.github/workflows/check.yml` runs on every push and pull request;
+  it evaluates and lints both hosts and verifies `secrets/secrets.yaml` is
+  sops-encrypted. `update.yml` updates the lock weekly; `format.yml` is a
+  manual formatter. The full system build stays local because GitHub runners
+  lack the disk for the Steam/NVIDIA/KDE closure.
 
 ## Gaming
 
