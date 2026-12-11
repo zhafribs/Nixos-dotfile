@@ -61,6 +61,7 @@ in {
     kdePackages.kde-cli-tools
     gnome-text-editor
     gnome-notes
+    evolution-data-server
     gnome-calculator
     qview
     imv

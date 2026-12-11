@@ -42,7 +42,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 
 1. **“Mod looks, Ctrl moves, Shift crosses.”**
 2. **“Alt is tabs/floats; Ctrl+Alt is consume/expel and tab moves.”**
-3. **“No Shift inside a workspace — Shift only when a workspace is the destination.”**
+3. **“No Shift for focus or movement inside a workspace — Shift is for workspaces, plus the fullscreen exception.”**
 
 `grave` is the backtick/tilde key (<kbd>`</kbd>), above Tab and left of <kbd>1</kbd>.
 
@@ -66,7 +66,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 |---|---|
 | `Mod+Q` | Close window |
 | `Mod+Alt+Q` | Force-kill window |
-| `Mod+Alt+F` | Toggle fullscreen |
+| `Mod+Shift+F` | Toggle fullscreen |
 | `Mod+Ctrl+V` | Toggle floating |
 | `Mod+Alt+P` | Pin above others |
 | `Mod+Alt+C` | Center floating window |
@@ -123,7 +123,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+C` / `XF86Calculator` | Calculator |
 | `Mod+E` | Luciole |
 | `Mod+N` | Notes |
-| `Mod+P` | Colour picker |
+| `Mod+P` | Colour picker (same as `Mod+Shift+C`) |
 | `Mod+T` | Terminal |
 | `Mod+Y` | Text editor |
 | `Ctrl+Shift+Escape` | btop |
@@ -137,7 +137,8 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+X` | Control centre |
 | `Mod+Z` | Noctalia settings |
 | `Mod+Space` | Launcher |
-| `Mod+Tab` / `Alt+Tab` | Window switcher |
+| `Mod+Tab` | Window switcher |
+| `Alt+Tab` | Window switcher reverse |
 | `Alt+Shift+Tab` | Window switcher reverse |
 | `Mod+Shift+A` | Notifications |
 | `Mod+Shift+L` | Lock screen |
@@ -157,7 +158,6 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Shift+G` | Scan QR code |
 | `Mod+Shift+C` | Pick colour |
 | `Mod+Shift+M` | Recognise playing music |
-| `Mod+Shift+E` | Quit session |
 | `Ctrl+Alt+Delete` | Quit session |
 | `Mod+Shift+P` | Power off monitors |
 | `Alt+F4` | Switch mic: Discord / TeamSpeak |
@@ -183,7 +183,7 @@ This map is Umbriel-first. The old Niri comparison is in git history.
 
 - `Shift` is the workspace layer; `Mod+1..9` no longer switches workspace.
 - `WheelUp/Down` is horizontal, same as `Left/Right`; `WheelLeft/Right` is unused.
-- `Mod+F` maximises the column; `Mod+Alt+F` is fullscreen.
+- `Mod+F` maximises the column; `Mod+Shift+F` is fullscreen.
 - Swap uses `Mod+Alt+BracketLeft/Right`.
 - Tab move uses `Mod+Ctrl+Alt+BracketLeft/Right`.
 - Column first/last move uses `Mod+Ctrl+Home/End`.

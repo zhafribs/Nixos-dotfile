@@ -58,7 +58,7 @@ scale = 1.0
 "Mod+Shift+W" = { action = "spawn noctalia msg panel-toggle wallpaper", repeat = false }
 "Mod+Shift+Slash" = { action = "spawn noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet", repeat = false }
 "Mod+Alt+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }
-"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }
+"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
 "Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
 
 # Windows
@@ -66,7 +66,7 @@ scale = 1.0
 "Mod+Up" = "window-focus-up"
 "Mod+Down" = "window-focus-down"
 "Mod+grave" = "window-focus-last"
-"Mod+Alt+F" = "window-toggle-fullscreen"
+"Mod+Shift+F" = "window-toggle-fullscreen"
 "Mod+Ctrl+V" = "window-toggle-floating"
 "Mod+Ctrl+Up" = "window-move-up"
 "Mod+Ctrl+Down" = "window-move-down"
@@ -189,7 +189,6 @@ scale = 1.0
 "Mod+Shift+M" = { action = "spawn songrec-grab", repeat = false }
 
 # System
-"Mod+Shift+E" = "session-quit"
 "Mod+Shift+P" = "dpms-off"
 "Ctrl+Alt+Delete" = "session-quit"
 
