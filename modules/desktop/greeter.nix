@@ -18,6 +18,10 @@
     };
   };
 
+  # Umbriel as an additional compositor session. The greeter sorts sessions
+  # alphabetically by Name, so it appears after Niri and Steam.
+  services.displayManager.sessionPackages = [pkgs.umbriel];
+
   # The greeter's own wlroots compositor needs DRM/input devices.
   users.users.greeter.extraGroups = ["video" "render" "input"];
 
