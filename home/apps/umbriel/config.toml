@@ -159,3 +159,107 @@ scale = 1.0
 
 # Other
 "Mod+Alt+V" = "window-focus-switch-floating"
+
+# Rounded windows (matches the Niri geometry-corner-radius).
+[appearance]
+corner_radius = 10
+
+# Named workspace used by the Discord rule below.
+[[workspace]]
+name = "discord"
+
+# Blur every normal window; specific rules turn it off for games.
+[[window_rule]]
+blur = true
+
+# Dim inactive windows like the Niri 0.85 rule.
+[[window_rule]]
+match.is_focused = false
+opacity = 0.85
+
+[[window_rule]]
+match.is_focused = true
+opacity = 1.0
+
+# Noctalia's settings window floats at a fixed size.
+[[window_rule]]
+match.app_id = '^dev\.noctalia\.Noctalia$'
+default_floating = true
+default_floating_size_px = {width = 1080, height = 920}
+
+# Discord opens on its named workspace; Mod+Ctrl+D spawns it.
+[[window_rule]]
+match.app_id = ["^discord$", '^com\.discordapp\.Discord$']
+default_workspace = "discord"
+
+# Picture-in-Picture floats without stealing focus.
+[[window_rule]]
+match.title = '^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$'
+default_floating = true
+default_focused = false
+focus_on_activate = false
+
+# Steam and gamescope games open fullscreen.
+[[window_rule]]
+match.app_id = '^steam_app_.*$'
+default_fullscreen = true
+
+[[window_rule]]
+match.app_id = "^gamescope$"
+default_fullscreen = true
+
+# Steam popups float.
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = "^(Friends List)$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = '^(Launching\.{3})$'
+default_floating = true
+
+# Steam toasts: float bottom-right, never take focus.
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = '^notificationtoasts_\d+_desktop$'
+default_floating = true
+default_focused = false
+default_position = {x = 10, y = 10, anchor = "bottom_right"}
+
+# Wine/Proton helper windows.
+[[window_rule]]
+match.app_id = '.*\.exe$'
+default_floating = true
+
+# Calculator.
+[[window_rule]]
+match.app_id = '^(org\.gnome\.Calculator|gnome-calculator)$'
+default_floating = true
+default_floating_size_px = {width = 420, height = 680}
+
+# Utility dialogs.
+[[window_rule]]
+match.app_id = "^(qt6ct|nwg-look|kvantummanager)$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^(org.pulseaudio.pavucontrol|blueman-manager|nm-connection-editor)$"
+default_floating = true
+
+[[window_rule]]
+match.title = '^(Winetricks.*|Protontricks.*|Open|Save As|Choose Files|Confirm to replace files|File Operation Progress|Authentication Required)$'
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^xdg-desktop-portal-gtk$"
+default_floating = true
+
+# Fullscreen games keep direct scanout: no rounding, border, shadow or blur.
+[[window_rule]]
+match.app_id = '^(gamescope|steam_app_[0-9]+|wine|wine64|lutris|net\.lutris\..*|heroic|com\.heroicgameslauncher\.hgl)$'
+corner_radius = 0
+border_width = 0
+outer_border_width = 0
+shadow = false
+blur = false
