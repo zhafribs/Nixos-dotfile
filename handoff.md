@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 Repo: ~/nixos-btw
-HEAD at writing: 851f2ac
+HEAD at writing: 5368718
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -183,6 +183,24 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; it now
   has both HDMI-A-1 and eDP-1 wallpaper entries. Monitor/favourite paths are
   machine-specific and harmless.
+
+### Umbriel session
+
+- Umbriel is installed as a greeter session (third after Niri and Steam) and
+  runs from its own user unit (`systemd.packages = [pkgs.umbriel]` in
+  `modules/desktop/greeter.nix`).
+- Config: `home/apps/umbriel/config.toml`, symlinked to
+  `~/.config/umbriel/config.toml` by `home/files.nix`. It starts Noctalia and
+  the tray apps, and ports the Niri keymap and window rules.
+- `docs/umbriel-keybinds.md` maps every Niri key to its Umbriel action and
+  lists the Umbriel actions that are still unbound, with an empty "Your key"
+  column. `docs/ARCHITECTURE.md` points here.
+- Validate with `XDG_CONFIG_HOME=<dir-with-umbriel/config.toml> umbriel config
+  validate`; `-c` does not work for `config validate`. Reload normal rules with
+  `umbriel config-replace ~/.config/umbriel/config.toml`; autostart and
+  `[[workspace]]` changes need a session restart.
+- Noctalia layer rules (bar/panel blur) are not ported yet; normal window rules
+  are.
 
 ### Fonts (Word / Office documents)
 
@@ -371,7 +389,11 @@ bash -n activate.sh scripts/*.sh
   add a public key for ordinary SSH.
 - If the PhoneBox settings/panel should open in a browser from the phone, run
   `tailscale serve --bg 8765`; the HTTPS certificate alone does not serve a page.
-- The laptop is not on Tailscale yet.
+- Both hosts are on Tailscale now; the laptop is `nixos-work`
+  (`100.100.239.6`) with key expiry disabled. The desktop still needs either
+  the user age key copied to it or its SSH host key added to `.sops.yaml` +
+  `sops updatekeys` before sops secrets decrypt there; its Tailscale auth key
+  also needs to be reusable (or a new key issued) and key expiry disabled.
 
 ## Next project: second-hand server
 
