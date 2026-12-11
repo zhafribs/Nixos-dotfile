@@ -29,5 +29,5 @@ in {
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/home/apps/niri/noctalia.kdl";
 
   xdg.configFile."niri/scripts/output-refresh.sh".source =
-    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/home/apps/niri/scripts/output-refresh.sh";
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/scripts/output-refresh.sh";
 }
