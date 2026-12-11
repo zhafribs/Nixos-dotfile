@@ -51,6 +51,13 @@ in {
     # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
     kitty
     luciole
+    # Luciole preview helpers: PDF, 7z, thumbnailer sandbox, image loaders,
+    # and terminal actions.
+    poppler-utils
+    _7zz
+    bubblewrap
+    glycin-loaders
+    xdg-terminal-exec
     kdePackages.kde-cli-tools
     gnome-text-editor
     gnome-notes

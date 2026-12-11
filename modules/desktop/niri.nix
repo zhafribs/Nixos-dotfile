@@ -1,5 +1,9 @@
 # Niri compositor and its session wrapper.
-{pkgs, ...}: let
+{
+  pkgs,
+  lib,
+  ...
+}: let
   # niri 26.04's session script still calls the deprecated bare
   # `systemctl --user import-environment`, which prints a warning on the login
   # VT. Backport upstream's dbus call to the installed script so the cached
@@ -31,6 +35,11 @@ in {
   # Use the GTK portal for file dialogs (Luciole is the file manager, not
   # Nautilus).
   programs.niri.useNautilus = false;
+
+  # Prefer Luciole's Open/Save dialogs, falling back to GTK.
+  xdg.portal.extraPortals = [pkgs.luciole];
+  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" =
+    lib.mkForce ["luciole" "gtk"];
 
   # niri's NixOS module leaves XWayland disabled; Steam and most games need it.
   programs.xwayland.enable = true;
