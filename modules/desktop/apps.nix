@@ -74,6 +74,7 @@ in {
 
     # Office / creative
     onlyoffice
+    (callPackage ../../pkgs/mailcraft {})
 
     # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
     proton-drive
