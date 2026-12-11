@@ -11,6 +11,8 @@ autostart = [
   "rustdesk --tray",
   "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec proton-drive-gui'",
 ]
+# Umbriel's built-in startup keybind overlay; Noctalia's bar widget replaces it.
+show_cheatsheet = false
 
 [input.keyboard]
 layout = "us"

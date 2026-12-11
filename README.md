@@ -630,6 +630,9 @@ Alt handles tabs/floats, Shift is the workspace layer**. The full map, wheel
 pairs and unbound actions are in
 [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 
+Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`); the
+Noctalia keybind bar widget and the `Mod+Shift+Slash` cheatsheet panel remain.
+
 Noctalia's own settings are configured in its UI and stored at runtime
 (`~/.local/state/noctalia`). The greeter keyboard layout follows
 `my.keyboardLayout`; its cursor theme is Bibata.
