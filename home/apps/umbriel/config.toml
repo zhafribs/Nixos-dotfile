@@ -75,6 +75,9 @@ scale = 1.0
 "Mod+Alt+Q" = "window-kill"
 "Mod+Alt+P" = "window-toggle-pinned"
 
+# Center a floating window.
+"Mod+Alt+C" = "window-center"
+
 # Columns
 "Mod+F" = "window-toggle-maximize-to-edges"
 "Mod+R" = "window-cycle-primary-extent"
@@ -97,6 +100,8 @@ scale = 1.0
 "Mod+Ctrl+Right" = "column-move-right"
 "Mod+Ctrl+WheelUp" = "column-move-left"
 "Mod+Ctrl+WheelDown" = "column-move-right"
+"Mod+Shift+Alt+Left" = "window-swap-left"
+"Mod+Shift+Alt+Right" = "window-swap-right"
 "Mod+G" = "column-toggle-tabbed"
 
 # Tab groups: left/right focus or move the tab inside the group.
@@ -143,6 +148,13 @@ scale = 1.0
 "Mod+Ctrl+Shift+WheelUp" = "workspace-move-up"
 "Mod+Ctrl+Shift+WheelDown" = "workspace-move-down"
 
+# Cycle the workspace layout.
+"Mod+Alt+L" = "workspace-set-layout toggle scrolling dwindle master stacking"
+
+# Move the whole column to the previous/next workspace.
+"Mod+Shift+Page_Up" = "column-move-to-workspace-previous"
+"Mod+Shift+Page_Down" = "column-move-to-workspace-next"
+
 # Move the focused column (the whole group) to a numbered workspace.
 "Mod+Shift+Ctrl+1" = "column-move-to-workspace 1"
 "Mod+Shift+Ctrl+2" = "column-move-to-workspace 2"
@@ -153,6 +165,10 @@ scale = 1.0
 "Mod+Shift+Ctrl+7" = "column-move-to-workspace 7"
 "Mod+Shift+Ctrl+8" = "column-move-to-workspace 8"
 "Mod+Shift+Ctrl+9" = "column-move-to-workspace 9"
+
+# Scratchpad (the implicit "default" pad).
+"Mod+Alt+S" = "window-toggle-scratchpad"
+"Mod+Alt+Space" = "scratchpad-toggle"
 
 # Screenshots
 "Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }

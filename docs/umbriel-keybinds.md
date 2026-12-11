@@ -117,14 +117,14 @@ Working reference for the Niri keymap and the Umbriel port (2026-12-11).
 | Workspaces | `Mod+Shift+Ctrl+7` | Move column to workspace 7 | `Mod+Shift+Ctrl+7` | `column-move-to-workspace 7` |  |
 | Workspaces | `Mod+Shift+Ctrl+8` | Move column to workspace 8 | `Mod+Shift+Ctrl+8` | `column-move-to-workspace 8` |  |
 | Workspaces | `Mod+Shift+Ctrl+9` | Move column to workspace 9 | `Mod+Shift+Ctrl+9` | `column-move-to-workspace 9` |  |
-| Workspaces | `Mod+Shift+Ctrl+Down` | Move column to workspace down | — | `column-move-to-workspace-next` | keys now reorder workspaces |
-| Workspaces | `Mod+Shift+Ctrl+Up` | Move column to workspace up | — | `column-move-to-workspace-previous` | keys now reorder workspaces |
-| Workspaces | `Mod+Shift+Ctrl+WheelScrollDown` | Move column to workspace down | — | `column-move-to-workspace-next` | keys now reorder workspaces |
-| Workspaces | `Mod+Shift+Ctrl+WheelScrollUp` | Move column to workspace up | — | `column-move-to-workspace-previous` | keys now reorder workspaces |
+| Workspaces | `Mod+Shift+Ctrl+Down` | Move column to workspace down | `Mod+Shift+Page_Down` | `column-move-to-workspace-next` | Niri key now reorders workspaces |
+| Workspaces | `Mod+Shift+Ctrl+Up` | Move column to workspace up | `Mod+Shift+Page_Up` | `column-move-to-workspace-previous` | Niri key now reorders workspaces |
+| Workspaces | `Mod+Shift+Ctrl+WheelScrollDown` | Move column to workspace down | `Mod+Shift+Page_Down` | `column-move-to-workspace-next` | Niri key now reorders workspaces |
+| Workspaces | `Mod+Shift+Ctrl+WheelScrollUp` | Move column to workspace up | `Mod+Shift+Page_Up` | `column-move-to-workspace-previous` | Niri key now reorders workspaces |
 
 ## Umbriel-only bindings
 
-These have no Niri counterpart. They cover tab movement, quick back-and-forth, column ends, and window force-close/pin.
+These have no Niri counterpart. They cover tab movement, quick back-and-forth, column ends, window force-close/pin, the scratchpad, layout cycling, window swap and centering.
 
 | Umbriel key | Action | What it does |
 |---|---|---|
@@ -140,6 +140,12 @@ These have no Niri counterpart. They cover tab movement, quick back-and-forth, c
 | `Mod+Shift+End` | `column-move-to-last` | Move the focused column to the last position |
 | `Mod+Alt+Q` | `window-kill` | Forcefully close the focused window's client |
 | `Mod+Alt+P` | `window-toggle-pinned` | Pin the focused window above other windows |
+| `Mod+Alt+S` | `window-toggle-scratchpad` | Move the focused window to or from the scratchpad |
+| `Mod+Alt+Space` | `scratchpad-toggle` | Show or hide all scratchpad windows |
+| `Mod+Alt+L` | `workspace-set-layout toggle scrolling dwindle master stacking` | Cycle the workspace layout |
+| `Mod+Shift+Alt+Left` | `window-swap-left` | Swap with the window to the left |
+| `Mod+Shift+Alt+Right` | `window-swap-right` | Swap with the window to the right |
+| `Mod+Alt+C` | `window-center` | Center the focused floating window |
 
 ## Umbriel actions with no binding
 
@@ -183,7 +189,6 @@ Fill the last column for the ones you want.
 | Move & size | `layout-scroll-right` | Scroll the strip toward its end | — |  |
 | Move & size | `layout-scroll-up` | Scroll the strip toward its start | — |  |
 | Move & size | `layout-toggle-split` | Toggle the focused tile's dwindle split direction | — |  |
-| Move & size | `window-center` | Center the focused floating window on its output | — |  |
 | Move & size | `window-clear-region` | Restore the window's normal position and size | — |  |
 | Move & size | `window-consume-from-left` | Pull the left column's window into the focused column | — |  |
 | Move & size | `window-consume-from-right` | Pull the right column's window into the focused column | — |  |
@@ -215,10 +220,8 @@ Fill the last column for the ones you want.
 | Move & size | `window-set-region` | Place the stacking window in a half or quarter | — |  |
 | Move & size | `window-set-secondary-extent` | Set the focused area's secondary extent fraction | — |  |
 | Move & size | `window-swap-down` | Swap with the window below | — |  |
-| Move & size | `window-swap-left` | Swap with the window to the left | — |  |
 | Move & size | `window-swap-next` | Swap with the next window in layout order | — |  |
 | Move & size | `window-swap-previous` | Swap with the previous window in layout order | — |  |
-| Move & size | `window-swap-right` | Swap with the window to the right | — |  |
 | Move & size | `window-swap-up` | Swap with the window above | — |  |
 | Windows | `column-hide-tab-bar` | Hide the focused tab group's bar; its tabs take the space | — |  |
 | Windows | `column-set-display` | Show the rows around the focused window as tabs or stacked | — |  |
@@ -228,14 +231,10 @@ Fill the last column for the ones you want.
 | Windows | `window-restore-minimized` | Restore the latest minimized window on this workspace | — |  |
 | Windows | `window-toggle-maximize` | Toggle full width for the focused column | — |  |
 | Scratchpad | `scratchpad-focus-next` | Focus the next visible scratchpad window | — |  |
-| Scratchpad | `scratchpad-toggle` | Show or hide the selected scratchpad windows | — |  |
 | Scratchpad | `scratchpad-window-show-next` | Show only the next scratchpad window | — |  |
 | Scratchpad | `scratchpad-window-show-previous` | Show only the previous scratchpad window | — |  |
 | Scratchpad | `window-move-to-scratchpad` | Move the focused window into a scratchpad | — |  |
 | Scratchpad | `window-restore-from-scratchpad` | Return a scratchpad window to its saved workspace | — |  |
-| Scratchpad | `window-toggle-scratchpad` | Move the focused window to or from a scratchpad | — |  |
-| Workspaces | `column-move-to-workspace-next` | Move the focused column to the next workspace | `Mod+Shift+Ctrl+Down`, `Mod+Shift+Ctrl+WheelScrollDown` |  |
-| Workspaces | `column-move-to-workspace-previous` | Move the focused column to the previous workspace | `Mod+Shift+Ctrl+Up`, `Mod+Shift+Ctrl+WheelScrollUp` |  |
 | Workspaces | `window-move-to-workspace-silent` | Move the focused window to the selected workspace silently | — |  |
 | Workspaces | `window-move-to-workspace-silent-next` | Move the focused window to the next workspace silently | — |  |
 | Workspaces | `window-move-to-workspace-silent-previous` | Move the focused window to the previous workspace silently | — |  |
@@ -246,7 +245,6 @@ Fill the last column for the ones you want.
 | Workspaces | `workspace-move-to-output-previous` | Move the workspace to the previous output | — |  |
 | Workspaces | `workspace-move-to-output-right` | Move the workspace to the output right | — |  |
 | Workspaces | `workspace-move-to-output-up` | Move the workspace to the output above | — |  |
-| Workspaces | `workspace-set-layout` | Set the active workspace's layout mode | — |  |
 | Workspaces | `workspace-swap-active-output-down` | Swap active workspace windows with the output below | — |  |
 | Workspaces | `workspace-swap-active-output-left` | Swap active workspace windows with the output left | — |  |
 | Workspaces | `workspace-swap-active-output-next` | Swap active workspace windows with the next output | — |  |
@@ -301,6 +299,13 @@ Fill the last column for the ones you want.
 - **Quick back-and-forth:** `Mod+grave` last window; `Mod+Alt+Tab` last workspace.
 - **Column ends:** `Mod+Home/End` focus first/last; `Mod+Shift+Home/End` move the column there.
 - **Force close / pin:** `Mod+Alt+Q` kill; `Mod+Alt+P` pin.
+- **Scratchpad:** `Mod+Alt+S` move the focused window in/out;
+  `Mod+Alt+Space` show/hide the pad.
+- **Layout:** `Mod+Alt+L` cycles scrolling, dwindle, master and stacking.
+- **Swap windows:** `Mod+Shift+Alt+Left/Right` swaps with the left/right window.
+- **Column to adjacent workspace:** `Mod+Shift+Page_Up/Page_Down` moves the
+  whole column to the previous/next workspace.
+- **Center a float:** `Mod+Alt+C`.
 - **Inside a tab group:** `Mod+Alt+Left/Right` focuses the previous/next tab;
   `Mod+Ctrl+Alt+Left/Right` moves the tab. `Mod+Ctrl+Up/Down` still moves the
   window vertically; `Mod+Ctrl+Left/Right` moves the whole column.
