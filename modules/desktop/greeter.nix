@@ -10,7 +10,7 @@
     settings = {
       keyboard.layout = config.my.keyboardLayout;
       keyboard.numlock = true;
-      session.default = "niri";
+      session.default = "umbriel";
     };
     cursorTheme = {
       package = pkgs.bibata-cursors;
@@ -18,8 +18,8 @@
     };
   };
 
-  # Umbriel as an additional compositor session. The greeter sorts sessions
-  # alphabetically by Name, so it appears after Niri and Steam.
+  # Umbriel is the only enabled session right now. Niri and the Steam Gaming
+  # Mode session are disabled in their modules and can be re-enabled later.
   services.displayManager.sessionPackages = [pkgs.umbriel];
 
   # Umbriel's start script runs the compositor as the user unit

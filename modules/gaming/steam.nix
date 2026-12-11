@@ -30,7 +30,8 @@ in {
       dedicatedServer.openFirewall = false;
       localNetworkGameTransfers.openFirewall = true;
 
-      gamescopeSession.enable = true;
+      # Gaming Mode session disabled for now; Steam itself stays enabled.
+      gamescopeSession.enable = false;
       gamescopeSession.env = offloadEnv // protonEnv;
 
       # Proton-GE and Proton-CachyOS (SLR) appear in Steam's compatibility

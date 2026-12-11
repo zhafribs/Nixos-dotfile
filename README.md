@@ -77,7 +77,7 @@ sets its own `networking.hostName`; existing hosts keep their name, and
 `install.sh --fresh` prompts for a name on a new install.
 
 The desktop uses the production NVIDIA driver with **open** kernel modules.
-The laptop uses **PRIME render offload**: Niri/Umbriel and Noctalia run on the Intel GPU,
+The laptop uses **PRIME render offload**: Umbriel and Noctalia run on the Intel GPU,
 games render on the GTX 1050, and the Pascal branch (`legacy_580`, closed
 modules) is selected automatically.
 
@@ -519,10 +519,16 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 
 ## Desktop: Niri, Umbriel + Noctalia
 
-- **Compositor**: `niri` (scrollable tiling Wayland compositor) from nixpkgs.
-- **Umbriel**: an alternative compositor session installed alongside Niri;
-  pick it from the greeter. Its config is `home/apps/umbriel/config.toml` and
-  its keymap is in [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
+> **Currently enabled:** Umbriel only. The Niri session and the Steam Gaming
+> Mode session are disabled in `modules/desktop/niri.nix` and
+> `modules/gaming/steam.nix`; set their `enable` flags back to `true` to
+> restore them, then rebuild.
+
+- **Compositor**: `niri` (scrollable tiling Wayland compositor) from nixpkgs;
+  its session is disabled for now.
+- **Umbriel**: the enabled greeter session. Its config is
+  `home/apps/umbriel/config.toml` and its keymap is in
+  [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
@@ -595,7 +601,8 @@ start at login in the tray. LocalSend and Proton Drive wait for Noctalia's
 the tray and open a window. The Proton Drive sync engine runs as the
 `proton-sync.service` user unit.
 
-Niri keybinds (Umbriel has its own map; see the Umbriel section below):
+Niri keybinds (when the Niri session is re-enabled; Umbriel has its own map in
+the section below):
 
 | Key | Action |
 | --- | --- |

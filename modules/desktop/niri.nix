@@ -27,8 +27,10 @@
       done
     '';
 in {
+  # Session disabled for now; flip enable back to true to restore the Niri
+  # greeter entry. The home-manager config and scripts stay in place.
   programs.niri = {
-    enable = true;
+    enable = false;
     package = niriPatched;
   };
 
