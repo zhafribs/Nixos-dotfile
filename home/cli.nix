@@ -49,6 +49,7 @@ in {
         update = ''
           cd ~/nixos-btw
           bash ~/nixos-btw/scripts/update-phonebox.sh
+          bash ~/nixos-btw/scripts/update-mailcraft.sh
           nix flake update --flake ~/nixos-btw
           and begin
             direnv export fish >/dev/null 2>&1
