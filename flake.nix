@@ -10,6 +10,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Luciole file manager (Noctalia family).
+    luciole = {
+      url = "github:noctalia-dev/luciole";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -64,6 +70,7 @@
     nixpkgs,
     nixos-hardware,
     sops-nix,
+    luciole,
     nix-index-database,
     home-manager,
     stylix,
@@ -85,6 +92,9 @@
         modules = [
           ./hosts/${name}
           ./modules
+          {
+            nixpkgs.overlays = [luciole.overlays.default];
+          }
           sops-nix.nixosModules.sops
           nix-index-database.nixosModules.default
           stylix.nixosModules.stylix

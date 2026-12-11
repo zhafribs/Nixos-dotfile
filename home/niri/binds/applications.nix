@@ -12,8 +12,8 @@
         action = ''spawn "gnome-calculator"'';
       };
       "Mod+E" = {
-        title = "Dolphin";
-        action = ''spawn "dolphin"'';
+        title = "Luciole";
+        action = ''spawn "luciole"'';
       };
       "Mod+N" = {
         title = "Notes";

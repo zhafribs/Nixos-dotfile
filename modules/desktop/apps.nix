@@ -50,7 +50,7 @@ in {
   environment.systemPackages = with pkgs; [
     # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
     kitty
-    kdePackages.dolphin
+    luciole
     kdePackages.kde-cli-tools
     gnome-text-editor
     gnome-notes

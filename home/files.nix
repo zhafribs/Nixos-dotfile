@@ -63,8 +63,8 @@ in {
   '';
 
   # KDE caches desktop entries, and the system OnlyOffice entry embeds the
-  # store path, so a Dolphin left open across a rebuild launches the previous
-  # binary. Shadow it with a user entry whose Exec is the stable
+  # store path, so a file manager left open across a rebuild can launch the
+  # previous binary. Shadow it with a user entry whose Exec is the stable
   # /run/current-system path, then refresh the KDE service cache.
   home.activation.onlyofficeDesktopEntry = lib.hm.dag.entryAfter ["writeBoundary"] ''
     src=/run/current-system/sw/share/applications/onlyoffice-desktopeditors.desktop
@@ -82,8 +82,6 @@ in {
   '';
 
   # Root-level config files from CachyOS (KDE apps).
-  xdg.configFile."dolphinrc".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/dolphinrc";
   xdg.configFile."kdeglobals".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/kdeglobals";
 

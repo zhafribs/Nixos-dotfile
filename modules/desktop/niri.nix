@@ -28,8 +28,8 @@ in {
     package = niriPatched;
   };
 
-  # Use the GTK portal for file dialogs (we use Dolphin as the file manager
-  # instead of Nautilus).
+  # Use the GTK portal for file dialogs (Luciole is the file manager, not
+  # Nautilus).
   programs.niri.useNautilus = false;
 
   # niri's NixOS module leaves XWayland disabled; Steam and most games need it.

@@ -36,7 +36,7 @@
       "image/jxl" = ["com.interversehq.qView.desktop"];
       "image/png" = ["com.interversehq.qView.desktop"];
       "image/webp" = ["com.interversehq.qView.desktop"];
-      "inode/directory" = ["org.kde.dolphin.desktop"];
+      "inode/directory" = ["dev.noctalia.luciole.desktop"];
       "text/plain" = ["org.gnome.TextEditor.desktop"];
       "video/mp4" = ["mpv.desktop"];
       "video/quicktime" = ["mpv.desktop"];

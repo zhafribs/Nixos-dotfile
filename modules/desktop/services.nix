@@ -8,7 +8,7 @@
   services.fwupd.enable = true;
   services.libinput.enable = true;
 
-  # Dolphin: thumbnails, trash, and mount support.
+  # File manager: thumbnails, trash, and mount support.
   services.gvfs.enable = true;
   services.tumbler.enable = true;
 }
