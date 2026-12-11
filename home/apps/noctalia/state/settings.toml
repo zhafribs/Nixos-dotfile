@@ -25,11 +25,9 @@ end = [
     "session"
 ]
 margin_edge = 8
-margin_ends = 30
+margin_ends = 10
 radius_bottom_left = 12
 radius_bottom_right = 12
-radius_top_left = 0
-radius_top_right = 0
 start = [ "summary", "spacer_1", "active_window" ]
 
 [brightness]
