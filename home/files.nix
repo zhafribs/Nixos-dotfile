@@ -7,6 +7,10 @@
 }: let
   repo = "${config.home.homeDirectory}/nixos-btw";
 in {
+  # Keep the wallpaper picker's default folder pointed at the repo copy.
+  home.file."Pictures/Wallpapers".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/Assets/Wallpapers";
+
   # Model for the obs-ai-matting OBS filter (RVM, not bundled upstream).
   xdg.dataFile."obs-ai-matting/models/rvm_resnet50.onnx".source = pkgs.fetchurl {
     url = "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx";
