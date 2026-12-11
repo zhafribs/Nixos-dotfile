@@ -14,7 +14,7 @@ jobs:
   eval:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
       - name: Build the Stylix wallpaper palette
         run: nix build --no-link .#nixosConfigurations.intel-nvidia.config.stylix.generated.json
@@ -27,7 +27,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
       - name: Formatting
         run: nix fmt -- --check .
@@ -37,7 +37,7 @@ jobs:
   sops:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
       - name: Check sops file is encrypted
         run: |
