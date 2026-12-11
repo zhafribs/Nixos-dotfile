@@ -124,7 +124,7 @@ Working reference for the Niri keymap and the Umbriel port (2026-12-11).
 
 ## Umbriel-only bindings
 
-These have no Niri counterpart. They cover moving inside a tab group.
+These have no Niri counterpart. They cover tab movement, quick back-and-forth, column ends, and window force-close/pin.
 
 | Umbriel key | Action | What it does |
 |---|---|---|
@@ -132,6 +132,14 @@ These have no Niri counterpart. They cover moving inside a tab group.
 | `Mod+Alt+Right` | `column-focus-tab-next` | Focus the next tab in the focused tab group |
 | `Mod+Ctrl+Alt+Left` | `column-move-tab-previous` | Move the focused tab one place earlier among its tabs |
 | `Mod+Ctrl+Alt+Right` | `column-move-tab-next` | Move the focused tab one place later among its tabs |
+| `Mod+grave` | `window-focus-last` | Focus the previously focused window |
+| `Mod+Alt+Tab` | `workspace-focus-last` | Focus the previously active workspace |
+| `Mod+Home` | `column-focus-first` | Focus the first column in the workspace |
+| `Mod+End` | `column-focus-last` | Focus the last column in the workspace |
+| `Mod+Shift+Home` | `column-move-to-first` | Move the focused column to the first position |
+| `Mod+Shift+End` | `column-move-to-last` | Move the focused column to the last position |
+| `Mod+Alt+Q` | `window-kill` | Forcefully close the focused window's client |
+| `Mod+Alt+P` | `window-toggle-pinned` | Pin the focused window above other windows |
 
 ## Umbriel actions with no binding
 
@@ -145,8 +153,6 @@ Fill the last column for the ones you want.
 | Screencasting | `screencast-follow-window` | Follow the focused window | — |  |
 | Screencasting | `screencast-set-output` | Share the focused output, or the selected output | — |  |
 | Screencasting | `screencast-set-window` | Share the focused window, or the selected window | — |  |
-| Focus | `column-focus-first` | Focus the first column in the workspace | — |  |
-| Focus | `column-focus-last` | Focus the last column in the workspace | — |  |
 | Focus | `column-focus-tab` | Focus a tab of the focused tab group by its position | — |  |
 | Focus | `output-focus-down` | Focus the output below | — |  |
 | Focus | `output-focus-left` | Focus the output to the left | — |  |
@@ -155,7 +161,6 @@ Fill the last column for the ones you want.
 | Focus | `output-focus-right` | Focus the output to the right | — |  |
 | Focus | `output-focus-up` | Focus the output above | — |  |
 | Focus | `window-focus` | Focus a window, revealing it from a hidden scratchpad | — |  |
-| Focus | `window-focus-last` | Focus the previously focused window | — |  |
 | Focus | `window-focus-next` | Focus the next window in layout order | — |  |
 | Focus | `window-focus-or-output-down` | Focus down, or the output below at the edge | — |  |
 | Focus | `window-focus-or-output-left` | Focus left, or the output left at the edge | — |  |
@@ -165,10 +170,7 @@ Fill the last column for the ones you want.
 | Focus | `window-focus-or-workspace-up` | Focus up, or the previous workspace at the edge | — |  |
 | Focus | `window-focus-previous` | Focus the previous window in layout order | — |  |
 | Focus | `window-focus-warp` | Focus or reveal a window and warp the cursor to it | — |  |
-| Focus | `workspace-focus-last` | Focus the previously active workspace | — |  |
 | Move & size | `column-center` | Center the focused column in the viewport | — |  |
-| Move & size | `column-move-to-first` | Move the focused column to the first position | — |  |
-| Move & size | `column-move-to-last` | Move the focused column to the last position | — |  |
 | Move & size | `column-move-to-output-down` | Move the focused column to the output below | — |  |
 | Move & size | `column-move-to-output-left` | Move the focused column to the output left | — |  |
 | Move & size | `column-move-to-output-right` | Move the focused column to the output right | — |  |
@@ -222,11 +224,9 @@ Fill the last column for the ones you want.
 | Windows | `column-set-display` | Show the rows around the focused window as tabs or stacked | — |  |
 | Windows | `column-show-tab-bar` | Show the focused tab group's bar | — |  |
 | Windows | `column-toggle-tab-bar` | Show or hide the focused tab group's bar | — |  |
-| Windows | `window-kill` | Forcefully close the focused or given window's client | — |  |
 | Windows | `window-minimize` | Minimize the focused floating window, or the given window | — |  |
 | Windows | `window-restore-minimized` | Restore the latest minimized window on this workspace | — |  |
 | Windows | `window-toggle-maximize` | Toggle full width for the focused column | — |  |
-| Windows | `window-toggle-pinned` | Pin the focused window above other windows | — |  |
 | Scratchpad | `scratchpad-focus-next` | Focus the next visible scratchpad window | — |  |
 | Scratchpad | `scratchpad-toggle` | Show or hide the selected scratchpad windows | — |  |
 | Scratchpad | `scratchpad-window-show-next` | Show only the next scratchpad window | — |  |
@@ -298,6 +298,9 @@ Fill the last column for the ones you want.
 - **Move the focused column/group to a numbered workspace:**
   `Mod+Ctrl+Shift+1..9`. Umbriel has no numbered workspace-reorder action;
   use the arrow/wheel binds to change workspace order.
+- **Quick back-and-forth:** `Mod+grave` last window; `Mod+Alt+Tab` last workspace.
+- **Column ends:** `Mod+Home/End` focus first/last; `Mod+Shift+Home/End` move the column there.
+- **Force close / pin:** `Mod+Alt+Q` kill; `Mod+Alt+P` pin.
 - **Inside a tab group:** `Mod+Alt+Left/Right` focuses the previous/next tab;
   `Mod+Ctrl+Alt+Left/Right` moves the tab. `Mod+Ctrl+Up/Down` still moves the
   window vertically; `Mod+Ctrl+Left/Right` moves the whole column.
@@ -327,4 +330,3 @@ Fill the last column for the ones you want.
 - More: `mabobylev/dotfiles`, `1Hung1/umbriel-noctalia-dots`,
   `abimagnus/Noctalia-Umbriel`, `CheikhNaro/umbrielDotfiles`,
   `Schnee111/dotfiles`.
-

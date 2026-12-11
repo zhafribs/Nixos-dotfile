@@ -65,10 +65,15 @@ scale = 1.0
 "Mod+Q" = "window-close"
 "Mod+Up" = "window-focus-up"
 "Mod+Down" = "window-focus-down"
+"Mod+grave" = "window-focus-last"
 "Mod+Shift+F" = "window-toggle-fullscreen"
 "Mod+Shift+V" = "window-toggle-floating"
 "Mod+Ctrl+Up" = "window-move-up"
 "Mod+Ctrl+Down" = "window-move-down"
+
+# Force close and keep-on-top: Alt separates them from plain Q/P.
+"Mod+Alt+Q" = "window-kill"
+"Mod+Alt+P" = "window-toggle-pinned"
 
 # Columns
 "Mod+F" = "window-toggle-maximize-to-edges"
@@ -84,6 +89,10 @@ scale = 1.0
 "Mod+Right" = "window-focus-right"
 "Mod+WheelUp" = "window-focus-left"
 "Mod+WheelDown" = "window-focus-right"
+"Mod+Home" = "column-focus-first"
+"Mod+End" = "column-focus-last"
+"Mod+Shift+Home" = "column-move-to-first"
+"Mod+Shift+End" = "column-move-to-last"
 "Mod+Ctrl+Left" = "column-move-left"
 "Mod+Ctrl+Right" = "column-move-right"
 "Mod+Ctrl+WheelUp" = "column-move-left"
@@ -126,6 +135,7 @@ scale = 1.0
 "Mod+Alt+Down" = "workspace-next"
 "Mod+Alt+WheelUp" = "workspace-previous"
 "Mod+Alt+WheelDown" = "workspace-next"
+"Mod+Alt+Tab" = "workspace-focus-last"
 
 # Reorder the current workspace.
 "Mod+Ctrl+Shift+Up" = "workspace-move-up"
