@@ -74,7 +74,7 @@ sets its own `networking.hostName`; existing hosts keep their name, and
 `install.sh --fresh` prompts for a name on a new install.
 
 The desktop uses the production NVIDIA driver with **open** kernel modules.
-The laptop uses **PRIME render offload**: niri/Noctalia run on the Intel GPU,
+The laptop uses **PRIME render offload**: Niri/Umbriel and Noctalia run on the Intel GPU,
 games render on the GTX 1050, and the Pascal branch (`legacy_580`, closed
 modules) is selected automatically.
 
@@ -252,13 +252,14 @@ nixos-btw/
 │   └── skills/nixos-btw/     # project skill loaded when working here
 ├── docs/
 │   ├── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
-│   └── ARCHITECTURE.md       # module map and where to add things
+│   ├── ARCHITECTURE.md       # module map and where to add things
+│   └── umbriel-keybinds.md   # Umbriel formula, current map and free slots
 ├── modules/
 │   ├── default.nix           # domain import hub
 │   ├── options.nix           # my.* options
 │   ├── system/               # kernel, boot, Nix, network, users, locale, services, packages
 │   ├── hardware/             # hardware options, GPU, NVIDIA
-│   ├── desktop/              # Niri, greeter, Noctalia, audio, services, apps, OBS
+│   ├── desktop/              # Niri, Umbriel, greeter, Noctalia, audio, services, apps, OBS
 │   ├── gaming/               # Steam/Proton and performance tools
 │   ├── theming.nix           # Stylix palette, fonts, cursor
 │   ├── rustdesk.nix          # RustDesk service
@@ -284,7 +285,7 @@ nixos-btw/
 │   ├── opencode.nix          # HM-managed OpenCode config + curated skills
 │   ├── opencode-AGENTS.md    # global OpenCode instructions
 │   ├── niri/                 # niri settings/rules and binds/
-│   └── apps/                 # real, editable app configs
+│   └── apps/                 # real, editable app configs (incl. umbriel/)
 └── scripts/
     ├── lib.sh                # detection + host helpers
     ├── detect-hardware.sh    # CPU/GPU/form-factor detection
@@ -510,9 +511,12 @@ If `~/.config/<app>` already exists, home-manager keeps it as
 Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 (`noctalia.kdl`, `scripts/`) stay symlinked from `home/apps/niri/`.
 
-## Desktop: niri + Noctalia
+## Desktop: Niri, Umbriel + Noctalia
 
 - **Compositor**: `niri` (scrollable tiling Wayland compositor) from nixpkgs.
+- **Umbriel**: an alternative compositor session installed alongside Niri;
+  pick it from the greeter. Its config is `home/apps/umbriel/config.toml` and
+  its keymap is in [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
@@ -558,7 +562,7 @@ ignored. Pointer warping is off by default; add `warp-mouse-to-focus` in
 `home/niri/settings.nix` (or use `warp-mouse-to-focus mode="center-xy"`) if
 you want it.
 
-Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to niri:
+Default apps mirror CachyOS's `cachyos-hypr-noctalia` set, adapted to Niri and Umbriel:
 **kitty** (terminal), **Dolphin** (files), **GNOME Text Editor**, **GNOME
 Notes**, **GNOME Calculator**, **qview** (images), Firefox, btop, OBS Studio,
 Seahorse, **LocalSend** (LAN file transfer), **RustDesk** (unattended
@@ -576,6 +580,8 @@ backlight. After changing groups or adding a monitor, re-login and run
 ZapFast, LocalSend (`--hidden`), RustDesk (`--tray`), and the Proton Drive GUI
 start at login in the tray. The Proton Drive sync engine runs as the
 `proton-sync.service` user unit.
+
+Niri keybinds (Umbriel has its own map; see the Umbriel section below):
 
 | Key | Action |
 | --- | --- |
@@ -600,6 +606,15 @@ start at login in the tray. The Proton Drive sync engine runs as the
 | `Mod+Shift+L` | lock screen |
 | `Mod+Q` | close window |
 | `Mod+1..9` | workspaces |
+
+### Umbriel session
+
+Umbriel is the alternative greeter session. It autostarts Noctalia and the same
+tray apps. Edit `home/apps/umbriel/config.toml` and validate with
+`umbriel config validate`. The map follows one rule: **Mod looks, Ctrl moves,
+Alt handles tabs/floats, Shift is the workspace layer**. The full map, wheel
+pairs and unbound actions are in
+[`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 
 Noctalia's own settings are configured in its UI and stored at runtime
 (`~/.local/state/noctalia`). The greeter keyboard layout follows
@@ -640,7 +655,7 @@ bash ~/nixos-btw/activate.sh
 niri msg action load-config-file
 ```
 
-Extra binds: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
+Niri extras: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 
 ### Theming, CLI and dev tooling
 
