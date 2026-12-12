@@ -718,7 +718,9 @@ Niri extras: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 - **Repo tooling**: `nix fmt` (Alejandra), `nix develop` (alejandra, statix,
   deadnix, nh, nom, glow, gitleaks), `nix flake check --no-build`, and
   `nix run nixpkgs#statix -- check .`. `gitleaks detect --source .` scans the
-  repo for committed secrets.
+  repo for committed secrets. If `ftpmirror.gnu.org` is down, run
+  `scripts/nix-source-fallback.sh /tmp/build.log` to import the failed GNU
+  tarballs from `ftp.gnu.org`/`kernel.org`, then rebuild.
 - **CI**: `.github/workflows/check.yml` runs on every push and pull request;
   it evaluates and lints both hosts and verifies `secrets/secrets.yaml` is
   sops-encrypted. `update.yml` updates the lock weekly; `format.yml` is a
