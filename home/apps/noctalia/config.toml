@@ -83,6 +83,38 @@ settings_show_advanced = true
     shortcut = "5"
     variant = "destructive"
 
+    [[shell.session.actions]]
+    action = "command"
+    command = "systemctl hibernate"
+    countdown_seconds = 3.0
+    enabled = true
+    label = "Hibernate"
+    shortcut = "6"
+    variant = "default"
+
+# Idle timeouts are seconds: lock and blank at 5 min, suspend at 30 min.
+[idle]
+behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
+pre_action_fade_seconds = 2.0
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = true
+    timeout = 300
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = true
+    timeout = 300
+
+    [idle.behavior.lock-and-suspend]
+    action = "lock_and_suspend"
+    enabled = true
+    timeout = 1800
+
+[lockscreen]
+lock_before_suspend = true
+
 [system.monitor]
 gpu_poll_seconds = 2
 

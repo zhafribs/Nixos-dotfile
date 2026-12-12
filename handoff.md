@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 Repo: ~/nixos-btw
-HEAD at writing: 5368718
+HEAD at writing: 0e460ec
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -184,11 +184,25 @@ This is the fast path for a fresh session. Read `README.md`,
   has both HDMI-A-1 and eDP-1 wallpaper entries. Monitor/favourite paths are
   machine-specific and harmless.
 
+### Power management
+
+- Noctalia idle: lock after 5 minutes, screen off after 5 minutes, and
+  lock-and-suspend after 30 minutes. `pre_action_fade_seconds = 2`; the
+  behaviors live in `home/apps/noctalia/config.toml`.
+- Keys: `Mod+Shift+P` monitors off, `Mod+Alt+D` monitors on,
+  `Mod+Shift+S` lock and suspend, `Mod+Shift+H` hibernate.
+- logind: lid close suspends, docked lid is ignored, a short power-button
+  press suspends and a long press powers off, the hibernate key hibernates.
+- `boot.resumeDevice` is derived from the first swap device in the shared
+  `modules/system/power.nix`; hibernate needs swap at least as large as RAM.
+- Test hibernate on both hosts after `rebuild`; suspend is already available
+  through logind and Noctalia.
+
 ### Umbriel session
 
-- Umbriel is installed as a greeter session (third after Niri and Steam) and
-  runs from its own user unit (`systemd.packages = [pkgs.umbriel]` in
-  `modules/desktop/greeter.nix`).
+- Umbriel is currently the only enabled greeter session (Niri and the Steam
+  Gaming Mode session are disabled for now). It runs from its own user unit
+  (`systemd.packages = [pkgs.umbriel]` in `modules/desktop/greeter.nix`).
 - Config: `home/apps/umbriel/config.toml`, symlinked to
   `~/.config/umbriel/config.toml` by `home/files.nix`. It starts Noctalia and
   the tray apps, and ports the Niri keymap and window rules.
@@ -380,6 +394,10 @@ bash -n activate.sh scripts/*.sh
   enter the per-machine Discord credentials.
 - Test `Alt+F4` with Discord and TeamSpeak in a call; keep both apps unmuted
   in-app.
+- Test hibernation on both hosts after `rebuild`: `systemctl hibernate`, then
+  confirm the session resumes and the lock screen appears. The laptop has
+  31 GiB swap for 31 GiB RAM; verify the desktop's swap size first. If the
+  desktop cannot hibernate, its swap partition is smaller than RAM.
 - The generated Stylix palette is dark green for the current wallpaper; if it
   looks bad, re-add `base16Scheme = ./catppuccin-mocha.yaml;` in
   `modules/theming.nix`.

@@ -646,6 +646,14 @@ pairs and unbound actions are in
 Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`); the
 Noctalia keybind bar widget and the `Mod+Shift+Slash` cheatsheet panel remain.
 
+Power: Noctalia locks at 5 minutes, turns monitors off at 5 minutes, and
+suspends at 30 minutes. Closing the lid suspends (ignored while docked); a
+short power-button press suspends and holding it powers off. `Mod+Shift+S`
+locks and suspends, `Mod+Shift+H` hibernates, `Mod+Shift+P` turns monitors off,
+and `Mod+Alt+D` turns them back on. Hibernate resumes through
+`boot.resumeDevice`, derived from the first swap partition, so swap must be at
+least as large as RAM.
+
 Noctalia's own settings are configured in its UI and stored at runtime
 (`~/.local/state/noctalia`). The greeter keyboard layout follows
 `my.keyboardLayout`; its cursor theme is Bibata.

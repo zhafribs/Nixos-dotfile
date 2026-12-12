@@ -10,5 +10,6 @@
     ./secrets.nix
     ./printing.nix
     ./packages.nix
+    ./power.nix
   ];
 }

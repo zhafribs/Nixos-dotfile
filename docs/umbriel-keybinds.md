@@ -158,6 +158,9 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Shift+M` | Recognise playing music |
 | `Ctrl+Alt+Delete` | Quit session |
 | `Mod+Shift+P` | Power off monitors |
+| `Mod+Alt+D` | Power monitors on |
+| `Mod+Shift+S` | Lock and suspend |
+| `Mod+Shift+H` | Hibernate |
 | `Alt+F4` | Switch mic: Discord / TeamSpeak |
 | `XF86AudioLowerVolume` / `XF86AudioRaiseVolume` | Volume down / up |
 | `XF86AudioMute` | Mute |
@@ -173,7 +176,7 @@ These exist in Umbriel but have no binding. Add them under `[keybinds]` if neede
 | Windows | `window-minimize`, `window-restore-minimized`, `window-toggle-maximize-to-edges`, `window-swap-up/down/next/previous`, `window-move-left/right`, `window-set-region`, `window-set-primary-extent`, `window-set-secondary-extent`, `window-cycle-secondary-extent`, `window-modify-width/height`, `window-move-to-output-*` |
 | Tabs | `column-show-tab-bar`, `column-hide-tab-bar`, `column-toggle-tab-bar`, `column-set-display` |
 | Workspaces | `window-move-to-workspace-silent*`, `workspace-move-to-output-*`, `workspace-swap-active-output-*`, `workspace-toggle-show-desktop` |
-| System | `dpms-on`, `config-reload`, `cheatsheet-toggle`, `cursor-show`, `cursor-hide`, effect cycle/set/toggle actions |
+| System | `config-reload`, `cheatsheet-toggle`, `cursor-show`, `cursor-hide`, effect cycle/set/toggle actions |
 
 ## Niri differences
 
