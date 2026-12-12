@@ -601,6 +601,12 @@ start at login in the tray. LocalSend and Proton Drive wait for Noctalia's
 the tray and open a window. The Proton Drive sync engine runs as the
 `proton-sync.service` user unit.
 
+Keep **one** Proton Drive launcher. Leave the app's own
+**Settings → "Open Proton Drive when I log in"** off; Umbriel already starts
+it after the tray host exists. Two launchers start the app before the tray is
+ready, then the second instance pokes the first with `show-request` and opens
+the window.
+
 Niri keybinds (when the Niri session is re-enabled; Umbriel has its own map in
 the section below):
 
