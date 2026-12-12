@@ -28,7 +28,7 @@ margin_edge = 8
 margin_ends = 10
 radius_bottom_left = 12
 radius_bottom_right = 12
-start = [ "summary", "spacer_1", "active_window" ]
+start = [ "summary", "spacer_1", "bar", "active_window" ]
 
 [brightness]
 enable_ddcutil = true
@@ -121,10 +121,11 @@ show_actions = true
 show_undescribed = true
 
 [plugins]
-enabled = [ "avivbintangaringga/nix-monitor", "tmelik/system-monitor", "kenn/keybind-cheatsheet" ]
+enabled = [ "avivbintangaringga/nix-monitor", "tmelik/system-monitor", "kenn/keybind-cheatsheet", "noctalia/umbriel-companion" ]
 
 [shell]
 telemetry_enabled = true
+umbriel_audio_provider_enabled = true
 
     [shell.greeter_sync]
     auto_sync = true
@@ -143,6 +144,9 @@ path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
 [wallpaper.monitors.eDP-1]
 path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
+
+[widget.bar]
+type = "noctalia/umbriel-companion:bar"
 
 [widget.clock]
 format = "{:%H:%M %A %d/%m/%Y}"

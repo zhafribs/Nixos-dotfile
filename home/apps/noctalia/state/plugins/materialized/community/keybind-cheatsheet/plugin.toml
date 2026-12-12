@@ -1,6 +1,6 @@
 id = "kenn/keybind-cheatsheet"
 name = "Keybind Cheatsheet"
-version = "0.3.4"
+version = "0.3.5"
 plugin_api = 43
 author = "kenn"
 license = "MIT"
@@ -107,7 +107,7 @@ default = {}
 [[panel]]
 id = "cheatsheet"
 entry = "panel.luau"
-width = 1760
+width = 1500
 height = 760
 placement = "floating"
 position = "center"
