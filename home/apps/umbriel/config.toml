@@ -39,6 +39,11 @@ hover_raises = false
 [output.eDP-1]
 scale = 1.0
 
+# Desktop monitor: pin 75 Hz. Umbriel modesets back to the preferred 60 Hz on
+# config reloads/suspend/update, so the login script alone is not enough.
+[output.HDMI-A-1]
+mode = "1920x1080@75.003"
+
 # The default [keybinds] table replaces Umbriel's built-in set, so this file
 # lists every binding the Niri config uses.
 [keybinds]

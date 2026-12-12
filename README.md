@@ -564,16 +564,18 @@ workspace.
 Refresh rate is not hardcoded. `scripts/output-refresh.sh` runs at login and
 picks the highest refresh rate for each monitor's current resolution. It
 detects the session: Niri uses its IPC and re-applies on output changes;
-Umbriel uses `wlr-randr` once at login. That gives 75 Hz on the desktop monitor
-and 60 Hz on the laptop panel with no per-machine setting. Run it manually
-after connecting a new monitor if needed:
+Umbriel uses `wlr-randr` once at login and also pins the desktop HDMI output to
+`1920x1080@75.003` in `home/apps/umbriel/config.toml`, so a config reload or
+suspend cannot fall back to the preferred 60 Hz. That gives 75 Hz on the
+desktop monitor and 60 Hz on the laptop panel with no per-machine setting. Run
+it manually after connecting a new monitor if needed:
 
 ```bash
 ~/.config/niri/scripts/output-refresh.sh
 ```
 
-`[output.eDP-1]` only sets the laptop panel's scale; the refresh rate is left
-to the script.
+The desktop `HDMI-A-1` output is pinned to 75 Hz for the same reason;
+`[output.eDP-1]` only sets the laptop panel's scale.
 
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus
