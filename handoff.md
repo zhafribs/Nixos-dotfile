@@ -186,8 +186,8 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### Power management
 
-- Noctalia idle: lock after 5 minutes, screen off after 5 minutes, and
-  lock-and-suspend after 30 minutes. `pre_action_fade_seconds = 2`; the
+- Noctalia idle: lock after 5 minutes, screen off 30 seconds after the lock,
+  and lock-and-suspend after 30 minutes. `pre_action_fade_seconds = 2`; the
   behaviors live in `home/apps/noctalia/config.toml`.
 - Keys: `Mod+Shift+P` monitors off, `Mod+Alt+D` monitors on,
   `Mod+Shift+S` lock and suspend, `Mod+Shift+H` hibernate.

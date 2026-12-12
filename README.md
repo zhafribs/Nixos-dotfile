@@ -650,7 +650,7 @@ pairs and unbound actions are in
 Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`); the
 Noctalia keybind bar widget and the `Mod+Shift+Slash` cheatsheet panel remain.
 
-Power: Noctalia locks at 5 minutes, turns monitors off at 5 minutes, and
+Power: Noctalia locks at 5 minutes, turns monitors off 30 seconds later, and
 suspends at 30 minutes. Closing the lid suspends (ignored while docked); a
 short power-button press suspends and holding it powers off. `Mod+Shift+S`
 locks and suspends, `Mod+Shift+H` hibernates, `Mod+Shift+P` turns monitors off,

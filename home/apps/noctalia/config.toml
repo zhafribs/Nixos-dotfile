@@ -92,7 +92,7 @@ settings_show_advanced = true
     shortcut = "6"
     variant = "default"
 
-# Idle timeouts are seconds: lock and blank at 5 min, suspend at 30 min.
+# Idle timeouts are seconds: lock at 5 min, blank 30 s later, suspend at 30 min.
 [idle]
 behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
 pre_action_fade_seconds = 2.0
@@ -105,7 +105,8 @@ pre_action_fade_seconds = 2.0
     [idle.behavior.screen-off]
     action = "screen_off"
     enabled = true
-    timeout = 300
+    # 30 s after lock: at the same 300 s the lock frame and blank fight over the output.
+    timeout = 330
 
     [idle.behavior.lock-and-suspend]
     action = "lock_and_suspend"
