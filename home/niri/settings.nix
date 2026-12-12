@@ -97,6 +97,9 @@
   spawn-at-startup "rustdesk" "--tray"
   // Proton Drive also needs the StatusNotifierWatcher to exist before it
   // starts, otherwise it gives up on the tray and opens its window.
+  // Keep ONE launcher: do not also enable the app's own Settings ->
+  // "Open Proton Drive when I log in". Two launches make the second one
+  // poke the first with show-request, which opens the window.
   spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec proton-drive-gui"
 
   // Allows notification actions / window activation from Noctalia.

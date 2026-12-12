@@ -10,6 +10,10 @@ autostart = [
   "zapfast-nvidia --start-hidden",
   "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden'",
   "rustdesk --tray",
+  # Proton Drive: wait for Noctalia's tray host, then start hidden
+  # (start_in_tray=true). Keep ONE launcher: do not also enable the app's own
+  # Settings -> "Open Proton Drive when I log in"; the second launch pokes the
+  # first with show-request and opens the window.
   "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec proton-drive-gui'",
 ]
 # Umbriel's built-in startup keybind overlay; Noctalia's bar widget replaces it.
