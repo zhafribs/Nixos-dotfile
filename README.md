@@ -258,6 +258,7 @@ nixos-btw/
 │   ├── index.md              # Pages landing page
 │   ├── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
 │   ├── ARCHITECTURE.md       # module map and where to add things
+│   ├── obs-cuda-cache.md     # OBS CUDA cache: save, publish, check, fetch
 │   ├── rustdesk.md           # unattended RustDesk: DRM/KMS, uinput, sudo shim
 │   └── umbriel-keybinds.md   # Umbriel formula, current map and free slots
 ├── modules/
@@ -366,7 +367,8 @@ machine's disk configuration. Use `--host` if you prefer a name.
 
 The desktop's OBS uses a locally built CUDA ONNX Runtime for `obs-ai-matting`
 and the old `obs-backgroundremoval` fallback. A second CUDA PC can skip the
-~2.5 h ONNX Runtime compile by fetching the shared 279 MB cache:
+~2.5 h ONNX Runtime compile by fetching the shared 279 MB cache. Full command
+guide and recovery cases: [docs/obs-cuda-cache.md](docs/obs-cuda-cache.md).
 
 ```bash
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
