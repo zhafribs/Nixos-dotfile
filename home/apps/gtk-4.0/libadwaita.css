@@ -1,0 +1,37 @@
+/* libadwaita apps (GNOME Notes, GNOME Text Editor) ignore gtk-theme and, since
+   GTK 4.24, the named colors Noctalia emits, so they rendered as stock
+   Adwaita. Map Noctalia's CSS variables onto the widgets libadwaita draws.
+   Noctalia still owns the values: it rewrites noctalia.css per wallpaper. */
+
+window,
+.background,
+textview,
+text {
+  background-color: var(--window-bg-color);
+  color: var(--window-fg-color);
+}
+
+headerbar,
+.titlebar {
+  background-color: var(--headerbar-bg-color);
+  color: var(--headerbar-fg-color);
+}
+
+popover,
+popover.background,
+menu {
+  background-color: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+}
+
+.card,
+.sidebar {
+  background-color: var(--card-bg-color);
+  color: var(--card-fg-color);
+}
+
+selection,
+*:selected {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
