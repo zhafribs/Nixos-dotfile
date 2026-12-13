@@ -513,8 +513,9 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 
 - **Compositor**: `niri` (scrollable tiling Wayland compositor) from nixpkgs;
   its session is disabled for now.
-- **Umbriel**: the enabled greeter session. Its config is
-  `home/apps/umbriel/config.toml` and its keymap is in
+- **Umbriel**: the enabled greeter session. Its config entry point is
+  `home/apps/umbriel/config.toml`, with the tables split into
+  `home/apps/umbriel/config.d/`; its keymap is in
   [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
@@ -556,10 +557,17 @@ connecting a new monitor if needed:
 ```
 
 Umbriel does not use that script. Its output modes live in
-`home/apps/umbriel/config.toml`, and the Noctalia `monitor` widget (`Mod+Z` >
-Bar) rewrites the `[output.*]` section in place when you pick a resolution or
-refresh rate, so the choice is committed and survives reboots.
-`[output.eDP-1]` only sets the laptop panel's scale.
+`home/apps/umbriel/config.d/outputs.toml`, and the Noctalia `monitor` widget
+(`Mod+Z` > Bar) adds a `[output.*]` mode there when you pick a resolution or
+refresh rate. With no mode, Umbriel uses the monitor's preferred one and the
+greeter leaves the refresh alone; after a pick, the greeter derives its refresh
+rate from the file. `[output.eDP-1]` only sets the laptop panel's scale.
+
+That file is local state: this machine marks it skip-worktree
+(`git update-index --skip-worktree home/apps/umbriel/config.d/outputs.toml`) so
+a widget pick does not dirty the tree. To edit it on purpose, unflag it first
+(`--no-skip-worktree`) and set the flag again afterwards; a fresh clone needs
+the flag re-applied.
 
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus
@@ -625,10 +633,11 @@ the section below):
 ### Umbriel session
 
 Umbriel is the alternative greeter session. It autostarts Noctalia and the same
-tray apps. Edit `home/apps/umbriel/config.toml` and validate with
-`umbriel config validate`. The map follows one rule: **Mod looks, Ctrl moves,
-Alt handles tabs/floats, Shift is the workspace layer**. The full map, wheel
-pairs and unbound actions are in
+tray apps. Edit the tables under `home/apps/umbriel/config.d/` (the entry point
+is `config.toml`) and validate with
+`umbriel config validate -c home/apps/umbriel/config.toml`. The map follows one
+rule: **Mod looks, Ctrl moves, Alt handles tabs/floats, Shift is the workspace
+layer**. The full map, wheel pairs and unbound actions are in
 [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 
 Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`); the

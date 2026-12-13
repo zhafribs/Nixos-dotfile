@@ -1,7 +1,7 @@
 # Umbriel keybinds
 
-Current map for `home/apps/umbriel/config.toml`. `Mod` is Super.
-Validate after edits with `umbriel config validate`.
+Current map for `home/apps/umbriel/config.d/keybinds.toml`. `Mod` is Super.
+Validate after edits with `umbriel config validate -c home/apps/umbriel/config.toml`.
 
 ## The formula
 

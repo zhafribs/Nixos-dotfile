@@ -114,9 +114,8 @@ branch = "nixos-26.11"
 update_command = "cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh"
 
 [plugin_settings."muhammadessam/umbriel-monitor-control"]
-# Write straight into the repo copy so a mode picked here is committed and
-# survives reinstall; the ~/.config symlink points at this same file.
-config_path = "~/nixos-btw/home/apps/umbriel/config.toml"
+# Write into the outputs include only, so picks stay out of the main config.
+config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.toml"
 
 [plugin_settings."kenn/keybind-cheatsheet"]
 columns = 2

@@ -1,0 +1,3 @@
+# Rounded windows (matches the Niri geometry-corner-radius).
+[appearance]
+corner_radius = 10

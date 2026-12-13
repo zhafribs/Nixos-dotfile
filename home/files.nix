@@ -15,6 +15,10 @@ in {
   xdg.configFile."umbriel/config.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.toml";
 
+  # The included tables. The Noctalia monitor widget writes config.d/outputs.toml.
+  xdg.configFile."umbriel/config.d".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d";
+
   # Goverlay writes here; edits land in ~/nixos-btw/home/apps/MangoHud.
   xdg.configFile."MangoHud".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/MangoHud";

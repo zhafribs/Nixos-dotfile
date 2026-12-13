@@ -1,0 +1,8 @@
+# Outputs. The Noctalia "monitor" widget (Mod+Z > Bar) owns this file: picking
+# a resolution/refresh adds a [output.<connector>] section with `mode`.
+# With no mode here, Umbriel uses the monitor's preferred mode and the greeter
+# leaves the refresh rate alone.
+
+# Built-in laptop panel; other machines auto-detect their outputs.
+[output.eDP-1]
+scale = 1.0

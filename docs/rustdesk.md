@@ -94,7 +94,7 @@ for the UI and is started by each session:
 - Niri: `spawn-at-startup "rustdesk" "--tray"` in
   [`home/niri/settings.nix`](https://github.com/zhafribs/Nixos-dotfile/blob/main/home/niri/settings.nix)
 - Umbriel: `"rustdesk --tray"` in
-  [`home/apps/umbriel/config.toml`](https://github.com/zhafribs/Nixos-dotfile/blob/main/home/apps/umbriel/config.toml)
+  [`home/apps/umbriel/config.d/general.toml`](https://github.com/zhafribs/Nixos-dotfile/blob/main/home/apps/umbriel/config.d/general.toml)
 
 ## First-time setup
 

@@ -6,11 +6,12 @@
   ...
 }: let
   # The Noctalia "monitor" widget writes the picked mode into the Umbriel
-  # config, so the greeter can start in the same refresh rate instead of
-  # changing it at login. With no [output.*] mode in that file, the greeter
+  # outputs include, so the greeter can start in the same refresh rate instead
+  # of changing it at login. With no [output.*] mode in that file, the greeter
   # keeps the monitor's preferred mode.
   umbrielOutputs =
-    (builtins.fromTOML (builtins.readFile ../../home/apps/umbriel/config.toml)).output or {};
+    (builtins.fromTOML (builtins.readFile ../../home/apps/umbriel/config.d/outputs.toml)).output
+    or {};
   refreshRate = mode: let
     m = builtins.match "([0-9]+)x([0-9]+)@([0-9]+(\\.[0-9]+)?)" mode;
   in

@@ -1,0 +1,174 @@
+# The default [keybinds] table replaces Umbriel's built-in set, so this file
+# lists every binding the Niri config uses.
+[keybinds]
+# Applications
+"Mod+B" = { action = "spawn firefox", repeat = false }
+"Mod+C" = { action = "spawn gnome-calculator", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
+"Mod+N" = { action = "spawn bijiben", repeat = false }
+"Mod+T" = { action = "spawn kitty", repeat = false }
+"Mod+Y" = { action = "spawn gnome-text-editor --new-window", repeat = false }
+"Ctrl+Shift+Escape" = { action = "spawn kitty -e btop", repeat = false }
+"Mod+Ctrl+D" = { action = "spawn discord", repeat = false }
+
+# Noctalia
+"Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
+"Mod+X" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
+"Mod+Z" = { action = "spawn noctalia msg settings-toggle", repeat = false }
+"Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }
+"Mod+Shift+A" = { action = "spawn noctalia msg panel-toggle control-center notifications", repeat = false }
+"Mod+Shift+L" = { action = "spawn noctalia msg session lock", repeat = false }
+"Mod+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
+"Mod+Shift+W" = { action = "spawn noctalia msg panel-toggle wallpaper", repeat = false }
+"Mod+Shift+Slash" = { action = "spawn noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet", repeat = false }
+"Mod+Alt+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }
+"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
+
+# Windows
+"Mod+Q" = "window-close"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
+"Mod+grave" = "window-focus-last"
+"Mod+Shift+F" = "window-toggle-fullscreen"
+"Mod+Ctrl+V" = "window-toggle-floating"
+"Mod+Ctrl+Up" = "window-move-up"
+"Mod+Ctrl+Down" = "window-move-down"
+
+# Force close and keep-on-top: Alt separates them from plain Q/P.
+"Mod+Alt+Q" = "window-kill"
+"Mod+Alt+P" = "window-toggle-pinned"
+
+# Center a floating window.
+"Mod+Alt+C" = "window-center"
+
+# Columns
+"Mod+F" = "window-toggle-maximize"
+"Mod+R" = "window-cycle-primary-extent"
+"Mod+Shift+R" = "window-cycle-primary-extent-back"
+# Consume or expel the focused column's window.
+"Mod+Ctrl+Alt+Left" = "window-consume-or-expel-left"
+"Mod+Ctrl+Alt+Right" = "window-consume-or-expel-right"
+"Mod+Ctrl+Alt+WheelUp" = "window-consume-or-expel-left"
+"Mod+Ctrl+Alt+WheelDown" = "window-consume-or-expel-right"
+"Mod+Equal" = "window-modify-primary-extent +0.1"
+"Mod+Minus" = "window-modify-primary-extent -0.1"
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+WheelUp" = "window-focus-left"
+"Mod+WheelDown" = "window-focus-right"
+"Mod+Home" = "column-focus-first"
+"Mod+End" = "column-focus-last"
+"Mod+Ctrl+Home" = "column-move-to-first"
+"Mod+Ctrl+End" = "column-move-to-last"
+"Mod+Ctrl+Left" = "column-move-left"
+"Mod+Ctrl+Right" = "column-move-right"
+"Mod+Ctrl+WheelUp" = "column-move-left"
+"Mod+Ctrl+WheelDown" = "column-move-right"
+"Mod+Alt+BracketLeft" = "window-swap-left"
+"Mod+Alt+BracketRight" = "window-swap-right"
+"Mod+G" = "column-toggle-tabbed"
+
+# Tab groups: focus with arrows, move with brackets; no Shift inside a workspace.
+"Mod+Alt+Left" = "column-focus-tab-previous"
+"Mod+Alt+Right" = "column-focus-tab-next"
+"Mod+Alt+WheelUp" = "column-focus-tab-previous"
+"Mod+Alt+WheelDown" = "column-focus-tab-next"
+"Mod+Ctrl+Alt+BracketLeft" = "column-move-tab-previous"
+"Mod+Ctrl+Alt+BracketRight" = "column-move-tab-next"
+
+# Workspaces: Shift is the workspace layer.
+"Mod+Shift+1" = "workspace-switch 1"
+"Mod+Shift+2" = "workspace-switch 2"
+"Mod+Shift+3" = "workspace-switch 3"
+"Mod+Shift+4" = "workspace-switch 4"
+"Mod+Shift+5" = "workspace-switch 5"
+"Mod+Shift+6" = "workspace-switch 6"
+"Mod+Shift+7" = "workspace-switch 7"
+"Mod+Shift+8" = "workspace-switch 8"
+"Mod+Shift+9" = "workspace-switch 9"
+"Mod+O" = { action = "overview-toggle", repeat = false }
+
+# Move the focused window to a workspace.
+"Mod+Shift+Alt+1" = "window-move-to-workspace 1"
+"Mod+Shift+Alt+2" = "window-move-to-workspace 2"
+"Mod+Shift+Alt+3" = "window-move-to-workspace 3"
+"Mod+Shift+Alt+4" = "window-move-to-workspace 4"
+"Mod+Shift+Alt+5" = "window-move-to-workspace 5"
+"Mod+Shift+Alt+6" = "window-move-to-workspace 6"
+"Mod+Shift+Alt+7" = "window-move-to-workspace 7"
+"Mod+Shift+Alt+8" = "window-move-to-workspace 8"
+"Mod+Shift+Alt+9" = "window-move-to-workspace 9"
+"Mod+Shift+Alt+Down" = "window-move-to-workspace-next"
+"Mod+Shift+Alt+Up" = "window-move-to-workspace-previous"
+"Mod+Shift+Alt+WheelDown" = "window-move-to-workspace-next"
+"Mod+Shift+Alt+WheelUp" = "window-move-to-workspace-previous"
+
+# Go to another workspace.
+"Mod+Shift+Up" = "workspace-previous"
+"Mod+Shift+Down" = "workspace-next"
+"Mod+Shift+WheelUp" = "workspace-previous"
+"Mod+Shift+WheelDown" = "workspace-next"
+"Mod+Shift+Tab" = "workspace-focus-last"
+
+# Reorder the current workspace.
+"Mod+Ctrl+Shift+Up" = "workspace-move-up"
+"Mod+Ctrl+Shift+Down" = "workspace-move-down"
+"Mod+Ctrl+Shift+Alt+WheelUp" = "workspace-move-up"
+"Mod+Ctrl+Shift+Alt+WheelDown" = "workspace-move-down"
+
+# Cycle the workspace layout (inside the current workspace).
+"Mod+Alt+L" = "workspace-set-layout toggle scrolling dwindle master stacking"
+
+# Move the whole column to the previous/next workspace.
+"Mod+Shift+Page_Up" = "column-move-to-workspace-previous"
+"Mod+Shift+Page_Down" = "column-move-to-workspace-next"
+"Mod+Shift+Ctrl+WheelUp" = "column-move-to-workspace-previous"
+"Mod+Shift+Ctrl+WheelDown" = "column-move-to-workspace-next"
+
+# Move the focused column (the whole group) to a numbered workspace.
+"Mod+Shift+Ctrl+1" = "column-move-to-workspace 1"
+"Mod+Shift+Ctrl+2" = "column-move-to-workspace 2"
+"Mod+Shift+Ctrl+3" = "column-move-to-workspace 3"
+"Mod+Shift+Ctrl+4" = "column-move-to-workspace 4"
+"Mod+Shift+Ctrl+5" = "column-move-to-workspace 5"
+"Mod+Shift+Ctrl+6" = "column-move-to-workspace 6"
+"Mod+Shift+Ctrl+7" = "column-move-to-workspace 7"
+"Mod+Shift+Ctrl+8" = "column-move-to-workspace 8"
+"Mod+Shift+Ctrl+9" = "column-move-to-workspace 9"
+
+# Scratchpad (the implicit "default" pad).
+"Mod+Alt+S" = "window-toggle-scratchpad"
+"Mod+Alt+Space" = "scratchpad-toggle"
+
+# Screenshots
+"Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }
+"Mod+Print" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
+"Shift+Print" = { action = "spawn window-shot", repeat = false }
+
+# Tools
+"Mod+Shift+O" = { action = "spawn ocr-grab", repeat = false }
+"Mod+Shift+G" = { action = "spawn qr-scan", repeat = false }
+"Mod+Shift+C" = { action = "spawn color-pick", repeat = false }
+"Mod+Shift+M" = { action = "spawn songrec-grab", repeat = false }
+
+# System
+"Mod+Shift+P" = "dpms-off"
+"Mod+Shift+Ctrl+P" = { action = "dpms-on", repeat = false }
+"Mod+Shift+S" = { action = "spawn noctalia msg session lock-and-suspend", repeat = false }
+"Mod+Shift+H" = { action = "spawn systemctl hibernate", repeat = false }
+"Ctrl+Alt+Delete" = "session-quit"
+
+# Hardware keys
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86Calculator" = { action = "spawn gnome-calculator", repeat = false }
+
+# Voice
+"Alt+F4" = { action = "spawn mic-toggle", allow_when_inhibited = true, repeat = false }
+
+# Other
+"Mod+Alt+V" = "window-focus-switch-floating"

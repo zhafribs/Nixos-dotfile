@@ -211,15 +211,15 @@ This is the fast path for a fresh session. Read `README.md`,
 - Umbriel is currently the only enabled greeter session (Niri and the Steam
   Gaming Mode session are disabled for now). It runs from its own user unit
   (`systemd.packages = [pkgs.umbriel]` in `modules/desktop/greeter.nix`).
-- Config: `home/apps/umbriel/config.toml`, symlinked to
-  `~/.config/umbriel/config.toml` by `home/files.nix`. It starts Noctalia and
-  the tray apps, and ports the Niri keymap and window rules.
+- Config: `home/apps/umbriel/config.toml` plus its included tables in
+  `home/apps/umbriel/config.d/`, both symlinked under
+  `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
+  apps, and ports the Niri keymap and window rules.
 - `docs/umbriel-keybinds.md` maps every Niri key to its Umbriel action and
   lists the Umbriel actions that are still unbound, with an empty "Your key"
   column. `docs/ARCHITECTURE.md` points here.
-- Validate with `XDG_CONFIG_HOME=<dir-with-umbriel/config.toml> umbriel config
-  validate`; `-c` does not work for `config validate`. Reload normal rules with
-  `umbriel config-replace ~/.config/umbriel/config.toml`; autostart and
+- Validate with `umbriel config validate -c home/apps/umbriel/config.toml`;
+  reload normal rules with `umbriel msg config-reload`; autostart and
   `[[workspace]]` changes need a session restart.
 - Noctalia layer rules (bar/panel blur) are not ported yet; normal window rules
   are.
