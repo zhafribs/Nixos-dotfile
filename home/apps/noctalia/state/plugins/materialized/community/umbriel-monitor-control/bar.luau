@@ -37,12 +37,12 @@ local function hzText(mode)
   return math.abs(hz - rounded) < 0.02 and tostring(rounded) or string.format("%.2f", hz)
 end
 
--- "1920x1080@120" - the bar shows the full mode; the panel tile repeats it.
+-- "120Hz" - the bar's half of the mode. The resolution is the tile's.
 local function refreshText(mode)
   if mode == nil then
     return nil
   end
-  return `{mode.width}x{mode.height}@{hzText(mode)}`
+  return hzText(mode) .. "Hz"
 end
 
 -- Full "WxH @ Hz" form, for the tooltip only.
