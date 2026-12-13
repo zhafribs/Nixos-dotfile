@@ -37,6 +37,10 @@ in {
   config = {
     boot.kernelPackages = kernelPackages.${policy.default};
 
+    # Full SysRq: a frozen session can still sync and reboot with
+    # Alt+SysRq+E,I,S,U,B instead of a hard power-off that corrupts the disks.
+    boot.kernel.sysctl."kernel.sysrq" = 1;
+
     system.nixos.tags = lib.mkDefault [kernelLabels.${policy.default}];
 
     # Limine always labels the base entry "Default"; these are the named
