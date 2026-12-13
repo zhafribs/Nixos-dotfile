@@ -56,6 +56,21 @@ in {
             bash ~/nixos-btw/activate.sh
           end
         '';
+        # Restore the chat saved on the Ventoy stick once per machine. The
+        # marker makes this a no-op after the first successful import.
+        opencode = ''
+          set -l backup "/run/media/$USER/Ventoy/Nixos Files/opencode-session.json"
+          set -l target "/run/media/$USER/Ventoy/Nixos Files"
+          set -l marker ~/.local/state/opencode/ventoy-chat-imported
+          if test -f $backup; and not test -e $marker
+            command opencode session import $backup --directory $target >/dev/null 2>&1
+            and begin
+              mkdir -p (dirname $marker)
+              touch $marker
+            end
+          end
+          command opencode $argv
+        '';
       };
 
       interactiveShellInit = ''
