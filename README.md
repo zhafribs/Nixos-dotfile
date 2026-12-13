@@ -110,18 +110,27 @@ needs no SSH key pair. HTTPS certificates are enabled in the tailnet, but no
 `tailscale serve` is configured: the `*.ts.net` name has no web server until
 `tailscale serve --bg 8765`. Do not use Funnel unless you intend to publish a
 service. The laptop joins with `sudo tailscale up --ssh`; non-interactive
-login can use a Tailscale auth key stored in sops.
+login can use a Tailscale auth key restored from the Ventoy stick.
 
-### Secrets (sops-nix)
+### Secrets
 
-`sops-nix` is enabled. Encrypted secrets live in `secrets/secrets.yaml` and
-decrypt at activation to `/run/secrets/<name>`. Recipients are in `.sops.yaml`
-(user age key + host keys); the private key is
-`~/.config/sops/age/keys.txt` and is not committed. Edit with
-`sops secrets/secrets.yaml`, then declare the key under `sops.secrets` in
-`modules/system/secrets.nix`. Copy the age key to any other host that must
-decrypt, or add its SSH host key to `.sops.yaml` and run
-`sops updatekeys secrets/secrets.yaml`.
+Nothing secret is committed: this repo is public. Portable tokens live on the
+Ventoy stick, outside the repo, in `Nixos Files/secrets/`:
+
+| File | Used by |
+| --- | --- |
+| `github_token` | `GH_TOKEN` in fish and the git credential helper |
+| `tailscale_authkey` | `services.tailscale.authKeyFile` |
+| `opencode-auth.json` | `opencode auth import` (DeepSeek and other providers) |
+
+`activate.sh` copies them to `~/.config/secrets/` when they are missing, and
+`install.sh --fresh` puts them in the new home before the first boot, so a
+fresh install needs no manual step while the stick is mounted. If the stick is
+lost, revoke the tokens.
+
+Refresh the OpenCode credentials with
+`opencode auth export > "/run/media/$USER/Ventoy/Nixos Files/secrets/opencode-auth.json"`.
+The chat backup (`opencode-session.json`) sits next to it.
 
 ## Bootloader
 
@@ -301,7 +310,7 @@ nixos-btw/
 ├── mfc-j3540dw.md            # Brother printer notes + driverless 600 dpi test
 ├── statix.toml               # lint config
 ├── .envrc                    # `use flake` for direnv/nix-direnv
-├── .github/workflows/        # eval, lint, sops, update, format
+├── .github/workflows/        # eval, lint, update, format
 ├── .opencode/
 │   └── skills/nixos-btw/     # project skill loaded when working here
 ├── docs/
@@ -708,10 +717,9 @@ Niri extras: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
   `scripts/nix-source-fallback.sh /tmp/build.log` to import the failed GNU
   tarballs from `ftp.gnu.org`/`kernel.org`, then rebuild.
 - **CI**: `.github/workflows/check.yml` runs on every push and pull request;
-  it evaluates and lints both hosts and verifies `secrets/secrets.yaml` is
-  sops-encrypted. `update.yml` updates the lock weekly; `format.yml` is a
-  manual formatter. The full system build stays local because GitHub runners
-  lack the disk for the Steam/NVIDIA/KDE closure.
+  it evaluates and lints the hosts. `update.yml` updates the lock weekly;
+  `format.yml` is a manual formatter. The full system build stays local because
+  GitHub runners lack the disk for the Steam/NVIDIA/KDE closure.
 
 ## Gaming
 

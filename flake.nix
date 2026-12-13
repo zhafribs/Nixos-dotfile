@@ -5,11 +5,6 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-hardware.url = "github:NixOS/nixos-hardware";
 
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Luciole file manager (Noctalia family).
     luciole = {
       url = "github:noctalia-dev/luciole";
@@ -69,7 +64,6 @@
     self,
     nixpkgs,
     nixos-hardware,
-    sops-nix,
     luciole,
     nix-index-database,
     home-manager,
@@ -95,7 +89,6 @@
           {
             nixpkgs.overlays = [luciole.overlays.default];
           }
-          sops-nix.nixosModules.sops
           nix-index-database.nixosModules.default
           stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
@@ -129,9 +122,6 @@
         nix-output-monitor
         glow
         gitleaks
-        sops
-        age
-        ssh-to-age
       ];
     };
   };

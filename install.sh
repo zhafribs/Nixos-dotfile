@@ -102,6 +102,17 @@ if [ "$MODE" = fresh ]; then
   sudo nixos-enter --root /mnt \
     -c "chown -R '$username:users' '/home/$username/nixos-btw'" 2>/dev/null || true
 
+  # Copy the portable tokens so the first boot already has GitHub, Tailscale
+  # and OpenCode credentials.
+  if secrets_dir=$(ventoy_dir); then
+    for name in github_token tailscale_authkey opencode-auth.json; do
+      [ -f "$secrets_dir/secrets/$name" ] || continue
+      sudo install -Dm600 "$secrets_dir/secrets/$name" "/mnt/home/$username/.config/secrets/$name"
+    done
+    sudo nixos-enter --root /mnt \
+      -c "chown -R '$username:users' '/home/$username/.config/secrets'" 2>/dev/null || true
+  fi
+
   echo
   echo "NixOS is installed."
   echo "1. Reboot and remove the USB."

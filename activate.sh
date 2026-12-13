@@ -23,6 +23,9 @@ PROFILES_DIR="$REPO/profiles"
 # shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 
+# Restore the portable tokens from the Ventoy stick when they are missing.
+restore_secrets
+
 usage() {
   cat <<'EOF'
 Usage: activate.sh [options] [host-or-profile]

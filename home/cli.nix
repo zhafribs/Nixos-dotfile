@@ -56,9 +56,18 @@ in {
             bash ~/nixos-btw/activate.sh
           end
         '';
-        # Restore the chat saved on the Ventoy stick once per machine. The
-        # marker makes this a no-op after the first successful import.
+        # Restore the saved OpenCode credentials and chat once per machine.
+        # The marker makes each import a no-op after the first success.
         opencode = ''
+          set -l auth ~/.config/secrets/opencode-auth.json
+          set -l auth_marker ~/.local/state/opencode/ventoy-auth-imported
+          if test -f $auth; and not test -e $auth_marker
+            command opencode auth import $auth >/dev/null 2>&1
+            and begin
+              mkdir -p (dirname $auth_marker)
+              touch $auth_marker
+            end
+          end
           set -l backup "/run/media/$USER/Ventoy/Nixos Files/opencode-session.json"
           set -l target "/run/media/$USER/Ventoy/Nixos Files"
           set -l marker ~/.local/state/opencode/ventoy-chat-imported
@@ -77,8 +86,8 @@ in {
         set -g fish_greeting ""
         fastfetch
         fish_add_path ~/.local/bin
-        if test -r /run/secrets/github_token
-          set -gx GH_TOKEN (cat /run/secrets/github_token)
+        if test -r ~/.config/secrets/github_token
+          set -gx GH_TOKEN (cat ~/.config/secrets/github_token)
         end
       '';
     };
@@ -127,9 +136,14 @@ in {
 
     git = {
       enable = true;
-      settings.user = {
-        name = local.gitUserName;
-        email = local.gitEmail;
+      settings = {
+        user = {
+          name = local.gitUserName;
+          email = local.gitEmail;
+        };
+        # Authenticate git with the token restored from the Ventoy stick, so
+        # a fresh install never needs `gh auth login` or setup-git again.
+        credential."https://github.com".helper = "!f() { test \"$1\" = get && echo \"username=${local.username}\" && echo \"password=$(cat \"$HOME/.config/secrets/github_token\")\"; }; f";
       };
     };
   };

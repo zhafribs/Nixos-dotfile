@@ -7,7 +7,6 @@
     ./users.nix
     ./locale.nix
     ./services.nix
-    ./secrets.nix
     ./printing.nix
     ./packages.nix
     ./power.nix

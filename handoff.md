@@ -126,23 +126,24 @@ This is the fast path for a fresh session. Read `README.md`,
   `tailscale funnel` unless you intend to publish a service.
 - The laptop `nixos-work` is not on the tailnet yet; the service is already
   enabled by `network.nix`. Run `sudo tailscale up --ssh` there and finish the
-  browser login. For non-interactive login, put a Tailscale auth key in sops
-  as `tailscale_authkey` and set `services.tailscale.authKeyFile` +
-  `extraUpFlags = [ "--ssh" ]` (snippet in `modules/system/secrets.nix`).
+  browser login. For non-interactive login, put the key in
+  `Nixos Files/secrets/tailscale_authkey` on the Ventoy stick; `activate.sh`
+  restores it and `network.nix` uses it as `authKeyFile`.
 
-### Secrets (sops-nix)
+### Secrets (Ventoy stick)
 
-- `sops-nix` is imported in `flake.nix`; settings live in
-  `modules/system/secrets.nix`, encrypted data in `secrets/secrets.yaml`.
-- Recipients are in `.sops.yaml`: the user age key plus the laptop host key
-  (`cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age`). Secrets decrypt at
-  activation to `/run/secrets/<name>`.
-- The private age key is `~/.config/sops/age/keys.txt` (outside git). Copy it
-  to any other machine that must decrypt, or add that host's SSH key to
-  `.sops.yaml` and run `sops updatekeys secrets/secrets.yaml` before
-  rebuilding it.
-- Edit with `sops secrets/secrets.yaml`; declare each key under
-  `sops.secrets.<name>` in `modules/system/secrets.nix`.
+- This repo is public: never commit a token. Portable tokens live on the
+  Ventoy stick at `Nixos Files/secrets/`: `github_token`,
+  `tailscale_authkey` and `opencode-auth.json`.
+- `activate.sh` copies missing files to `~/.config/secrets/` (mode 600);
+  `install.sh --fresh` copies them into the new home before the first boot.
+  Tokens that already exist are never overwritten.
+- `github_token` feeds `GH_TOKEN` in fish and the git credential helper, so
+  `git push` works without `gh auth login`. `tailscale_authkey` feeds
+  `services.tailscale.authKeyFile`. OpenCode imports `opencode-auth.json` once
+  per machine (DeepSeek provider key), like the chat import.
+- If the stick is lost, revoke the GitHub PAT, the Tailscale key and the
+  DeepSeek API key.
 
 ### Wallpaper and theming
 
@@ -317,8 +318,8 @@ bash -n activate.sh scripts/*.sh
 
 - Never commit secrets. `~/.config/PhoneBox/config.json` contains the Discord
   client secret; `config.json.spotify.json`, `discord-token.json` and
-  `lan-cert.pfx` are local. sops-nix is configured; the private age key lives
-  outside git at `~/.config/sops/age/keys.txt`.
+  `lan-cert.pfx` are local. Portable tokens live on the Ventoy stick
+  (`Nixos Files/secrets/`), never in git.
 - Do not disable Firefox Sync/password manager/autofill.
 - `Alt+F4` is the mic switch, not close-window; apps/games do not receive it.
 - `Mod+Shift+R` is Niri resize, not reload. Use
@@ -372,10 +373,9 @@ bash -n activate.sh scripts/*.sh
 - If the PhoneBox settings/panel should open in a browser from the phone, run
   `tailscale serve --bg 8765`; the HTTPS certificate alone does not serve a page.
 - Both hosts are on Tailscale now; the laptop is `nixos-work`
-  (`100.100.239.6`) with key expiry disabled. The desktop still needs either
-  the user age key copied to it or its SSH host key added to `.sops.yaml` +
-  `sops updatekeys` before sops secrets decrypt there; its Tailscale auth key
-  also needs to be reusable (or a new key issued) and key expiry disabled.
+  (`100.100.239.6`) with key expiry disabled. On a fresh install,
+  `activate.sh` restores `tailscale_authkey` from the Ventoy stick, so the
+  desktop logs in with no manual `tailscale up`.
 
 ## Next project: second-hand server
 

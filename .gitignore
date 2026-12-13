@@ -18,5 +18,8 @@ __pycache__/
 # Per-machine state written by activate.sh / new-host.sh
 current-host
 
+# Local secret vault (tokens live on the Ventoy stick, never in the repo)
+secrets/
+
 # Graphify generated graph (local tool output)
 graphify-out/

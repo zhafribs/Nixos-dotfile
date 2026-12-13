@@ -466,3 +466,32 @@ clean_stale_config_links() {
     fi
   done
 }
+
+# --------------------------------------------------------------- secrets ----
+# Portable tokens live on the Ventoy stick, outside this public repo, in
+# "Nixos Files/secrets/". Nothing secret is ever committed.
+
+ventoy_dir() {
+  local dir
+  for dir in "${VENTOY_DIR:-}" /run/media/*/Ventoy/"Nixos Files"; do
+    [ -d "$dir" ] || continue
+    printf '%s\n' "$dir"
+    return 0
+  done
+  return 1
+}
+
+# restore_secrets [DEST] (default: ~/.config/secrets)
+# Copy the stick's secrets into place when they are missing; never overwrite.
+restore_secrets() {
+  local dest="${1:-$HOME/.config/secrets}"
+  local src_dir name
+  src_dir=$(ventoy_dir) || return 0
+  for name in github_token tailscale_authkey opencode-auth.json; do
+    [ -f "$src_dir/secrets/$name" ] || continue
+    [ -e "$dest/$name" ] && continue
+    install -d -m700 "$dest"
+    install -m600 "$src_dir/secrets/$name" "$dest/$name"
+    echo "Restored $name from $src_dir/secrets"
+  done
+}

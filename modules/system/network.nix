@@ -25,10 +25,10 @@
     services.tailscale = {
       enable = true;
       openFirewall = true;
-      # Log in non-interactively from the sops auth key. Reusable keys are
-      # valid for at most 90 days; disable key expiry per device in the
-      # Tailscale admin console for a node that never needs re-auth.
-      authKeyFile = config.sops.secrets.tailscale_authkey.path;
+      # Log in non-interactively from the key restored off the Ventoy stick.
+      # Reusable keys are valid for at most 90 days; disable key expiry per
+      # device in the Tailscale admin console for a node that never re-auths.
+      authKeyFile = "/home/${config.my.username}/.config/secrets/tailscale_authkey";
       extraUpFlags = ["--ssh"];
     };
 
