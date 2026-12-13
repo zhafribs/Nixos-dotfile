@@ -23,9 +23,6 @@ PROFILES_DIR="$REPO/profiles"
 # shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 
-# Restore the portable tokens from the Ventoy stick when they are missing.
-restore_secrets
-
 usage() {
   cat <<'EOF'
 Usage: activate.sh [options] [host-or-profile]
@@ -314,6 +311,9 @@ echo "$host" >"$REPO/current-host"
 # repo and made niri's config loop. Clear them first; Home Manager recreates
 # everything it manages below.
 clean_stale_config_links
+
+# Restore the portable tokens from the Ventoy stick when they are missing.
+restore_secrets
 
 echo
 echo "Activating host '$host' (profile: $profile) ..."
