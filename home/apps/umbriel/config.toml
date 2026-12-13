@@ -199,7 +199,7 @@ scale = 1.0
 
 # System
 "Mod+Shift+P" = "dpms-off"
-"Mod+Alt+D" = { action = "dpms-on", repeat = false }
+"Mod+Shift+Ctrl+P" = { action = "dpms-on", repeat = false }
 "Mod+Shift+S" = { action = "spawn noctalia msg session lock-and-suspend", repeat = false }
 "Mod+Shift+H" = { action = "spawn systemctl hibernate", repeat = false }
 "Ctrl+Alt+Delete" = "session-quit"
