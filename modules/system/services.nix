@@ -22,11 +22,10 @@
     # Flatpak runtime for apps that are not packaged in nixpkgs.
     services.flatpak.enable = true;
 
-    # Classic dbus-daemon instead of dbus-broker. The broker logs every
-    # duplicate service file at error level; the reference daemon ignores
-    # them silently. Everything else (socket activation, SystemdService,
-    # session bus) is handled by the same NixOS module.
-    services.dbus.implementation = "dbus";
+    # Keep the NixOS default: dbus-broker. It logs duplicate service files at
+    # error level, but that avoids a critical dbus-implementation switch on
+    # machines installed with broker. Classic dbus-daemon is opt-in only.
+    services.dbus.implementation = "broker";
 
     # One copy of each XDG data dir. The default list repeats the same
     # profile through aliases (~/.nix-profile, /nix/var/nix/profiles/default,
