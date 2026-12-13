@@ -20,9 +20,23 @@ version of this setup symlinked `/etc/nixos` here, restore it once:
 sudo rm /etc/nixos && sudo mv /etc/nixos.bak /etc/nixos
 ```
 
-## One-command install
+## Which script do I run?
 
-Already on NixOS:
+Two scripts, two jobs. `install.sh` is for **setting up a machine once**;
+`activate.sh` is the **everyday rebuild** after that.
+
+| Situation | Command |
+| --- | --- |
+| First time on an existing NixOS | `bash install.sh` |
+| Installing NixOS onto a mounted `/mnt` from the ISO | `bash install.sh --fresh` |
+| Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
+
+`install.sh` is a thin wrapper: on an existing system it installs the OpenCode
+skills and then calls `activate.sh`. It is **not** a second rebuild mechanism,
+and you do not need it again after setup. From then on, `activate.sh` alone is
+enough.
+
+First install on an existing NixOS:
 
 ```bash
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
@@ -37,21 +51,19 @@ git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
 bash ~/nixos-btw/install.sh --fresh
 ```
 
-`install.sh` installs the OpenCode skills, detects the CPU/GPU, creates
-`hosts/<profile>`, and rebuilds. The manual equivalent is:
+### Everyday rebuild
+
+After the first install, every change is one command:
 
 ```bash
 bash ~/nixos-btw/activate.sh
 ```
 
-The config name is the detected profile:
+It detects this machine, reuses (or creates) the matching host, and runs
+`nixos-rebuild switch`. The config name is the host directory, e.g.
+`intel-nvidia` or `intel-nvidia-d1b80ed6`.
 
-```bash
-sudo nixos-rebuild switch --flake "path:$HOME/nixos-btw#intel-nvidia"
-sudo nixos-rebuild switch --flake "path:$HOME/nixos-btw#intel-nvidia-laptop"
-```
-
-Useful commands:
+Useful options:
 
 ```bash
 bash ~/nixos-btw/activate.sh --list        # profiles + hosts + disk match
@@ -69,8 +81,13 @@ laptop config on the desktop cannot reformat or misconfigure anything.
 
 | Host / config | Hostname | CPU | GPU | Form |
 | --- | --- | --- | --- | --- |
+| `intel-nvidia-d1b80ed6` | `nixos` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
 | `intel-nvidia` | `nixos-home` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
 | `intel-nvidia-laptop` | `nixos-work` | Intel Core i7-7700HQ (Kaby Lake) | Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus) | Laptop |
+
+`intel-nvidia-d1b80ed6` is the current desktop (the disk-suffixed host
+`activate.sh` created for this machine); `intel-nvidia` is the older host kept
+for the same hardware on another disk.
 
 `local.nix` holds the shared username, timezone, and Git identity. Each host
 sets its own `networking.hostName`; existing hosts keep their name, and
@@ -108,23 +125,56 @@ decrypt, or add its SSH host key to `.sops.yaml` and run
 
 ## Bootloader
 
-`my.boot.loader` defaults to **Limine**. On the next rebuild, Limine installs
-to the ESP at `/boot`, adds a `Limine` UEFI boot entry, and puts it first in the
-firmware boot order. The old systemd-boot files stay on the ESP, so the
-firmware boot menu can still start the previous generation if Limine has a
-problem.
+`my.boot.loader` defaults to **Limine**, and this machine uses **Limine only**.
+On every rebuild, Limine installs to the ESP at `/boot`, adds a `Limine` UEFI
+entry, and puts it first in the firmware boot order.
 
-On the laptop, `hosts/intel-nvidia-laptop` removes the stale NixOS
-systemd-boot entries (`/boot/loader/entries/nixos-*.conf`) once Limine is the
-active loader, to silence `systemd-logind` version warnings. The old
-`Linux Boot Manager` fallback therefore has no NixOS entries on the laptop;
-use Limine or a live USB. The desktop keeps the entries.
+### What the firmware entries mean
 
-Do not reboot until the rebuild finishes successfully. If Limine fails to boot,
-open the firmware boot menu and pick the old `Linux Boot Manager` entry, or use
-a NixOS live USB.
+Your firmware boot menu (`F11`/`F12`/`Esc` at power-on) may still list old
+entries. Only one of them runs this system:
 
-Switch a host back with:
+| Entry | What it is | Use it? |
+| --- | --- | --- |
+| `Limine` | the NixOS boot menu from this repo | **yes, this is the one** |
+| `Linux Boot Manager` | old systemd-boot, no longer updated | no |
+| `UEFI OS` / `UEFI: <disk>` | fallback file `\EFI\BOOT\BOOTX64.EFI` | only if Limine is broken |
+
+The two old entries are why the machine sometimes boots a different menu: if
+you pick `Linux Boot Manager` or `UEFI OS` instead of `Limine`, you leave the
+NixOS menu. The repo removes them automatically.
+
+### Automatic cleanup (Limine only)
+
+Limine's install hook runs `scripts/clean-bootloaders.sh` on every rebuild. It:
+
+- refuses to do anything unless Limine is already installed;
+- backs up the fallback file, then copies Limine over `\EFI\BOOT\BOOTX64.EFI`,
+  so even the firmware fallback boots Limine;
+- removes `/boot/grub`, GRUB EFI files, and any GRUB firmware entry;
+- removes systemd-boot (`/boot/EFI/systemd`, `/boot/loader`) and its
+  `Linux Boot Manager` entry;
+- keeps `Limine` first in `BootOrder`.
+
+So the first `bash activate.sh` after this change plus a reboot leaves Limine as
+the only bootloader. Check it yourself with:
+
+```bash
+sudo efibootmgr -v      # should list Limine, then only USB devices
+ls /boot/EFI            # limine/ and BOOT/, no systemd/ or grub/
+```
+
+The cleanup is also safe to run by hand:
+
+```bash
+sudo bash ~/nixos-btw/scripts/clean-bootloaders.sh              # dry run
+sudo bash ~/nixos-btw/scripts/clean-bootloaders.sh --apply      # apply
+```
+
+Do not reboot until the rebuild finishes successfully. If Limine ever fails to
+boot, use a NixOS live USB; the previous loaders are gone by design.
+
+To use another loader on a different machine, set it in that host:
 
 ```nix
 my.boot.loader = "systemd-boot"; # or "grub"
@@ -156,9 +206,10 @@ Connect the other SSD before running `activate.sh`. If you add or move an OS,
 run it again to refresh the entries. No other-OS password is needed: the scan is
 read-only, and only your normal sudo password is used for the rebuild.
 
-NixOS Limine and CachyOS both use the firmware entry name `Limine`. The last
-installer wins that entry; keep the old `Linux Boot Manager` entry as a
-fallback.
+NixOS Limine and CachyOS both use the firmware entry name `Limine`; the last
+installer wins that entry. This machine keeps Limine only, so point CachyOS at
+its own partition from the Limine menu instead of relying on a second firmware
+entry.
 
 ## Profiles
 
@@ -242,8 +293,8 @@ nixos-btw/
 ├── flake.lock
 ├── local.nix                 # shared username, timezone, git identity
 ├── current-host              # last activated host (reused when it matches this disk)
-├── install.sh                # one-command installer (existing NixOS or --fresh)
-├── activate.sh               # detect + create host + nixos-rebuild switch
+├── install.sh                # first-time setup (existing NixOS or --fresh)
+├── activate.sh               # everyday rebuild: detect + host + switch
 ├── INSTALL.md                # copy-paste install guide for normal users
 ├── AGENTS.md                 # project skill policy (Ponytail + verification)
 ├── handoff.md                # current state for new sessions
@@ -258,7 +309,6 @@ nixos-btw/
 │   ├── index.md              # Pages landing page
 │   ├── INSPIRATION.md        # reference NixOS/Niri/Noctalia repos and ideas
 │   ├── ARCHITECTURE.md       # module map and where to add things
-│   ├── obs-cuda-cache.md     # OBS CUDA cache: save, publish, check, fetch
 │   ├── rustdesk.md           # unattended RustDesk: DRM/KMS, uinput, sudo shim
 │   └── umbriel-keybinds.md   # Umbriel formula, current map and free slots
 ├── modules/
@@ -281,6 +331,11 @@ nixos-btw/
 │   │   ├── default.nix
 │   │   ├── profile.nix       # generated
 │   │   └── hardware-configuration.nix
+│   ├── intel-nvidia-d1b80ed6/
+│   │   ├── default.nix
+│   │   ├── filesystems.nix   # extra disks (/mnt/games)
+│   │   ├── profile.nix       # generated
+│   │   └── hardware-configuration.nix
 │   └── intel-nvidia-laptop/
 ├── home/
 │   ├── default.nix           # per-user import hub
@@ -298,6 +353,7 @@ nixos-btw/
     ├── detect-hardware.sh    # CPU/GPU/form-factor detection
     ├── new-host.sh           # create a named host
     ├── detect-boot-entries.py # scan ESPs and add other-OS Limine entries
+    ├── clean-bootloaders.sh  # make Limine the only bootloader (GRUB/systemd-boot out)
     ├── opencode-skills.json  # checked-in skill repo + curated skill manifest
     ├── opencode-skills.sh    # clone/update/check the OpenCode skill repos
     ├── opencode-setup.sh     # sync the vendor skill repos
@@ -362,80 +418,6 @@ bash ~/nixos-btw/activate.sh work-pc
 If two machines share the same profile, the second one gets a suffixed host
 name (`intel-nvidia-1a2b3c4d`) automatically instead of overwriting the first
 machine's disk configuration. Use `--host` if you prefer a name.
-
-### OBS AI Matting cache (CUDA hosts)
-
-The desktop's OBS uses a locally built CUDA ONNX Runtime for `obs-ai-matting`
-and the old `obs-backgroundremoval` fallback. A second CUDA PC can skip the
-~2.5 h ONNX Runtime compile by fetching the shared 279 MB cache. Full command
-guide and recovery cases: [docs/obs-cuda-cache.md](docs/obs-cuda-cache.md).
-
-```bash
-git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
-cd ~/nixos-btw
-bash scripts/obs-cuda-cache.sh fetch
-bash ~/nixos-btw/activate.sh
-```
-
-`fetch` works out a fingerprint from the custom ONNX Runtime/plugin outputs,
-downloads the matching release from the public `zhafribs/obs-cuda-cache`
-repository, verifies the release's `.sha256`, and extracts it to
-`~/obs-cuda-cache`. If no release matches that build, it falls back to the
-legacy tagged release and then Google Drive and warns; neither fallback
-contains a different build's paths, so the host still compiles. `activate.sh`
-detects the cache directory and passes it plus `cache.nixos-cuda.org` to the
-first switch.
-
-The current build's cache is `obs-cuda-cache-9dff8c8e298d` (2026-12-09). The
-fingerprint is exact-build, not a flake commit: the 2026-12-08 `nix flake
-update` bumped `glibc-locales` from 2.44-57 to 2.44-79, which changed the
-ONNX Runtime derivation and therefore the key. The old
-`obs-cuda-cache-95829fb8888c` release could not be substituted, so that host
-compiled ORT again. Publish the new key after every lock bump.
-
-- [All cache releases](https://github.com/zhafribs/obs-cuda-cache/releases)
-- [Google Drive fallback](https://drive.google.com/file/d/1BQKZY1ofs5VDZuCOdVHcEnSdr8o1Soa7/view)
-- The cache lives in the public `zhafribs/obs-cuda-cache` repository because
-  `Nixos-dotfile` is private.
-- The release tag is a **fingerprint** of the custom ORT/plugins, not a flake
-  commit. A newer nixpkgs/ORT produces a different fingerprint.
-- The cache contains only the custom ONNX Runtime + OBS plugins; CUDA/cuDNN
-  come from the official `cache.nixos-cuda.org` (configured in the flake).
-- Without the cache, or with no external cache at all, a CUDA host compiles
-  ONNX Runtime from source (about 2.5 h).
-- The cache is for CUDA hosts (Turing and newer). The Pascal laptop uses the
-  CPU plugin and does not need it.
-- Cachix is not used for this, and the flake configures no `zhafribs` cache:
-  `cachix push` uploads the full ~5 GB closure and cannot upload the pruned
-  279 MB cache.
-
-### Updating the cache
-
-When a nixpkgs, CUDA or plugin update changes the custom build, publish a new
-release from the machine that has the build:
-
-```bash
-bash scripts/obs-cuda-cache.sh save      # build the pruned cache
-bash scripts/obs-cuda-cache.sh publish   # fingerprint + upload to GitHub
-```
-
-`publish` computes the fingerprint, creates or updates the matching release
-and uploads the tarball and checksum. No tag or hash needs editing by hand.
-On another host, `fetch` computes the same fingerprint and downloads that
-release; if it is missing, the host compiles ORT or uses the fallback.
-
-A `nix flake update` can change the ORT even when the ORT version is
-unchanged, because build inputs such as `glibc-locales` are part of the
-derivation. The old release then misses; rebuild once and publish the new
-key. The Google Drive file is a fixed legacy snapshot — `publish` does not
-update it, so the GitHub release is the real cache.
-
-Helpers:
-
-```bash
-bash scripts/obs-cuda-cache.sh key     # print the expected release tag
-bash scripts/obs-cuda-cache.sh check   # is that release published?
-```
 
 ### Detection details
 
@@ -893,9 +875,9 @@ MateusAquino) with the specific ideas worth borrowing and the ones to avoid.
 - **Wrong NVIDIA driver branch**: set `my.hardware.nvidia.generation` in
   `hosts/<name>/default.nix`, or override `hardware.nvidia.open` /
   `hardware.nvidia.package`.
-- **`dbus-broker` “Ignoring duplicate name …” lines**: the repo now uses the
-  classic `dbus-daemon`, which ignores duplicate service files silently. If
-  they return, D-Bus was switched back to `broker` (`services.dbus.implementation`).
+- **`dbus-broker` “Ignoring duplicate name …” lines**: the repo uses the
+  default `dbus-broker`. Those lines are harmless; classic `dbus-daemon`
+  hid them but required a reboot when switching an existing broker install.
 - **CUPS `Unable to change ownership … Bad file descriptor`**: CUPS 2.4.20 on
   NixOS symlinked configs; the repo runs `cupsd` against `/var/lib/cups` with
   regular copies of `cupsd.conf` and `cups-files.conf`. If it returns, check
@@ -907,9 +889,14 @@ MateusAquino) with the specific ideas worth borrowing and the ones to avoid.
 - **Avahi “another mDNS stack”**: laptop disables systemd-resolved mDNS
   (`services.resolved.settings.Resolve.MulticastDNS = false`); Avahi remains.
   The desktop still runs both.
+- **The machine still boots the old menu**: you picked `Linux Boot Manager` or
+  `UEFI OS` in the firmware menu, or the cleanup has not run yet. Run
+  `sudo bash ~/nixos-btw/scripts/clean-bootloaders.sh` (dry run), then
+  `--apply`, or run `bash activate.sh` and reboot. After that only `Limine`
+  should be listed by `sudo efibootmgr -v`.
 - **`systemd-logind … Version string … is not a valid version`**: stale
-  systemd-boot entries. The laptop removes them while Limine is active; the
-  desktop keeps them (see **Bootloader**). The warnings are harmless.
+  systemd-boot entries. The boot cleanup removes systemd-boot and those entries;
+  until the next rebuild the warnings are harmless.
 - **ACPI/TPM, NVIDIA taint, CPU vulnerability lines**: firmware/hardware.
   ACPI/TPM is HP BIOS F.24; the laptop GTX 1050 is Pascal and must use the
   proprietary driver (`open = false`), so the taint is expected. The desktop

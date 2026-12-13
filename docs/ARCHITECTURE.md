@@ -21,7 +21,7 @@ easier to trace and debug for two machines.
 | `home/` | Per-user configuration and real app config files |
 | `hosts/<name>/` | Machine-specific settings, generated profile and disk config |
 | `profiles/` | CPU/GPU/form-factor profiles |
-| `scripts/` | Host detection, activation, boot-entry scan, capture tools |
+| `scripts/` | Host detection, activation, boot-entry scan, bootloader cleanup, capture tools |
 | `docs/` | Reference and architecture notes |
 | `mfc-j3540dw.md` | Brother MFC-J3540DW: vendor 300 dpi cap and driverless 600 dpi test |
 

@@ -18,10 +18,11 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: Build the Stylix wallpaper palette
         run: nix build --no-link .#nixosConfigurations.intel-nvidia.config.stylix.generated.json
-      - name: Evaluate both hosts
+      - name: Evaluate every host
         run: |
           nix flake check --no-build
           nix eval .#nixosConfigurations.intel-nvidia.config.system.build.toplevel.drvPath
+          nix eval .#nixosConfigurations.intel-nvidia-d1b80ed6.config.system.build.toplevel.drvPath
           nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
 
   lint:

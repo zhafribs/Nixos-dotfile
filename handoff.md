@@ -1,10 +1,11 @@
 # Handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 Repo: ~/nixos-btw
-HEAD at writing: 0e460ec
+HEAD at writing: faeb563
 Hosts:
-- desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060)
+- desktop: intel-nvidia-d1b80ed6 -> hostname nixos (i5-12400F + RTX 4060, current machine)
+- desktop (older host, same hardware): intel-nvidia -> hostname nixos-home
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
 
 This is the fast path for a fresh session. Read `README.md`,
@@ -18,6 +19,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
   100.67.239.74; MagicDNS `nixos-home.taila806d4.ts.net`.
 - The running system may lag the repo; run `rebuild` to apply.
+- If a switch changes a critical service (e.g. the D-Bus implementation),
+  `activate.sh`/`install.sh` installs the generation with `nixos-rebuild boot`
+  and asks for a reboot instead of failing the pre-switch check.
 - Lifting Plan Calculator comes from the `lpc` flake input
   (`github:zhafribs/lifting-plan-calculator`), installed in
   `modules/desktop/apps.nix`.
@@ -27,10 +31,10 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### System / boot warnings
 
-- D-Bus uses the classic **`dbus-daemon`**, not `dbus-broker`. The broker
-  logged every duplicate service file at error level. `dbus-broker.service`
-  remains only as an alias to `dbus.service` for the switch. Do not set it
-  back to `broker` without expecting the duplicate-name lines again.
+- D-Bus uses the default **`dbus-broker`**. It logs duplicate service files at
+  error level; those lines are expected and harmless. The classic
+  `dbus-daemon` experiment was reverted because it forced a reboot when
+  switching an existing broker install.
 - CUPS: `cupsd` runs against `/var/lib/cups`; `cupsd.conf` and
   `cups-files.conf` are regular copies refreshed in preStart. This avoids the
   `Unable to change ownership ... Bad file descriptor` errors from CUPS 2.4.20
@@ -49,11 +53,15 @@ This is the fast path for a fresh session. Read `README.md`,
 - Laptop mDNS: `hosts/intel-nvidia-laptop` sets
   `services.resolved.settings.Resolve.MulticastDNS = false`; Avahi is the
   mDNS responder. The desktop keeps both stacks.
-- Laptop stale boot entries: the host activation script removes
-  `/boot/loader/entries/nixos-*.conf` when `my.boot.loader = "limine"`, so
-  `systemd-logind` stops warning about invalid version strings. **Tradeoff:**
-  the old `Linux Boot Manager` fallback then has no NixOS entries on the
-  laptop; use Limine or a live USB. CachyOS/Limine entries are untouched.
+- Boot is **Limine only**. `scripts/clean-bootloaders.sh` runs from
+  `boot.loader.limine.extraInstallCommands` with `--apply --remove-systemd-boot
+  --quiet`: it backs up and replaces the fallback `\EFI\BOOT\BOOTX64.EFI` with
+  Limine, removes GRUB files/entries, removes systemd-boot
+  (`/boot/EFI/systemd`, `/boot/loader`) and its `Linux Boot Manager` entry, and
+  keeps `Limine` first in `BootOrder`. It does nothing unless Limine is already
+  installed; failures are swallowed with `|| true` so they cannot block a
+  switch. The old per-host `cleanStaleSystemdBootEntries` activation script was
+  removed. `efibootmgr` is in `modules/system/packages.nix` for inspection.
 - Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
   F.24), NVIDIA proprietary taint on Pascal (`open = false`; the open modules
   were tested and refuse GP107 with `does not include the required GPU`, so
@@ -249,58 +257,14 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### OBS
 
-- `modules/desktop/obs.nix` enables OBS with `wlrobs`, `obs-vaapi`,
-  `obs-vkcapture`, `obs-pipewire-audio-capture` and
-  `obs-backgroundremoval` as a fallback; CUDA hosts also get
-  `obs-ai-matting`. Frackground was removed.
-- `obs-ai-matting` 0.2.0 (RVM ResNet50, model under
-  `~/.local/share/obs-ai-matting/models`) links the CUDA ONNX Runtime from
-  `pkgs/obs-ai-matting`; the log shows `CUDA ON`, and the filter is
-  **AI Background (Matting)**.
-- AI Matting is a soft RVM matte; on a white background it leaves a soft
-  halo. Use a background image/blur for the intended look; `alpha_gamma`
-  (try `1.5`) can harden the edge. The old `Background Removal` MediaPipe
-  threshold is sharper but CPU-bound.
-- The old `obs-backgroundremoval` 1.5.0 is kept as a fallback; no scene uses
-  it.
-- On CUDA-capable NVIDIA hosts (Turing and newer, currently the desktop) the
-  plugins link an `onnxruntime` with `cudaSupport`. The first CUDA build
-  compiles ONNX Runtime's CUDA provider from source; the CUDA runtime
-  packages are unfree and not in the public cache.
-- `modules/system/nix.nix` adds the official CUDA cache
-  (`https://cache.nixos-cuda.org`). It has cuDNN/cuTENSOR but **not** our
-  custom ONNX Runtime (404), so it does not remove the ORT compile.
-  `cuTENSOR` is not a dependency of the ORT CUDA provider. The Immich
-  `LD_LIBRARY_PATH` advice is for the Python ONNX Runtime and is not needed
-  here; AI Matting loads CUDA directly.
-- `zhafribs.cachix.org` is **not** configured and is not used: the ORT and
-  plugin narinfo return 404 there. The shared cache is the public GitHub
-  release in `zhafribs/obs-cuda-cache`; the Google Drive file is a fixed
-  legacy snapshot that `publish` does not update. `cachix push zhafribs`
-  would upload the **full closure (~5 GB)**, not the 279 MB partial cache,
-  and pushing CUDA to a public cache redistributes NVIDIA binaries.
-- Current cache release: `obs-cuda-cache-9dff8c8e298d` (2026-12-09). The
-  2026-12-08 flake update changed `glibc-locales` 2.44-57 → 2.44-79, which
-  changed the ORT derivation and the key from `95829fb8888c`; the old release
-  could not substitute, so ORT compiled again. Publish after every lock bump.
-- `scripts/obs-cuda-cache.sh save` makes the small cache of only the custom
-  ONNX Runtime + old plugin + AI Matting (~280 MB final; it briefly copies
-  the full closure locally, then prunes). `publish` uploads it under a
-  fingerprint tag in the public `zhafribs/obs-cuda-cache` repository;
-  `fetch` computes the same fingerprint and downloads the matching release,
-  verifying the release's `.sha256`. If the fingerprint is missing it falls
-  back to the legacy `obs-cuda-cache-61ee68f` release and then Google Drive
-  and warns, but exits 0; `activate.sh` then compiles because the fallback
-  paths do not match. On a new host: `fetch`, then `activate.sh`.
-  CUDA/cuDNN come from `cache.nixos-cuda.org`; the cache excludes them. The public cache repo
-  exists because `Nixos-dotfile` is private. Cachix's `push` has no
-  `--no-recursive`, so it would upload the ~5 GB closure; the small file
-  cache + official CUDA cache is the better route.
-- `modules/desktop/obs.nix` creates `/nix/var/nix/gcroots/obs-*` via
-  systemd-tmpfiles for the CUDA ORT, old plugin and AI Matting. The `clean`
-  alias is `nh clean all --keep-since 7d --keep 3`; it keeps the current
-  generation, and the roots protect the CUDA build if you later switch
-  generations.
+- `modules/desktop/obs.nix` only sets `programs.obs-studio.enable = true`; OBS
+  comes from the stock nixpkgs package. No custom plugins, ONNX Runtime or
+  CUDA builds.
+- The old `obs-ai-matting`, `obs-backgroundremoval` overrides, the CUDA
+  `onnxruntime`, the gcroots, `scripts/obs-cuda-cache.sh`,
+  `docs/obs-cuda-cache.md` and the `cache.nixos-cuda.org` substituter were
+  removed to keep first installs fast. The PhoneBox OBS page still works
+  against OBS's WebSocket server.
 - Restart OBS after a rebuild; a running instance does not load new plugins.
 
 ### fastfetch

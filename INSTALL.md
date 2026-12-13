@@ -8,6 +8,10 @@ Two ways to install. Pick the one that matches you.
 The scripts detect your CPU/GPU, create the right host, install the OpenCode
 skills, and rebuild. You do not need to edit Nix files first.
 
+**`install.sh` sets a machine up once. `activate.sh` is every rebuild after
+that.** `install.sh` only installs the OpenCode skills and then calls
+`activate.sh`; it is not a second rebuild path, and you do not need it again.
+
 ---
 
 ## A. Existing NixOS
@@ -152,26 +156,31 @@ Remove the USB when the screen goes black. Log in as the user you chose.
 
 ### 7. Finish
 
-Open a terminal and run:
+Open a terminal and run the everyday command from now on:
 
 ```bash
-bash ~/nixos-btw/install.sh
+bash ~/nixos-btw/activate.sh
 ```
 
-This installs the OpenCode skills and applies the config. Reboot once more if
-the kernel or GPU driver changed.
+On this first run it also installs the OpenCode skills and applies the config.
+Reboot once more if the kernel or GPU driver changed. After this, use
+`activate.sh` for every change; you do not need `install.sh` again.
 
 ---
 
 ## What the scripts do
 
-| Script | Job |
-| --- | --- |
-| `install.sh` | One-command entry point. Detects fresh vs existing NixOS. |
-| `install.sh --fresh` | Installs onto a mounted `/mnt`; does not partition. |
-| `activate.sh` | Detects hardware, creates/reuses `hosts/<profile>`, rebuilds. |
-| `scripts/opencode-skills.sh` | Installs/updates the OpenCode skills and Ponytail. |
-| `scripts/detect-hardware.sh` | Shows what CPU/GPU/profile was detected. |
+| Script | When to run it | What it does |
+| --- | --- | --- |
+| `install.sh` | **once**, on an existing NixOS | Installs the OpenCode skills, then calls `activate.sh`. |
+| `install.sh --fresh` | **once**, from the ISO with `/mnt` mounted | Generates the hardware file, `nixos-install`s, sets the password, copies the repo. Does not partition. |
+| `activate.sh` | **every rebuild** after setup | Detects hardware, creates/reuses `hosts/<profile>`, runs `nixos-rebuild switch`. |
+| `scripts/clean-bootloaders.sh` | automatically from Limine's install hook | Removes GRUB/systemd-boot so Limine is the only bootloader. See [Bootloader](README.md#bootloader). |
+| `scripts/opencode-skills.sh` | rarely, to update skills | Installs/updates the OpenCode skills and Ponytail. |
+| `scripts/detect-hardware.sh` | for checking detection | Shows what CPU/GPU/profile was detected. |
+
+The call chain is `install.sh` → `activate.sh` → `nixos-rebuild switch`. Only
+the last two matter once the machine is installed.
 
 ---
 
