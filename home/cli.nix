@@ -100,6 +100,9 @@ in {
       enableFishIntegration = true;
       nix-direnv.enable = true;
       silent = true;
+      # Load the flake without a per-machine `direnv allow`, including after a
+      # fresh install or a `.envrc` change.
+      config.whitelist.prefix = ["${config.home.homeDirectory}/nixos-btw"];
     };
 
     nh = {

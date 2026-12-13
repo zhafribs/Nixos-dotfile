@@ -124,6 +124,7 @@ in {
     adw-gtk3
     xsettingsd
     kdePackages.breeze-icons
+    papirus-icon-theme
     noto-fonts
     noto-fonts-color-emoji
 
