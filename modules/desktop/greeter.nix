@@ -4,14 +4,38 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  # The Noctalia "monitor" widget writes the picked mode into the Umbriel
+  # config, so the greeter can start in the same refresh rate instead of
+  # changing it at login. With no [output.*] mode in that file, the greeter
+  # keeps the monitor's preferred mode.
+  umbrielOutputs =
+    (builtins.fromTOML (builtins.readFile ../../home/apps/umbriel/config.toml)).output or {};
+  refreshRate = mode: let
+    m = builtins.match "([0-9]+)x([0-9]+)@([0-9]+(\\.[0-9]+)?)" mode;
+  in
+    if m == null
+    then null
+    else builtins.elemAt m 2;
+  refreshRates = builtins.concatStringsSep "; " (builtins.concatLists (
+    lib.mapAttrsToList (name: output: let
+      hz = refreshRate (output.mode or "");
+    in
+      lib.optional (hz != null) "${name}:${hz}")
+    umbrielOutputs
+  ));
+in {
   services.displayManager.noctalia-greeter = {
     enable = true;
-    settings = {
-      keyboard.layout = config.my.keyboardLayout;
-      keyboard.numlock = true;
-      session.default = "umbriel";
-    };
+    settings =
+      {
+        keyboard.layout = config.my.keyboardLayout;
+        keyboard.numlock = true;
+        session.default = "umbriel";
+      }
+      // lib.optionalAttrs (refreshRates != "") {
+        output.refresh_rate = refreshRates;
+      };
     cursorTheme = {
       package = pkgs.bibata-cursors;
       name = "Bibata-Modern-Ice";

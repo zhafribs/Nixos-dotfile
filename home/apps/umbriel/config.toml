@@ -38,10 +38,10 @@ hover_raises = false
 [output.eDP-1]
 scale = 1.0
 
-# Desktop monitor. The Noctalia "monitor" widget (Mod+Z > Bar) owns `mode`:
-# picking a resolution/refresh there rewrites this line in place.
-[output.HDMI-A-1]
-mode = "1920x1080@75"
+# No [output.HDMI-A-1] section by default, so Umbriel uses the monitor's
+# preferred mode. The Noctalia "monitor" widget (Mod+Z > Bar) writes the
+# section when you pick a mode, and the greeter derives its refresh rate from
+# whatever this file holds.
 
 # The default [keybinds] table replaces Umbriel's built-in set, so this file
 # lists every binding the Niri config uses.
