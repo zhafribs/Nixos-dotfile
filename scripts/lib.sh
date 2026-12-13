@@ -220,7 +220,9 @@ detect_hardware() {
   esac
 
   DETECTED_CPU=$(cpu_vendor)
-  DETECTED_HOSTNAME=$(hostname 2>/dev/null || echo nixos)
+  # Static hostname, not the running one: the kernel name stays stale until
+  # the reboot that applies a hostname change.
+  DETECTED_HOSTNAME=$(hostnamectl --static 2>/dev/null || hostname 2>/dev/null || echo nixos)
   DETECTED_PRODUCT=$(dmi_value product_name)
   [ -n "$DETECTED_PRODUCT" ] || DETECTED_PRODUCT=$(dmi_value sys_vendor)
 
