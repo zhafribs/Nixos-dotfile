@@ -314,22 +314,32 @@ clean_stale_config_links
 
 echo
 echo "Activating host '$host' (profile: $profile) ..."
-cache_dir="$HOME/obs-cuda-cache"
-cache_subs=""
-cache_trusted=""
-if [ -d "$cache_dir" ]; then
-  cache_subs=" file://$cache_dir"
-  cache_trusted="trusted-substituters = file://$cache_dir"
-fi
 
 # NIX_CONFIG makes --flake work even before flakes are enabled in the system.
 # "path:" makes Nix include freshly generated, not-yet-committed host files
 # (a plain path inside a git repo would only see tracked files).
-sudo env NIX_CONFIG="experimental-features = nix-command flakes
-extra-substituters = https://cache.nixos-cuda.org$cache_subs
-extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
-$cache_trusted" \
-  nixos-rebuild switch --flake "path:$REPO#$host"
+rebuild_log=$(mktemp)
+trap 'rm -f "$rebuild_log"' EXIT
+
+if sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
+  nixos-rebuild switch --flake "path:$REPO#$host" 2>&1 | tee "$rebuild_log"; then
+  :
+elif grep -q "switchInhibitors" "$rebuild_log"; then
+  # A critical component (currently the D-Bus implementation) cannot be
+  # hot-swapped. Install the new generation for the next boot instead.
+  echo
+  echo "Critical system services changed; installing for the next boot instead ..."
+  sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
+    nixos-rebuild boot --flake "path:$REPO#$host"
+  echo
+  echo "Reboot to apply the new generation: sudo reboot"
+  exit 0
+else
+  exit 1
+fi
+
+rm -f "$rebuild_log"
+trap - EXIT
 
 # nixos-rebuild only restarts Home Manager when its generation changes, so a
 # link removed by clean_stale_config_links (or anything else) would stay gone

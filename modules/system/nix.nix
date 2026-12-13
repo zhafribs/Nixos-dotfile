@@ -46,17 +46,11 @@
       ];
 
       # Prebuilt Noctalia shell binaries (see flake.nix).
-      # Official NixOS CUDA cache: prebuilt CUDA/cuDNN/cuTENSOR packages.
-      # zhafribs.cachix.org is deliberately absent: the OBS CUDA ONNX Runtime
-      # is shared as the Google Drive tarball fetched by
-      # scripts/obs-cuda-cache.sh (see README), not from Cachix.
       extra-substituters = [
         "https://noctalia.cachix.org"
-        "https://cache.nixos-cuda.org"
       ];
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-        "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
       ];
     };
 
