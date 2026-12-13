@@ -61,7 +61,7 @@ bash ~/nixos-btw/activate.sh
 
 It detects this machine, reuses (or creates) the matching host, and runs
 `nixos-rebuild switch`. The config name is the host directory, e.g.
-`intel-nvidia` or `intel-nvidia-d1b80ed6`.
+`intel-nvidia`.
 
 Useful options:
 
@@ -81,13 +81,11 @@ laptop config on the desktop cannot reformat or misconfigure anything.
 
 | Host / config | Hostname | CPU | GPU | Form |
 | --- | --- | --- | --- | --- |
-| `intel-nvidia-d1b80ed6` | `nixos` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
 | `intel-nvidia` | `nixos-home` | Intel Core i5-12400F (Alder Lake, no iGPU) | NVIDIA GeForce RTX 4060 (Ada, 8 GB) | Desktop |
 | `intel-nvidia-laptop` | `nixos-work` | Intel Core i7-7700HQ (Kaby Lake) | Intel HD 630 + NVIDIA GTX 1050 Mobile (Pascal, Optimus) | Laptop |
 
-`intel-nvidia-d1b80ed6` is the current desktop (the disk-suffixed host
-`activate.sh` created for this machine); `intel-nvidia` is the older host kept
-for the same hardware on another disk.
+`intel-nvidia` is the current desktop. `activate.sh` matches it by disk UUID,
+so it stays the canonical host for this hardware.
 
 `local.nix` holds the shared username, timezone, and Git identity. Each host
 sets its own `networking.hostName`; existing hosts keep their name, and
@@ -337,10 +335,6 @@ nixos-btw/
 │   └── ...                   # every CPU/GPU/form combination
 ├── hosts/
 │   ├── intel-nvidia/
-│   │   ├── default.nix
-│   │   ├── profile.nix       # generated
-│   │   └── hardware-configuration.nix
-│   ├── intel-nvidia-d1b80ed6/
 │   │   ├── default.nix
 │   │   ├── filesystems.nix   # extra disks (/mnt/games)
 │   │   ├── profile.nix       # generated

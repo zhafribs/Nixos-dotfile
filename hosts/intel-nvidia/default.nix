@@ -11,7 +11,7 @@
   ];
 
   networking.hostName = "nixos-home";
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 
   # Kernel policy is automatic: desktop + Ada -> performance (Zen/Stable/LTS).
   my = {

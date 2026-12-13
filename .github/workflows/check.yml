@@ -22,7 +22,6 @@ jobs:
         run: |
           nix flake check --no-build
           nix eval .#nixosConfigurations.intel-nvidia.config.system.build.toplevel.drvPath
-          nix eval .#nixosConfigurations.intel-nvidia-d1b80ed6.config.system.build.toplevel.drvPath
           nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
 
   lint:

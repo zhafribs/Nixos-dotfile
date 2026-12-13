@@ -4,8 +4,7 @@ Last updated: 2026-12-13
 Repo: ~/nixos-btw
 HEAD at writing: faeb563
 Hosts:
-- desktop: intel-nvidia-d1b80ed6 -> hostname nixos (i5-12400F + RTX 4060, current machine)
-- desktop (older host, same hardware): intel-nvidia -> hostname nixos-home
+- desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
 
 This is the fast path for a fresh session. Read `README.md`,
