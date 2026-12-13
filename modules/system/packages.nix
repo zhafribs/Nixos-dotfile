@@ -12,6 +12,7 @@
     dconf
     pciutils
     usbutils
+    efibootmgr
     lm_sensors
     nvtopPackages.full
     curl

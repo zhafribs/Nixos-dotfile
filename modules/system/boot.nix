@@ -48,6 +48,14 @@
         PATH=${pkgs.util-linux}/bin:${pkgs.python3}/bin:$PATH \
           ${pkgs.python3}/bin/python3 ${../../scripts/detect-boot-entries.py} \
           /boot/limine/limine.conf || true
+
+        # Drop the pre-Limine loaders so the fallback file and the firmware
+        # menu cannot boot anything else. Backs up the fallback first and
+        # does nothing if Limine is missing.
+        PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.findutils pkgs.gnugrep]} \
+        EFIBOOTMGR=${pkgs.efibootmgr}/bin/efibootmgr \
+          ${pkgs.bash}/bin/bash ${../../scripts/clean-bootloaders.sh} \
+          --apply --remove-systemd-boot --quiet || true
       '';
     };
 
