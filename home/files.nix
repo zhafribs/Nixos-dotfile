@@ -41,19 +41,32 @@ in {
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/xsettingsd";
 
   # OnlyOffice owns its config (open folder, window position, printer), so it
-  # stays out of git. Only the system title bar is carried declaratively.
-  home.activation.onlyofficeTitlebar = lib.hm.dag.entryAfter ["writeBoundary"] ''
+  # stays out of git. The system title bar and the built-in Modern Dark theme
+  # are pinned here.
+  home.activation.onlyofficeConfig = lib.hm.dag.entryAfter ["writeBoundary"] ''
     cfg="$HOME/.config/onlyoffice/DesktopEditors.conf"
     if [ -f "$cfg" ]; then
       ${pkgs.gawk}/bin/awk '
-        /^\[/ { if (general && !done) { print "titlebar=system"; done = 1 } general = ($0 == "[General]") }
-        general && /^titlebar=/ { print "titlebar=system"; done = 1; next }
+        /^\[/ {
+          if (general) {
+            if (!titlebar) print "titlebar=system"
+            if (!theme) print "UITheme=theme-night"
+          }
+          general = ($0 == "[General]"); titlebar = theme = 0
+        }
+        general && /^titlebar=/ { print "titlebar=system"; titlebar = 1; next }
+        general && /^UITheme=/ { print "UITheme=theme-night"; theme = 1; next }
         { print }
-        END { if (general && !done) print "titlebar=system" }
+        END {
+          if (general) {
+            if (!titlebar) print "titlebar=system"
+            if (!theme) print "UITheme=theme-night"
+          }
+        }
       ' "$cfg" > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
     else
       mkdir -p "$(dirname "$cfg")"
-      printf '[General]\ntitlebar=system\n' > "$cfg"
+      printf '[General]\ntitlebar=system\nUITheme=theme-night\n' > "$cfg"
     fi
   '';
 

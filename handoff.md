@@ -167,6 +167,10 @@ This is the fast path for a fresh session. Read `README.md`,
   `fonts.fontconfig.defaultFonts` values that Stylix would add.
 - Stylix disabled on: kitty, btop, GTK, Qt, KDE, opencode, fish, bat, fzf,
   GNOME Text Editor, GtkSourceView, Limine, Plymouth and the TTY console.
+- OnlyOffice is not a Stylix target and its custom-theme startup handling is
+  unreliable, so it uses the built-in **Modern Dark** theme. `home/files.nix`
+  pins it with `[General] UITheme=theme-night` in `DesktopEditors.conf` (same
+  activation as the system title bar). No local theme file or app patch.
   Noctalia owns the GUI configs; the rest use their own defaults.
 - Limine (`modules/system/boot.nix`) uses a Catppuccin Mocha theme: the NixOS
   Catppuccin wallpaper plus a matching palette, blue "NixOS" title, and
