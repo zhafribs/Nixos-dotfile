@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 Repo: ~/nixos-btw
-HEAD at writing: faeb563
+HEAD at writing: e2f9ecd
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -233,6 +233,24 @@ This is the fast path for a fresh session. Read `README.md`,
   `[[workspace]]` changes need a session restart.
 - Noctalia layer rules (bar/panel blur) are not ported yet; normal window rules
   are.
+- `home/apps/umbriel/config.d/outputs.toml` is tracked but per-machine state,
+  and both hosts may have local `[output.*]` sections. `skip-worktree` hides
+  those edits from `git status`, but `git pull` still aborts with "local
+  changes would be overwritten" when upstream changes the file. Before pulling
+  on either host:
+
+  ```bash
+  git ls-files -v home/apps/umbriel/config.d/outputs.toml   # S = flagged
+  git update-index --no-skip-worktree -- home/apps/umbriel/config.d/outputs.toml
+  git stash push -m "local umbriel outputs" -- home/apps/umbriel/config.d/outputs.toml
+  git pull --ff-only
+  git stash pop   # keep upstream keys and this host's [output.*] sections
+  git update-index --skip-worktree -- home/apps/umbriel/config.d/outputs.toml
+  ```
+
+  Merge both hosts' sections; do not delete the other host's. When a commit
+  changes this file, say so in the commit message so the other host follows
+  this before pulling. A fresh clone needs the flag re-applied.
 
 ### Fonts (Word / Office documents)
 
