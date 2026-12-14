@@ -6,3 +6,5 @@
 # Built-in laptop panel; other machines auto-detect their outputs.
 [output.eDP-1]
 scale = 1.0
+
+position = [0, 0]
