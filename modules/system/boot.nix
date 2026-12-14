@@ -52,7 +52,7 @@
         # Drop the pre-Limine loaders so the fallback file and the firmware
         # menu cannot boot anything else. Backs up the fallback first and
         # does nothing if Limine is missing.
-        PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.findutils pkgs.gnugrep]} \
+        PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.findutils pkgs.gnugrep pkgs.util-linux]} \
         EFIBOOTMGR=${pkgs.efibootmgr}/bin/efibootmgr \
           ${pkgs.bash}/bin/bash ${../../scripts/clean-bootloaders.sh} \
           --apply --remove-systemd-boot --quiet || true

@@ -89,6 +89,13 @@ limine=$(first_existing "$ESP/EFI/limine/BOOTX64.EFI" "$ESP/efi/limine/BOOTX64.E
 
 efi_output=$("$EFIBOOTMGR" -v) || die "efibootmgr failed; refusing to change the boot order"
 
+# The firmware can hold several "Limine" entries (one per disk). Only the one
+# on this ESP may win; the others, e.g. CachyOS on another ESP, stay behind it.
+esp_dev=$(findmnt -no SOURCE "$ESP") || die "cannot find the device for $ESP"
+esp_partuuid=$(lsblk -no PARTUUID "$esp_dev" 2>/dev/null | head -1)
+[ -n "$esp_partuuid" ] || die "cannot read the PARTUUID of $esp_dev"
+esp_partuuid=${esp_partuuid,,}
+
 limine_id=""
 grub_ids=()
 systemd_ids=()
@@ -103,8 +110,13 @@ while IFS= read -r line; do
     [ "$path" = "$rest" ] && path=""
     lower="${path,,}"
 
-    if [ "$label" = "Limine" ]; then
-      limine_id=$id
+    # Only the Limine whose file is on this ESP may win.
+    if [ "$label" = "Limine" ] && [ -z "$limine_id" ]; then
+      if [[ ${path,,} == *"gpt,$esp_partuuid"* ]]; then
+        limine_id=$id
+      else
+        say "ignore Boot$id: Limine on another disk"
+      fi
     elif [[ $lower == *grub* || $lower == *'\efi\nixos\'* || $lower == *'/efi/nixos/'* ]]; then
       grub_ids+=("$id")
     elif [[ $lower == *systemd* || $label = "Linux Boot Manager" ]]; then
@@ -118,7 +130,7 @@ if [ -n "$order_line" ]; then
   IFS=',' read -r -a order <<<"${order_line#BootOrder: }"
 fi
 
-[ -n "$limine_id" ] || die "no firmware 'Limine' entry found; refusing to remove anything"
+[ -n "$limine_id" ] || die "no firmware 'Limine' entry points at the $ESP partition; refusing to remove anything"
 say "Limine entry: Boot$limine_id"
 
 # --------------------------------------------------- fallback boot file ----

@@ -57,10 +57,12 @@ This is the fast path for a fresh session. Read `README.md`,
   --quiet`: it backs up and replaces the fallback `\EFI\BOOT\BOOTX64.EFI` with
   Limine, removes GRUB files/entries, removes systemd-boot
   (`/boot/EFI/systemd`, `/boot/loader`) and its `Linux Boot Manager` entry, and
-  keeps `Limine` first in `BootOrder`. It does nothing unless Limine is already
-  installed; failures are swallowed with `|| true` so they cannot block a
-  switch. The old per-host `cleanStaleSystemdBootEntries` activation script was
-  removed. `efibootmgr` is in `modules/system/packages.nix` for inspection.
+  puts the `Limine` entry that points at `/boot`'s own partition first in
+  `BootOrder`. Entries on other disks (CachyOS keeps its own Limine on a second
+  ESP) stay behind it, so the firmware cannot hand the boot to them. It does
+  nothing unless Limine is already installed; failures are swallowed with
+  `|| true` so they cannot block a switch. The old per-host
+  `cleanStaleSystemdBootEntries` activation script was removed. `efibootmgr` is in `modules/system/packages.nix` for inspection.
 - Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
   F.24), NVIDIA proprietary taint on Pascal (`open = false`; the open modules
   were tested and refuse GP107 with `does not include the required GPU`, so
