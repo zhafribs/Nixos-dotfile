@@ -113,10 +113,6 @@ hide_delay_ms = 700
 branch = "nixos-26.11"
 update_command = "cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh"
 
-[plugin_settings."muhammadessam/umbriel-monitor-control"]
-# Write into the outputs include only, so picks stay out of the main config.
-config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.toml"
-
 [plugin_settings."kenn/keybind-cheatsheet"]
 columns = 2
 compositor = "niri"
@@ -124,6 +120,9 @@ merge_sequential = true
 niri_config = "/home/zhafrisbs/.config/niri/config.kdl"
 show_actions = true
 show_undescribed = true
+
+[plugin_settings."muhammadessam/umbriel-monitor-control"]
+config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.toml"
 
 [plugins]
 enabled = [
