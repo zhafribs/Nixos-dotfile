@@ -1,5 +1,10 @@
 # Noctalia config, runtime state, and plugin sources.
-{config, ...}: let
+{
+  config,
+  noctalia-official-plugins,
+  noctalia-community-plugins,
+  ...
+}: let
   repo = "${config.home.homeDirectory}/nixos-btw";
 in {
   # Noctalia hand-written config. Keep it as a single file so extra generated
@@ -7,12 +12,10 @@ in {
   xdg.configFile."noctalia/config.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/config.toml";
 
-  # Plugin state lives in this repo, so a plugin installed from the Noctalia
-  # GUI survives a reinstall without touching Nix.
+  # Runtime settings (enabled plugins, widget state) live in this repo, so a GUI
+  # change survives a reinstall without touching Nix.
   xdg.stateFile."noctalia/settings.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/state/settings.toml";
-  xdg.stateFile."noctalia/plugins/materialized".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/state/plugins/materialized";
 
   xdg.configFile."noctalia/90-plugins.toml".text = ''
     [plugins]
@@ -26,17 +29,19 @@ in {
         "kenn/keybind-cheatsheet",
     ]
 
-    # Browsable catalog, cloned on demand when you open "Browse store".
+    # Browsable catalog: the pinned flake inputs, not a runtime git clone.
+    # Plugin versions therefore follow flake.lock: `nix flake update` plus a
+    # rebuild is what updates them, and nothing is cloned or copied at startup.
     [[plugins.source]]
     name = "official"
-    kind = "git"
-    location = "https://github.com/noctalia-dev/official-plugins"
+    kind = "path"
+    location = "${noctalia-official-plugins}"
     enabled = true
 
     [[plugins.source]]
     name = "community"
-    kind = "git"
-    location = "https://github.com/noctalia-dev/community-plugins"
+    kind = "path"
+    location = "${noctalia-community-plugins}"
     enabled = true
 
     # Nix Monitor: make the panel's Update button run our flake update

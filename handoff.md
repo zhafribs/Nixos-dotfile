@@ -197,6 +197,10 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; it now
   has both HDMI-A-1 and eDP-1 wallpaper entries. Monitor/favourite paths are
   machine-specific and harmless.
+- Noctalia plugins come from the pinned flake inputs
+  (`noctalia-official-plugins`, `noctalia-community-plugins`) as `kind = "path"`
+  sources in `home/noctalia.nix`; nothing is cloned or copied at runtime, so
+  `nix flake update` plus a rebuild is what updates them.
 
 ### Power management
 
