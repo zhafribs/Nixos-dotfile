@@ -2,6 +2,7 @@
 {pkgs, ...}: {
   environment.systemPackages = with pkgs; [
     opencode
+    openssh
     git
     gh
     nodejs_22

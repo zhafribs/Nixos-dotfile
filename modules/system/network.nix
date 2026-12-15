@@ -10,18 +10,12 @@
       "net.core.default_qdisc" = "fq";
     };
 
-    services.resolved.enable = true;
-
-    services.openssh = {
+    services.resolved = {
       enable = true;
-      openFirewall = true;
-      settings = {
-        PasswordAuthentication = false;
-        PermitRootLogin = "no";
-        AllowUsers = [config.my.username];
-      };
+      settings.Resolve.LLMNR = false;
     };
 
+    # Remote shell is Tailscale SSH only; no OpenSSH server on LAN.
     services.tailscale = {
       enable = true;
       openFirewall = true;
@@ -32,9 +26,11 @@
       extraUpFlags = ["--ssh"];
     };
 
-    # LocalSend discovery/transfer (TCP + UDP, including multicast).
-    # 8766 is the PhoneBox phone panel (Wi-Fi pairing/control).
-    networking.firewall.allowedTCPPorts = [53317 8766];
+    # LocalSend discovery/transfer (LAN TCP + UDP, including multicast).
+    networking.firewall.allowedTCPPorts = [53317];
     networking.firewall.allowedUDPPorts = [53317];
+
+    # PhoneBox phone panel is reachable only over Tailscale.
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8766];
   };
 }

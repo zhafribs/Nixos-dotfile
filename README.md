@@ -101,10 +101,12 @@ Kernel policy is also automatic: the desktop gets `performance`
 
 ### Tailscale
 
-`services.tailscale` is enabled with `openFirewall = true`, and OpenSSH is
-enabled. `nixos-home` is on the tailnet; PhoneBox works over Tailscale on port
-8766. Tailscale SSH is enabled (`tailscale up --ssh`), so the Tailscale path
-needs no SSH key pair. HTTPS certificates are enabled in the tailnet, but no
+`services.tailscale` is enabled with `openFirewall = true`, and Tailscale SSH
+(`tailscale up --ssh`) is the only remote shell: the OpenSSH server is disabled
+and the `ssh` client stays installed. `nixos-home` is on the tailnet; PhoneBox
+works over Tailscale on port 8766, and the firewall allows 8766 only on
+`tailscale0`. LocalSend keeps LAN discovery/transfer ports TCP/UDP 53317; LLMNR
+is disabled in systemd-resolved. HTTPS certificates are enabled in the tailnet, but no
 `tailscale serve` is configured: the `*.ts.net` name has no web server until
 `tailscale serve --bg 8765`. Do not use Funnel unless you intend to publish a
 service. The laptop joins with `sudo tailscale up --ssh`; non-interactive
