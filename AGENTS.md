@@ -63,10 +63,11 @@ beta and is not used.
 
 ### Hidden / on-demand skills
 
-The vendor clones contain the full collections. Some skills are hidden from the
-model list by upstream frontmatter (`disable-model-invocation: true`), including
-`implement`, `to-spec`, and most of the Matt Pocock, Addy Osmani, and
-Superpowers collections. Load them explicitly by ID when needed. If a required
+Every curated skill is registered and visible to the model: `home/opencode.nix`
+copies the 16 skills that upstream ships with `disable-model-invocation: true`
+(`implement`, `to-spec`, `triage`, `handoff`, …) and drops that line. Upstream
+designed them as user-invoked, so when a task matches the table above, invoke
+them explicitly by ID rather than waiting for auto-selection. If a required
 skill is not registered, read its `SKILL.md` under
 `~/.config/opencode/skills-vendor/` and follow it; ask before changing the
 OpenCode config.

@@ -6,10 +6,26 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   manifest = builtins.fromJSON (builtins.readFile ../scripts/opencode-skills.json);
   vendor = "${config.home.homeDirectory}/.config/opencode/skills-vendor";
+
+  # Upstream marks some skills user-invoked only (`disable-model-invocation:
+  # true`), which also hides them from the model here. Copy those without the
+  # line so the model can pick them too. Others stay live symlinks.
+  skillSource = rel: let
+    src = /. + "${vendor}/${rel}";
+  in
+    if lib.hasInfix "disable-model-invocation: true" (builtins.readFile "${vendor}/${rel}/SKILL.md")
+    then
+      pkgs.runCommandLocal "skill-${baseNameOf rel}" {} ''
+        cp -r ${src} $out
+        chmod -R u+w $out
+        sed -i '/^disable-model-invocation: true/d' $out/SKILL.md
+      ''
+    else config.lib.file.mkOutOfStoreSymlink "${src}";
 
   # Symlink each curated skill to its vendor directory: live, so updating the
   # repos needs no rebuild. A skill removed upstream is skipped instead of
@@ -17,7 +33,7 @@
   skills = builtins.listToAttrs (
     map (rel: {
       name = "opencode/skills/${baseNameOf rel}";
-      value.source = config.lib.file.mkOutOfStoreSymlink "${vendor}/${rel}";
+      value.source = skillSource rel;
     })
     (builtins.filter (rel: builtins.pathExists "${vendor}/${rel}/SKILL.md") manifest.skills)
   );
