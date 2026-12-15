@@ -238,7 +238,9 @@ This is the fast path for a fresh session. Read `README.md`,
   `home/apps/umbriel/umbriel-settings.toml`; `Mod+Shift+Z` toggles the app
   open/closed (re-running it closes the open window) and its window rule floats
   at 1080x920 like Noctalia Settings; Displays has an Auto max button for the
-  highest refresh at the current resolution; per-machine display overrides
+  highest refresh at the current resolution; Noctalia's built-in `umbriel`
+  template is enabled, writing `~/.config/umbriel/noctalia.toml` so the app and
+  compositor colors match Noctalia; per-machine display overrides
   resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's
   `config.d/outputs.toml`. The fork also updates `xsettingsd.conf` for
   icons/cursors. Icons/cursors/default apps are app-owned: `home/dconf.nix` no

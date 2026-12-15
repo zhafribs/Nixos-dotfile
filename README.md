@@ -525,7 +525,9 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
 - **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
   fork of theblack-don's app) provides the GUI for Umbriel settings. Its
-  window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Shared
+  window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Noctalia's
+  built-in `umbriel` template is enabled, so Umbriel's colors (and therefore
+  Umbriel Settings' palette) follow Noctalia's wallpaper palette. Shared
   overrides live in `home/apps/umbriel/umbriel-settings.toml`; per-machine
   display overrides live in `home/apps/umbriel/config.d/outputs.toml` (also
   exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,

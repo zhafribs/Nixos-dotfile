@@ -16,4 +16,5 @@ files = [
 files = [
   "umbriel-settings.toml",
   "umbriel-outputs.toml",
+  "noctalia.toml",
 ]

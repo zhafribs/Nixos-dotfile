@@ -134,6 +134,7 @@ wallpaper_scheme = "m3-tonal-spot"
         "qt",
         "alacritty",
         "niri",
+        "umbriel",
     ]
 
 [wallpaper]
