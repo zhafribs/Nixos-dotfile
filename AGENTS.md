@@ -63,15 +63,15 @@ beta and is not used.
 
 ### Hidden / on-demand skills
 
-Every curated skill is registered and visible to the model. For the 16 skills
+Every curated skill is registered and visible to the model — including the 16
 that upstream ships with `disable-model-invocation: true` (`implement`,
-`to-spec`, `triage`, `handoff`, …), `home/opencode.nix` links a copy from
-`skills-vendor/.unhidden/` with that line removed; `scripts/opencode-skills.sh
---vendor-only` refreshes those copies at activation, and lists any new hidden
-skill that needs adding under `"unhide"` in `scripts/opencode-skills.json`.
-Upstream designed them as user-invoked, so when a task matches the table above,
-invoke them explicitly by ID rather than waiting for auto-selection. If a
-required skill is not registered, read its `SKILL.md` under
+`to-spec`, `triage`, `handoff`, …). That flag is dropped in the copy under
+`skills-vendor/.unhidden/` that `scripts/opencode-skills.sh --vendor-only`
+refreshes at activation, and `home/opencode.nix` links that copy. The model
+picks them like any other skill; the user does not have to name them. The list
+lives under `"unhide"` in `scripts/opencode-skills.json`; the script prints a
+note when upstream hides a new skill that needs adding there. If a required
+skill is not registered, read its `SKILL.md` under
 `~/.config/opencode/skills-vendor/` and follow it; ask before changing the
 OpenCode config.
 
