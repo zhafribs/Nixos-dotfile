@@ -59,6 +59,19 @@ for rel in "${SKILL_RELS[@]}"; do
   SKILL_DIRS+=("$VENDOR/$rel")
 done
 
+# A manifest skill whose source is gone means upstream removed or renamed it.
+# That is manifest drift, not a broken install: report it and carry on.
+warn_missing_skills() {
+  local dir missing=()
+  for dir in "${SKILL_DIRS[@]}"; do
+    [ -f "$dir/SKILL.md" ] || missing+=("${dir#"$VENDOR/"}")
+  done
+  [ "${#missing[@]}" -eq 0 ] && return 0
+  echo "note: ${#missing[@]} manifest skill(s) are gone upstream:" >&2
+  printf '  %s\n' "${missing[@]}" >&2
+  echo "note: delete those entries from scripts/opencode-skills.json (or ask the agent to)." >&2
+}
+
 check_vendor() {
   local ok=1
   local line name dir
@@ -71,12 +84,7 @@ check_vendor() {
     }
   done
 
-  for dir in "${SKILL_DIRS[@]}"; do
-    [ -f "$dir/SKILL.md" ] || {
-      echo "missing skill: $dir"
-      ok=0
-    }
-  done
+  warn_missing_skills
 
   [ -f "$PROJECT_AGENTS" ] || {
     echo "missing project file: $PROJECT_AGENTS"
@@ -107,12 +115,7 @@ check_installed() {
     }
   done
 
-  for dir in "${SKILL_DIRS[@]}"; do
-    [ -f "$dir/SKILL.md" ] || {
-      echo "missing skill: $dir"
-      ok=0
-    }
-  done
+  warn_missing_skills
 
   [ -f "$PROJECT_AGENTS" ] || {
     echo "missing project file: $PROJECT_AGENTS"
@@ -219,6 +222,7 @@ for line in "${REPO_LINES[@]}"; do
 done
 
 if [ "${MODE:-install}" = "vendor" ]; then
+  warn_missing_skills
   echo "OpenCode skill repositories are up to date."
   exit 0
 fi

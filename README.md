@@ -847,6 +847,11 @@ If it fails, sync the vendor repos first:
 bash ~/nixos-btw/scripts/opencode-skills.sh --vendor-only
 ```
 
+It only fails when a vendor repo or a project file is missing. A curated skill
+that upstream deleted or renamed is reported as a `note:` and does not fail the
+check, so an upstream update can never block this repo; drop that path from
+`scripts/opencode-skills.json` (or ask the agent to) to clear the note.
+
 Re-sync the vendor repos:
 
 ```bash
