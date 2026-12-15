@@ -805,6 +805,30 @@ python3 ~/nixos-btw/scripts/phonebox-sync
 
 OpenCode is managed declaratively by Home Manager in `home/opencode.nix`.
 
+### Maintenance agent
+
+A project-local maintenance agent lives in `.opencode/agents/maintenance.md`, with
+commands in `.opencode/commands/`. Use it from OpenCode inside `~/nixos-btw`:
+
+- `/fix [description or log path]` — diagnose and fix the last failed
+  `rebuild`/`update`, verify, and update `handoff.md`
+- `/update` — update pinned packages and flake inputs, fix build errors, but do
+  not switch the system
+- `/pull` — pull with `git pull --ff-only`, fix minimal issues, verify without
+  switching, then tell you to run `rebuild`
+- `/push` — pre-push checks and verification only; never commits or pushes
+- `/verify` — run the verification checks without changing files
+- `fix` in fish — open the maintenance agent with
+  `~/.cache/nixos-btw/last-failure.log`
+
+`rebuild`, `update`, `pull`, and `push` save their output to
+`~/.cache/nixos-btw/last.log` and keep the failed output in
+`last-failure.log`; the agent reads errors selectively instead of loading the
+whole log. The agent is denied `sudo`, `activate.sh`, `nixos-rebuild`,
+`git add`/`commit`/`push`, `scripts/git-sync.sh`, and destructive commands, so
+switching and pushing stay manual. Pick a strong model with `/model` for hard
+NixOS failures.
+
 - **Config** — `~/.config/opencode/opencode.json`.
 - **Global instructions** — `~/.config/opencode/AGENTS.md`, generated from
   `home/opencode-AGENTS.md`.

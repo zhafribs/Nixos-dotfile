@@ -31,30 +31,85 @@ in {
       shellAliases = {
         cat = "bat";
         top = "btop";
-        rebuild = "bash ~/nixos-btw/activate.sh";
-        push = "bash ~/nixos-btw/scripts/git-sync.sh";
         clean = "nh clean all --keep-since 7d --keep 3";
       };
 
       functions = {
+        rebuild = ''
+          set -l cache ~/.cache/nixos-btw
+          mkdir -p $cache
+          bash ~/nixos-btw/activate.sh 2>&1 | tee $cache/last.log
+          set -l rc $pipestatus[1]
+          if test $rc -ne 0
+            cp $cache/last.log $cache/last-failure.log
+          else
+            rm -f $cache/last-failure.log
+          end
+          return $rc
+        '';
+        fix = ''
+          cd ~/nixos-btw
+          set -l fail ~/.cache/nixos-btw/last-failure.log
+          if test (count $argv) -gt 0
+            opencode run --agent maintenance -- $argv
+          else if test -f $fail
+            opencode run --agent maintenance --file $fail "Fix the failed command in the attached log. Read handoff.md, verify before finishing, and do not switch or push."
+          else
+            opencode run --agent maintenance "Run the repository verification and check for current issues. Read handoff.md, do not switch or push."
+          end
+        '';
         pull = ''
           cd ~/nixos-btw
-          and git status
-          and git pull --ff-only
-          and begin
-            direnv export fish >/dev/null 2>&1
-            bash ~/nixos-btw/activate.sh
+          set -l cache ~/.cache/nixos-btw
+          mkdir -p $cache
+          begin
+            git status
+            and git pull --ff-only
+            and begin
+              direnv export fish >/dev/null 2>&1
+              bash ~/nixos-btw/activate.sh
+            end
+          end 2>&1 | tee $cache/last.log
+          set -l rc $pipestatus[1]
+          if test $rc -ne 0
+            cp $cache/last.log $cache/last-failure.log
+          else
+            rm -f $cache/last-failure.log
           end
+          return $rc
+        '';
+        push = ''
+          set -l cache ~/.cache/nixos-btw
+          mkdir -p $cache
+          bash ~/nixos-btw/scripts/git-sync.sh 2>&1 | tee $cache/last.log
+          set -l rc $pipestatus[1]
+          if test $rc -ne 0
+            cp $cache/last.log $cache/last-failure.log
+          else
+            rm -f $cache/last-failure.log
+          end
+          return $rc
         '';
         update = ''
           cd ~/nixos-btw
-          bash ~/nixos-btw/scripts/update-phonebox.sh
-          bash ~/nixos-btw/scripts/update-mailcraft.sh
-          nix flake update --flake ~/nixos-btw
-          and begin
-            direnv export fish >/dev/null 2>&1
-            bash ~/nixos-btw/activate.sh
+          set -l cache ~/.cache/nixos-btw
+          mkdir -p $cache
+          begin
+            bash ~/nixos-btw/scripts/update-phonebox.sh
+            and bash ~/nixos-btw/scripts/update-mailcraft.sh
+            and nix flake update --flake ~/nixos-btw
+            and begin
+              direnv export fish >/dev/null 2>&1
+              bash ~/nixos-btw/activate.sh
+            end
+          end 2>&1 | tee $cache/last.log
+          set -l rc $pipestatus[1]
+          if test $rc -ne 0
+            cp $cache/last.log $cache/last-failure.log
+          else
+            rm -f $cache/last-failure.log
           end
+          return $rc
         '';
         # Restore the saved OpenCode credentials and chat once per machine.
         # The marker makes each import a no-op after the first success.

@@ -73,7 +73,7 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### PhoneBox
 
-- Agent 0.10.11 pinned in `pkgs/phonebox-agent`; `update` runs
+- Agent 0.11.4 pinned in `pkgs/phonebox-agent`; `update` runs
   `scripts/update-phonebox.sh`.
 - Service `phonebox.service` from `home/phonebox.nix`; its PATH includes the
   Home Manager profile (fzf/opencode fix).
@@ -316,6 +316,17 @@ clean     # nh clean all --keep-since 7d --keep 3
 `update` and `pull` also re-run `direnv export fish` after a flake change, so
 the dev-shell rebuild happens in the command instead of the next prompt. A
 plain `git pull` that changes `flake.lock` needs one `direnv reload`.
+
+OpenCode maintenance agent: `.opencode/agents/maintenance.md` plus commands
+`/fix`, `/update`, `/pull`, `/push`, `/verify` in `.opencode/commands/`.
+`rebuild`, `update`, `pull`, and `push` save output to
+`~/.cache/nixos-btw/last.log` and keep failures in `last-failure.log`; run `fix`
+in fish to attach that log to the maintenance agent. `/push` is pre-push
+verification only. The agent cannot run `sudo`, `activate.sh`,
+`nixos-rebuild`, `git add`/`commit`/`push`, `scripts/git-sync.sh`, or
+destructive commands; switching and pushing stay manual. After fixes the agent
+updates this handoff file (and adds recurring failure notes to the project
+skill).
 
 Manual helpers:
 
