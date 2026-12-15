@@ -811,8 +811,10 @@ OpenCode is managed declaratively by Home Manager in `home/opencode.nix`.
 - **Skills** — `~/.config/opencode/skills/<id>` symlinks to the curated
   vendor repos. The complete repos live in
   `~/.config/opencode/skills-vendor/`. The 16 skills that upstream marks
-  user-invoked only are copied with that flag removed, so the model can pick
-  them too.
+  user-invoked only are linked from `skills-vendor/.unhidden/`, a stripped
+  copy that `scripts/opencode-skills.sh --vendor-only` rewrites, so the model
+  can pick them too. The module never inspects the vendor tree: the flake is
+  evaluated in pure mode, where reading paths outside the store fails.
 - **Ponytail** — `@dietrichgebert/ponytail` plugin.
 - **MCP** — GitMCP (`https://gitmcp.io/docs`), Context7
   (`https://mcp.context7.com/mcp`), and Firecrawl

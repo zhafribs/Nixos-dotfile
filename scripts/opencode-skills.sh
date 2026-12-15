@@ -54,10 +54,47 @@ const m = require(process.argv[1]);
 for (const s of m.skills) console.log(s);
 ' "$MANIFEST")
 
+mapfile -t UNHIDE_RELS < <(node -e '
+const m = require(process.argv[1]);
+for (const s of m.unhide || []) console.log(s);
+' "$MANIFEST")
+
 SKILL_DIRS=()
 for rel in "${SKILL_RELS[@]}"; do
   SKILL_DIRS+=("$VENDOR/$rel")
 done
+
+# Upstream marks some skills user-invoked only (`disable-model-invocation:
+# true`), which also hides them from the model. Home Manager links a stripped
+# copy from $VENDOR/.unhidden for every entry listed under "unhide"; this
+# refreshes those copies. Runs at activation, because the flake cannot read
+# the vendor tree while it is evaluated.
+refresh_unhidden() {
+  local rel name src dest
+  rm -rf "$VENDOR/.unhidden"
+  mkdir -p "$VENDOR/.unhidden"
+  for rel in "${UNHIDE_RELS[@]}"; do
+    src="$VENDOR/$rel"
+    [ -f "$src/SKILL.md" ] || continue
+    dest="$VENDOR/.unhidden/${rel##*/}"
+    cp -r "$src" "$dest"
+    sed -i '/^disable-model-invocation: true/d' "$dest/SKILL.md"
+  done
+}
+
+# A skill upstream starts hiding should be added to "unhide" by hand.
+note_unlisted_hidden() {
+  local rel hidden=()
+  for rel in "${SKILL_RELS[@]}"; do
+    printf '%s\0' "${UNHIDE_RELS[@]}" | grep -qzxF "$rel" && continue
+    grep -q '^disable-model-invocation: true' "$VENDOR/$rel/SKILL.md" 2>/dev/null || continue
+    hidden+=("$rel")
+  done
+  [ "${#hidden[@]}" -eq 0 ] && return 0
+  echo "note: upstream hides ${#hidden[@]} skill(s) not listed under \"unhide\":" >&2
+  printf '  %s\n' "${hidden[@]}" >&2
+  echo "note: add them to scripts/opencode-skills.json to make them model-selectable." >&2
+}
 
 # A manifest skill whose source is gone means upstream removed or renamed it.
 # That is manifest drift, not a broken install: report it and carry on.
@@ -222,6 +259,8 @@ for line in "${REPO_LINES[@]}"; do
 done
 
 if [ "${MODE:-install}" = "vendor" ]; then
+  refresh_unhidden
+  note_unlisted_hidden
   warn_missing_skills
   echo "OpenCode skill repositories are up to date."
   exit 0

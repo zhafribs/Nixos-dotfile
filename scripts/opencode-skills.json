@@ -83,5 +83,23 @@
     "agent-desktop/skills/agent-desktop",
     "api-anything/skills/api-anything",
     "reverse-api-engineer/skills/reverse-api-engineer"
+  ],
+  "unhide": [
+    "skills/skills/engineering/ask-matt",
+    "skills/skills/engineering/grill-with-docs",
+    "skills/skills/engineering/implement",
+    "skills/skills/engineering/implement-spec",
+    "skills/skills/engineering/improve-codebase-architecture",
+    "skills/skills/engineering/retro",
+    "skills/skills/engineering/setup-matt-pocock-skills",
+    "skills/skills/engineering/to-spec",
+    "skills/skills/engineering/to-tickets",
+    "skills/skills/engineering/triage",
+    "skills/skills/engineering/wayfinder",
+    "skills/skills/productivity/grill-me",
+    "skills/skills/productivity/handoff",
+    "skills/skills/productivity/teach",
+    "skills/skills/productivity/to-questionnaire",
+    "skills/skills/productivity/wait-what"
   ]
 }

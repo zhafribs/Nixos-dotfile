@@ -6,36 +6,31 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }: let
   manifest = builtins.fromJSON (builtins.readFile ../scripts/opencode-skills.json);
   vendor = "${config.home.homeDirectory}/.config/opencode/skills-vendor";
 
-  # Upstream marks some skills user-invoked only (`disable-model-invocation:
-  # true`), which also hides them from the model here. Copy those without the
-  # line so the model can pick them too. Others stay live symlinks.
-  skillSource = rel: let
-    src = /. + "${vendor}/${rel}";
-  in
-    if lib.hasInfix "disable-model-invocation: true" (builtins.readFile "${vendor}/${rel}/SKILL.md")
-    then
-      pkgs.runCommandLocal "skill-${baseNameOf rel}" {} ''
-        cp -r ${src} $out
-        chmod -R u+w $out
-        sed -i '/^disable-model-invocation: true/d' $out/SKILL.md
-      ''
-    else config.lib.file.mkOutOfStoreSymlink "${src}";
+  # The flake is evaluated in pure mode, where readFile/pathExists on paths
+  # outside the store are forbidden (pathExists just returns false). So decide
+  # nothing from the filesystem here: link stable paths and let
+  # scripts/opencode-skills.sh fill them in at activation.
+  #
+  # Skills upstream hides with `disable-model-invocation: true` get a stripped
+  # copy under .unhidden; every other skill links straight to the vendor tree.
+  skillSource = rel:
+    config.lib.file.mkOutOfStoreSymlink (
+      if builtins.elem rel (manifest.unhide or [])
+      then "${vendor}/.unhidden/${baseNameOf rel}"
+      else "${vendor}/${rel}"
+    );
 
-  # Symlink each curated skill to its vendor directory: live, so updating the
-  # repos needs no rebuild. A skill removed upstream is skipped instead of
-  # failing the build.
   skills = builtins.listToAttrs (
     map (rel: {
       name = "opencode/skills/${baseNameOf rel}";
       value.source = skillSource rel;
     })
-    (builtins.filter (rel: builtins.pathExists "${vendor}/${rel}/SKILL.md") manifest.skills)
+    manifest.skills
   );
 in {
   # Not programs.opencode.skills: that writes a SKILL.md file for string
