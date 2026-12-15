@@ -10,9 +10,24 @@
       "net.core.default_qdisc" = "fq";
     };
 
+    # Cloudflare primary, Google backup. Domains "~." overrides DHCP DNS for
+    # normal queries while Tailscale's more specific MagicDNS domains still
+    # route to tailscale0. Opportunistic DoT keeps Tailscale's plain 100.100.100.100
+    # resolver working while Cloudflare/Google use TLS.
     services.resolved = {
       enable = true;
-      settings.Resolve.LLMNR = false;
+      settings.Resolve = {
+        DNS = [
+          "1.1.1.1#one.one.one.one"
+          "1.0.0.1#one.one.one.one"
+          "8.8.8.8#dns.google"
+          "8.8.4.4#dns.google"
+        ];
+        FallbackDNS = ["8.8.8.8#dns.google" "8.8.4.4#dns.google"];
+        Domains = ["~."];
+        DNSOverTLS = "opportunistic";
+        LLMNR = false;
+      };
     };
 
     # Remote shell is Tailscale SSH only; no OpenSSH server on LAN.

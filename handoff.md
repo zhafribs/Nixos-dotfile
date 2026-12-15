@@ -120,8 +120,12 @@ This is the fast path for a fresh session. Read `README.md`,
 - Tailscale SSH is enabled (`RunSSH: true`). There is no local SSH key pair
   and no `authorized_keys`; the Tailscale path needs none. Re-enable
   `services.openssh` in a host if ordinary SSH is ever needed.
-- LocalSend keeps LAN ports TCP/UDP 53317 open. LLMNR is disabled in
-  `systemd-resolved`; Avahi stays for the printer and LocalSend discovery.
+- LocalSend keeps LAN ports TCP/UDP 53317 open. `systemd-resolved` uses
+  Cloudflare (`1.1.1.1`, `1.0.0.1`) as default DNS and Google (`8.8.8.8`,
+  `8.8.4.4`) as backup via global `Domains=~.`, with opportunistic
+  `DNSOverTLS` (server hostnames `one.one.one.one`/`dns.google`); Tailscale
+  MagicDNS keeps its more specific domains and plain resolver. LLMNR is
+  disabled; Avahi stays for the printer and LocalSend discovery.
 - On the host, the short name `nixos-home` resolves through `/etc/hosts` to
   `127.0.0.2`. Use `nixos-home.taila806d4.ts.net` or `100.115.72.7` for SSH.
 - HTTPS certificates are enabled in the tailnet, but `tailscale serve` has no
