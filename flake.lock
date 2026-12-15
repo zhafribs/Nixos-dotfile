@@ -410,7 +410,8 @@
         "noctalia-community-plugins": "noctalia-community-plugins",
         "noctalia-official-plugins": "noctalia-official-plugins",
         "proton-drive": "proton-drive",
-        "stylix": "stylix"
+        "stylix": "stylix",
+        "umbriel-settings": "umbriel-settings"
       }
     },
     "stylix": {
@@ -523,6 +524,26 @@
       "original": {
         "owner": "tinted-theming",
         "repo": "base16-zed",
+        "type": "github"
+      }
+    },
+    "umbriel-settings": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797357408,
+        "narHash": "sha256-YpsTgnalVuyMPY8G/M+sUzyu21DG97x488co6pCPKhs=",
+        "owner": "zhafribs",
+        "repo": "umbriel-settings",
+        "rev": "bc17dc1e491b05a5d1d4e4eb206d74f1963cea8d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhafribs",
+        "repo": "umbriel-settings",
         "type": "github"
       }
     }

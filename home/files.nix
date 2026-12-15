@@ -19,6 +19,18 @@ in {
   xdg.configFile."umbriel/config.d".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d";
 
+  # Shared overrides from umbriel-settings (app follows symlinks when writing).
+  xdg.configFile."umbriel/umbriel-settings.toml".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/umbriel-settings.toml";
+
+  # Per-machine display overrides (skip-worktree/state like outputs.toml).
+  xdg.configFile."umbriel/umbriel-outputs.toml".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d/outputs.toml";
+
+  # Default apps are owned by umbriel-settings; keep the file in the repo.
+  xdg.configFile."mimeapps.list".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/mimeapps.list";
+
   # Goverlay writes here; edits land in ~/nixos-btw/home/apps/MangoHud.
   xdg.configFile."MangoHud".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/MangoHud";

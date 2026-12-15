@@ -127,6 +127,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Y` | Text editor |
 | `Ctrl+Shift+Escape` | btop |
 | `Mod+Ctrl+D` | Discord |
+| `Mod+Shift+Z` | Umbriel settings (press again to close) |
 
 ## Noctalia
 

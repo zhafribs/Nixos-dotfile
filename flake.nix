@@ -45,6 +45,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Umbriel Settings GUI (zhafribs fork: per-machine display overrides).
+    umbriel-settings = {
+      url = "github:zhafribs/umbriel-settings";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Noctalia desktop shell. The `cachix` branch points at the latest commit
     # that already has prebuilt binaries on the Noctalia Cachix cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
@@ -82,7 +88,10 @@
     mkHost = name:
       lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = {inherit nixos-hardware artcraft proton-drive local lpc;};
+        specialArgs = {
+          inherit nixos-hardware artcraft proton-drive local lpc;
+          umbrielSettings = inputs.umbriel-settings;
+        };
         modules = [
           ./hosts/${name}
           ./modules

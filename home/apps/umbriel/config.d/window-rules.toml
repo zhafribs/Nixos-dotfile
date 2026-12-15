@@ -17,6 +17,12 @@ match.app_id = '^dev\.noctalia\.Noctalia$'
 default_floating = true
 default_floating_size_px = {width = 1080, height = 920}
 
+# Umbriel Settings mirrors Noctalia's settings panel.
+[[window_rule]]
+match.app_id = '^dev\.noctalia\.UmbrielSettings$'
+default_floating = true
+default_floating_size_px = {width = 1080, height = 920}
+
 # Discord opens on its named workspace; Mod+Ctrl+D spawns it.
 [[window_rule]]
 match.app_id = ["^discord$", '^com\.discordapp\.Discord$']

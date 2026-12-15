@@ -366,7 +366,6 @@ nixos-btw/
     ├── clean-bootloaders.sh  # make Limine the only bootloader (GRUB/systemd-boot out)
     ├── opencode-skills.json  # checked-in skill repo + curated skill manifest
     ├── opencode-skills.sh    # clone/update/check the OpenCode skill repos
-    ├── opencode-setup.sh     # sync the vendor skill repos
     ├── update-phonebox.sh    # bump the pinned PhoneBox PC agent release
     ├── phonebox-sync         # apply shared pages, shortcuts and settings
     ├── sync-wallpaper.sh     # capture/apply the Noctalia wallpaper for the repo
@@ -524,6 +523,14 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   `home/apps/umbriel/config.toml`, with the tables split into
   `home/apps/umbriel/config.d/`; its keymap is in
   [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
+- **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
+  fork of theblack-don's app) provides the GUI for Umbriel settings. Its
+  window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Shared
+  overrides live in `home/apps/umbriel/umbriel-settings.toml`; per-machine
+  display overrides live in `home/apps/umbriel/config.d/outputs.toml` (also
+  exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,
+  cursor, and default-app edits (GTK/Qt/xsettingsd/GSettings and
+  `home/apps/mimeapps.list`).
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
@@ -546,29 +553,26 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 The niri config is generated from `home/niri/*.nix`: `settings.nix` (input,
 output, layout, autostart), `binds/` (keybinds as data), and `rules.nix`
 (window/layer rules). Home Manager renders them to `~/.config/niri/config.kdl`.
-Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` and
-`scripts/` stay live symlinks because Noctalia rewrites the palette and the
-refresh script runs at login.
+Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` stays a live
+symlink because Noctalia rewrites the palette and theme values.
 
 Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
 launches Discord (or focuses the running instance); the rule places it on that
 workspace.
 
-Refresh rate is not hardcoded for Niri: `scripts/output-refresh.sh` runs at
-login and picks the highest refresh rate for each monitor's current resolution
-through Niri's IPC, and re-applies on output changes. Run it manually after
-connecting a new monitor if needed:
-
-```bash
-~/.config/niri/scripts/output-refresh.sh
-```
-
-Umbriel does not use that script. Its output modes live in
-`home/apps/umbriel/config.d/outputs.toml`, and the Noctalia `monitor` widget
-(`Mod+Z` > Bar) adds a `[output.*]` mode there when you pick a resolution or
-refresh rate. With no mode, Umbriel uses the monitor's preferred one and the
-greeter leaves the refresh alone; after a pick, the greeter derives its refresh
-rate from the file. `[output.eDP-1]` only sets the laptop panel's scale.
+Niri is disabled for now; if it is re-enabled, set a per-output `mode` in
+`home/niri/settings.nix` when a specific refresh rate is needed. Umbriel's
+per-machine output modes live in
+`home/apps/umbriel/config.d/outputs.toml`, and both the Noctalia `monitor`
+widget (`Mod+Z` > Bar) and the `umbriel-settings` Displays page add `[output.*]`
+overrides there (the app writes to `~/.config/umbriel/umbriel-outputs.toml`,
+which symlinks to the repo file). The Displays page also has an **Auto max**
+button for the highest refresh at the current resolution. With no mode,
+Umbriel uses the monitor's preferred one and the greeter leaves the refresh
+alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, the
+greeter reads the same file at Nix build time, so run `rebuild` to update its
+startup refresh rate (Umbriel itself reloads the mode immediately).
+`[output.eDP-1]` only sets the laptop panel's scale.
 
 That file is local state: this machine marks it skip-worktree
 (`git update-index --skip-worktree home/apps/umbriel/config.d/outputs.toml`) so
@@ -641,8 +645,11 @@ the section below):
 
 Umbriel is the alternative greeter session. It autostarts Noctalia and the same
 tray apps. Edit the tables under `home/apps/umbriel/config.d/` (the entry point
-is `config.toml`) and validate with
-`umbriel config validate -c home/apps/umbriel/config.toml`. The map follows one
+is `config.toml`), or use the **Umbriel Settings** GUI
+(`umbriel-settings`, toggled with `Mod+Shift+Z`); validate with
+`umbriel config validate -c home/apps/umbriel/config.toml`. Shared GUI
+overrides go to `umbriel-settings.toml`; per-machine display overrides go to
+`config.d/outputs.toml`. The map follows one
 rule: **Mod looks, Ctrl moves, Alt handles tabs/floats, Shift is the workspace
 layer**. The full map, wheel pairs and unbound actions are in
 [`docs/umbriel-keybinds.md`](docs/umbriel-keybinds.md).
@@ -890,7 +897,7 @@ check, so an upstream update can never block this repo; drop that path from
 Re-sync the vendor repos:
 
 ```bash
-bash ~/nixos-btw/scripts/opencode-setup.sh
+bash ~/nixos-btw/scripts/opencode-skills.sh --vendor-only
 ```
 
 If an old hand-written `~/.config/opencode/opencode.jsonc` exists, Home Manager

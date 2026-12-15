@@ -197,8 +197,9 @@ This is the fast path for a fresh session. Read `README.md`,
   the user is in `i2c` and `video`. Noctalia state has
   `[brightness] enable_ddcutil = true`. After a new device node or a group
   change, `sudo udevadm trigger --subsystem-match=i2c-dev` and re-login.
-- Cursor is Bibata everywhere: dconf `org/gnome/desktop/interface`, GTK
-  settings.ini, xsettingsd, Niri, and `XCURSOR_THEME`.
+- Cursor defaults to Bibata: `umbriel-settings` owns GTK settings.ini,
+  xsettingsd, Umbriel `input.cursor`, and GSettings; Niri and `XCURSOR_THEME`
+  keep the Nix defaults.
 - Solid `color:#...` wallpapers cannot be captured as the repo image and are
   skipped.
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; it now
@@ -232,6 +233,21 @@ This is the fast path for a fresh session. Read `README.md`,
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
   apps, and ports the Niri keymap and window rules.
+- `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
+  installed from the flake input. Shared overrides are symlinked from
+  `home/apps/umbriel/umbriel-settings.toml`; `Mod+Shift+Z` toggles the app
+  open/closed (re-running it closes the open window) and its window rule floats
+  at 1080x920 like Noctalia Settings; Displays has an Auto max button for the
+  highest refresh at the current resolution; per-machine display overrides
+  resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's
+  `config.d/outputs.toml`. The fork also updates `xsettingsd.conf` for
+  icons/cursors. Icons/cursors/default apps are app-owned: `home/dconf.nix` no
+  longer sets icon/cursor keys, and `home/xdg.nix` no longer uses
+  `xdg.mimeApps`; defaults live in `home/apps/mimeapps.list`.
+- `scripts/output-refresh.sh` was removed; Niri is disabled and Umbriel
+  output/refresh overrides are owned by `umbriel-settings`
+  (`home/apps/umbriel/config.d/outputs.toml`). If Niri returns, set a per-output
+  `mode` in `home/niri/settings.nix` or add a refresh helper again.
 - `docs/umbriel-keybinds.md` maps every Niri key to its Umbriel action and
   lists the Umbriel actions that are still unbound, with an empty "Your key"
   column. `docs/ARCHITECTURE.md` points here.
@@ -241,7 +257,12 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia layer rules (bar/panel blur) are not ported yet; normal window rules
   are.
 - `home/apps/umbriel/config.d/outputs.toml` is tracked but per-machine state,
-  and both hosts may have local `[output.*]` sections. `skip-worktree` hides
+  and both hosts may have local `[output.*]` sections. It is the target of
+  `~/.config/umbriel/umbriel-outputs.toml` and the `umbriel-settings` Displays
+  page; shared settings never contain monitor layout. The Noctalia greeter
+  reads this file at Nix build time (`modules/desktop/greeter.nix`), so a new
+  mode needs `rebuild` to update the greeter's refresh rate; Umbriel itself
+  reloads immediately. `skip-worktree` hides
   those edits from `git status`, but `git pull` still aborts with "local
   changes would be overwritten" when upstream changes the file. Before pulling
   on either host:

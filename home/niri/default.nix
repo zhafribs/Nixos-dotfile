@@ -6,8 +6,8 @@
 #   binds/        keybinds (data, grouped by section)
 #   rules.nix     window/layer rules
 #
-# noctalia.kdl and scripts/ stay as live symlinks into home/apps/niri because
-# Noctalia rewrites the colours and the refresh script runs at login.
+# noctalia.kdl stays a live symlink into home/apps/niri because Noctalia
+# rewrites the palette and theme values.
 {
   config,
   lib,
@@ -27,7 +27,4 @@ in {
 
   xdg.configFile."niri/noctalia.kdl".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/home/apps/niri/noctalia.kdl";
-
-  xdg.configFile."niri/scripts/output-refresh.sh".source =
-    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/scripts/output-refresh.sh";
 }

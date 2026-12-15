@@ -28,8 +28,8 @@
       workspace-auto-back-and-forth
   }
 
-  // Built-in laptop panel. Refresh rate is chosen per monitor at login by
-  // scripts/output-refresh.sh, so do not hardcode @60 here.
+  // Built-in laptop panel. Set `mode` here if Niri needs a specific refresh
+  // rate; Umbriel uses config.d/outputs.toml from umbriel-settings instead.
   output "eDP-1" {
       scale 1.0
       position x=0 y=0
@@ -82,9 +82,6 @@
 
   // Noctalia shell (bars, launcher, notifications, lock screen, ...)
   spawn-at-startup "noctalia"
-
-  // Match every monitor's highest refresh rate for its current resolution.
-  spawn-at-startup "sh" "-c" "exec ~/.config/niri/scripts/output-refresh.sh --watch"
 
   // ZapFast in the tray. Uses the NVIDIA path: the app's own Intel/Wayland GL
   // context is broken upstream and its built-in autostart has the same bug.

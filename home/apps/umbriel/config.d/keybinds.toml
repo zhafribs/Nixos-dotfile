@@ -10,6 +10,7 @@
 "Mod+Y" = { action = "spawn gnome-text-editor --new-window", repeat = false }
 "Ctrl+Shift+Escape" = { action = "spawn kitty -e btop", repeat = false }
 "Mod+Ctrl+D" = { action = "spawn discord", repeat = false }
+"Mod+Shift+Z" = { action = "spawn umbriel-settings", repeat = false }
 
 # Noctalia
 "Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }

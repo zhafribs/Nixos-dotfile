@@ -205,7 +205,6 @@ in {
 
   home.packages = [
     pkgs.fd
-    pkgs.wlr-randr
     pkgs.ncdu
     (wrapScript "ocr-grab" ../scripts/ocr-grab [
       pkgs.grim
@@ -232,10 +231,6 @@ in {
     (wrapScript "window-shot" ../scripts/window-shot [
       pkgs.coreutils
       pkgs.libnotify
-    ])
-    (wrapScript "trouble-session" ../scripts/trouble-session.sh [
-      pkgs.procps
-      pkgs.coreutils
     ])
     (pkgs.writeShellScriptBin "flatpak-sync" ''
       export PATH="${pkgs.lib.makeBinPath [pkgs.flatpak]}:$PATH"
