@@ -11,11 +11,11 @@
 }:
 stdenv.mkDerivation rec {
   pname = "phonebox-agent";
-  version = "0.11.4";
+  version = "0.11.5";
 
   src = fetchurl {
     url = "https://github.com/ersinkoc/phonebox/releases/download/v${version}/PhoneBoxAgent-${version}-linux-x64.zip";
-    hash = "sha256-u/k6tgII64+5curG95wireEw+t8Vdds7sf52+SV8vzs=";
+    hash = "sha256-f1+fBmMbvvKL177gDPWc/B1LfQ2GIWa6rNKJF+uQSwA=";
   };
 
   nativeBuildInputs = [
