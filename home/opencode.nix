@@ -11,14 +11,22 @@
   manifest = builtins.fromJSON (builtins.readFile ../scripts/opencode-skills.json);
   vendor = "${config.home.homeDirectory}/.config/opencode/skills-vendor";
 
+  # Symlink each curated skill to its vendor directory: live, so updating the
+  # repos needs no rebuild. A skill removed upstream is skipped instead of
+  # failing the build.
   skills = builtins.listToAttrs (
     map (rel: {
-      name = baseNameOf rel;
-      value = "${vendor}/${rel}";
+      name = "opencode/skills/${baseNameOf rel}";
+      value.source = config.lib.file.mkOutOfStoreSymlink "${vendor}/${rel}";
     })
-    manifest.skills
+    (builtins.filter (rel: builtins.pathExists "${vendor}/${rel}/SKILL.md") manifest.skills)
   );
 in {
+  # Not programs.opencode.skills: that writes a SKILL.md file for string
+  # values, and its directory path goes through a sandboxed check the vendor
+  # tree (outside the store) fails.
+  xdg.configFile = skills;
+
   programs.opencode = {
     enable = true;
 
@@ -42,7 +50,6 @@ in {
       };
     };
 
-    inherit skills;
     context = ./opencode-AGENTS.md;
   };
 
