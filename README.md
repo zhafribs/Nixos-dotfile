@@ -536,6 +536,10 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,
   cursor, and default-app edits (GTK/Qt/xsettingsd/GSettings and
   `home/apps/mimeapps.list`).
+- **Luciole**: the file manager uses Noctalia's built-in `luciole` template
+  (`~/.config/luciole/colors.toml`), and `pkgs/luciole-docx-thumbnailer.nix`
+  renders first-page text thumbnails for `.docx` files without an embedded
+  preview (OnlyOffice-saved documents carry none).
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd

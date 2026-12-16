@@ -135,6 +135,7 @@ wallpaper_scheme = "m3-tonal-spot"
         "alacritty",
         "niri",
         "umbriel",
+        "luciole",
     ]
 
     # Full Noctalia palette for Umbriel Settings; rendered alongside the theme.

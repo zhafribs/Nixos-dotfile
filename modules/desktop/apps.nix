@@ -36,6 +36,9 @@
   # so that is the only launcher we install.
   zapfastPkg = pkgs.zapfast;
 
+  # Text-page preview for .docx files that have no embedded thumbnail.
+  docxThumbnailer = pkgs.callPackage ../../pkgs/luciole-docx-thumbnailer.nix {};
+
   # PRIME laptops need nvidia-offload; on NVIDIA-only desktops run it directly.
   zapfastCmd =
     if config.hardware.nvidia.prime.offload.enable
@@ -52,10 +55,11 @@ in {
     # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
     kitty
     luciole
-    # Luciole preview helpers: PDF, 7z, thumbnailer sandbox, image loaders,
-    # and terminal actions.
+    # Luciole preview helpers: PDF, 7z, docx thumbnails, thumbnailer sandbox,
+    # image loaders, and terminal actions.
     poppler-utils
     _7zz
+    docxThumbnailer
     bubblewrap
     glycin-loaders
     xdg-terminal-exec
