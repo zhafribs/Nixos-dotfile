@@ -83,9 +83,11 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   gestures, recent windows, environment, debug), plus outputs, autostart and
   managed KDL sections (window/layer rules, workspaces, keybinds). It validates
   and saves overrides to `~/.config/niri/niri-settings.kdl` (included with
-  `include "niri-settings.kdl" optional=true`) and reloads Niri; its Keybinds
-  page lists active keybinds from `config.kdl` (read-only, because Niri allows
-  only one `binds` block, so edit `home/niri/binds/*.nix` and rebuild); its
+  `include "niri-settings.kdl" optional=true`) and reloads Niri; its Keybinds,
+  Autostart, and Rules & KDL pages show the active read-only entries from
+  `config.kdl` before the managed override editors (keybinds stay read-only
+  because Niri allows only one `binds` block, so edit `home/niri/binds/*.nix`
+  and rebuild); its
   colors use the separate `niri_settings` Noctalia user template rendered to
   `~/.config/niri/noctalia-palette.json`; Displays
   writes `~/.config/niri/outputs.kdl`.
