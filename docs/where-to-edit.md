@@ -32,6 +32,7 @@ Find the file for a task. If your task is not here, check
 | Gtk settings | `home/apps/gtk-3.0/`, `home/apps/gtk-4.0/` |
 | Qt theme settings | `home/apps/qt6ct/`, `home/config/kdeglobals` |
 | Icon/cursor theme pins | `home/dconf.nix`, `home/apps/xsettingsd/xsettingsd.conf` |
+| Fastfetch layout | `home/apps/fastfetch/config.jsonc` |
 | Niri config (session disabled) | `home/niri/` (generated), `home/apps/niri/` (live additions), `modules/desktop/niri.nix` |
 | App config symlinks | `home/files.nix` |
 | CLI wrappers and shell commands (`rebuild`, `update`, `push`, …) | `home/cli.nix` |

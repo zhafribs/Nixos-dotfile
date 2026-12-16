@@ -1,77 +1,121 @@
-//       ___ _   ___ _____ ___ ___ _____ ___ _  _ 
-//      | __/_\ / __|_   _| __| __|_   _/ __| || |
-//      | _/ _ \\__ \ | | | _|| _|  | || (__| __ |
-//      |_/_/ \_\___/ |_| |_| |___| |_| \___|_||_|          by @iamanuclearwarhead
-
+// Fastfetch layout: System / Software / Hardware sections; ANSI colors follow the kitty palette.
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
         "padding": {
-            "top": 1
+            "top": 1,
+            "left": 2
         }
     },
     "display": {
-        "separator": " \u001b[33m::\u001b[0m ",
+        "separator": "  \u001b[90m·\u001b[0m  ",
         "color": {
-            "keys": "33"
+            "keys": "cyan",
+            "title": "green",
+            "output": "default",
+            "separator": "bright_black"
         }
     },
     "modules": [
         "break",
         {
             "type": "title",
-            "format": "\u001b[1;33m{user-name}\u001b[0m \u001b[90mis on\u001b[0m \u001b[1;31m{host-name}"
-        },
-        {
-            "type": "custom",
-            "format": "\u001b[33m▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂"
+            "format": "\u001b[1;32m{user-name}\u001b[0m\u001b[90m@\u001b[0m\u001b[1;35m{host-name}\u001b[0m"
         },
         "break",
         {
+            "type": "custom",
+            "format": " \u001b[1;35m  SYSTEM\u001b[0m \u001b[90m─────────────────────────────\u001b[0m"
+        },
+        {
             "type": "os",
-            "key": "  distro "
-        },
-        {
-            "type": "kernel",
-            "key": "  kernel "
-        },
-        {
-            "type": "packages",
-            "key": " 󰏖 pkgs   "
-        },
-        {
-            "type": "shell",
-            "key": "  shell  "
-        },
-        {
-            "type": "terminal",
-            "key": "  term   "
-        },
-        {
-            "type": "wm",
-            "key": "  wm     "
+            "key": "  os       ",
+            "format": "{pretty-name} · {arch}"
         },
         {
             "type": "command",
-            "key": "  cpu    ",
-            "text": "name=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | sed -E 's/^[0-9]+(st|nd|rd|th) Gen //; s/ CPU @.*//')\ncores=$(nproc)\nmax=$(lscpu | awk -F: '/CPU max MHz/ {gsub(/ /,\"\",$2); printf \"%.2f\", $2/1000}')\nprintf '%s %sc @ %s GHz' \"$name\" \"$cores\" \"$max\"",
+            "key": "  age      ",
+            "text": "birth=$(stat -c %W / 2>/dev/null); [ -n \"$birth\" ] && [ \"$birth\" -gt 0 ] || birth=$(stat -c %W /etc/machine-id 2>/dev/null); [ -n \"$birth\" ] && [ \"$birth\" -gt 0 ] || { printf 'unknown'; exit 0; }; now=$(date +%s); days=$(( (now - birth) / 86400 )); if [ \"$days\" -ge 365 ]; then age=\"$((days / 365))y $((days % 365))d\"; elif [ \"$days\" -ge 30 ]; then age=\"$((days / 30))mo $((days % 30))d\"; elif [ \"$days\" -eq 1 ]; then age=\"1 day\"; else age=\"${days} days\"; fi; printf '%s (since %s)' \"$age\" \"$(date -d @\"$birth\" +%Y-%m-%d)\"",
             "useOutput": "stdout"
         },
         {
-            "type": "gpu",
-            "key": " 󰢮 gpu    "
+            "type": "command",
+            "key": "  gen      ",
+            "text": "link=$(readlink /nix/var/nix/profiles/system 2>/dev/null); gen=${link#system-}; gen=${gen%-link}; case \"$gen\" in ''|*[!0-9]*) gen=;; esac; built=$(stat -c %y /nix/var/nix/profiles/system 2>/dev/null | cut -d. -f1 | cut -d' ' -f1); if [ -n \"$gen\" ] && [ -n \"$built\" ]; then printf '#%s \u00b7 %s' \"$gen\" \"$built\"; elif [ -n \"$gen\" ]; then printf '#%s' \"$gen\"; else printf 'unknown'; fi",
+            "useOutput": "stdout"
         },
         {
-            "type": "memory",
-            "key": " 󰍛 ram    "
-        },
-        {
-            "type": "disk",
-            "key": " 󰋊 disk   "
+            "type": "kernel",
+            "key": "  kernel   "
         },
         {
             "type": "uptime",
-            "key": "  uptime "
+            "key": "  uptime   "
+        },
+        {
+            "type": "localip",
+            "key": "  ip       ",
+            "defaultRouteOnly": true,
+            "showIpv6": false,
+            "showMac": false,
+            "showPrefixLen": false
+        },
+        "break",
+        {
+            "type": "custom",
+            "format": " \u001b[1;35m󰏖  SOFTWARE\u001b[0m \u001b[90m───────────────────────────\u001b[0m"
+        },
+        {
+            "type": "packages",
+            "key": " 󰏖 pkgs     ",
+            "format": "{all} total · {nix-system} system · {nix-user} user"
+        },
+        {
+            "type": "shell",
+            "key": "  shell    "
+        },
+        {
+            "type": "terminal",
+            "key": "  term     "
+        },
+        {
+            "type": "wm",
+            "key": "  wm       "
+        },
+        {
+            "type": "theme",
+            "key": "  theme    "
+        },
+        {
+            "type": "cursor",
+            "key": "  cursor   "
+        },
+        "break",
+        {
+            "type": "custom",
+            "format": " \u001b[1;35m󰢮  HARDWARE\u001b[0m \u001b[90m───────────────────────────\u001b[0m"
+        },
+        {
+            "type": "cpu",
+            "key": "  cpu      ",
+            "format": "{name} · {cores-physical}C/{cores-logical}T · {freq-max}"
+        },
+        {
+            "type": "gpu",
+            "key": " 󰢮 gpu      "
+        },
+        {
+            "type": "memory",
+            "key": " 󰍛 ram      "
+        },
+        {
+            "type": "disk",
+            "key": " 󰋊 disk     "
+        },
+        {
+            "type": "display",
+            "key": "  display  ",
+            "format": "{name} · {width}×{height} @ {refresh-rate} Hz · {inch}\""
         },
         "break",
         {
