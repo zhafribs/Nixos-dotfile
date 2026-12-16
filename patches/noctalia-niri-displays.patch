@@ -1,6 +1,38 @@
+diff --git a/bar.luau b/bar.luau
 --- a/bar.luau
 +++ b/bar.luau
-@@ -25,4 +25,9 @@
+@@ -15,20 +15,43 @@
+   return nil
+ end
+ 
+-local function resolutionText(display)
+-  if display.width == 0 then
++local function barDisplay()
++  local outputName = barWidget.outputName and barWidget.outputName() or nil
++  if outputName ~= nil then
++    for _, display in ipairs(snapshot.displays) do
++      if display.port == outputName then
++        return display
++      end
++    end
++  end
++  return focusedDisplay()
++end
++
++local function refreshText(display)
++  local refresh = tonumber(display.refresh_rate) or 0
++  if refresh <= 0 then
+     return "—"
+   end
+-  return string.format("%d×%d", display.width, display.height)
++  local hz = refresh / 1000
++  local rounded = math.floor(hz + 0.5)
++  if math.abs(hz - rounded) < 0.02 then
++    return tostring(rounded) .. "Hz"
++  end
++  return string.format("%.2f", hz) .. "Hz"
+ end
+ 
  local function render()
 +  if noctalia.getenv("NIRI_SOCKET") == nil then
 +    barWidget.setVisible(false)
@@ -10,6 +42,34 @@
    local glyph = noctalia.getConfig("glyph")
    if type(glyph) ~= "string" or glyph == "" then
      glyph = "device-desktop"
+   end
+ 
+-  local focused = focusedDisplay()
++  local displayed = barDisplay()
+   local showDetails = noctalia.getConfig("show_resolution") ~= false
+   local children = {
+     ui.glyph({
+@@ -38,16 +61,11 @@
+     }),
+   }
+ 
+-  if focused ~= nil and showDetails then
+-    table.insert(children, ui.label({ text = focused.port, fontWeight = "bold", color = "on_surface" }))
+-    table.insert(children, ui.label({
+-      text = resolutionText(focused),
+-      fontSize = 11,
+-      color = "on_surface_variant",
+-    }))
++  if displayed ~= nil and showDetails then
++    table.insert(children, ui.label({ text = refreshText(displayed), color = "on_surface" }))
+   elseif snapshot.status == "error" and showDetails then
+     table.insert(children, ui.label({ text = "!", color = "error", fontWeight = "bold" }))
+-  elseif focused == nil and showDetails then
++  elseif displayed == nil and showDetails then
+     table.insert(children, ui.label({ text = tostring(#snapshot.displays), color = "on_surface" }))
+   end
+ 
+diff --git a/panel.luau b/panel.luau
 --- a/panel.luau
 +++ b/panel.luau
 @@ -221,6 +221,11 @@
@@ -24,6 +84,7 @@
        noctalia.state.set("refresh_requested", (noctalia.state.get("refresh_requested") or 0) + 1)
      end
      render()
+diff --git a/service.luau b/service.luau
 --- a/service.luau
 +++ b/service.luau
 @@ -276,7 +276,7 @@
@@ -35,3 +96,15 @@
      noctalia.state.set(STATE_KEY, initialSnapshot("error", tr("error.niri_missing")))
      return
    end
+diff --git a/translations/en.json b/translations/en.json
+--- a/translations/en.json
++++ b/translations/en.json
+@@ -44,7 +44,7 @@
+       "label": "Resolution scale presets"
+     },
+     "show_resolution": {
+-      "description": "Show the focused display's port and current resolution beside the bar icon. Disable for an icon-only widget.",
++      "description": "Show the focused display's refresh rate beside the bar icon. Disable for an icon-only widget.",
+       "label": "Show display details"
+     }
+   },

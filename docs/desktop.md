@@ -117,7 +117,8 @@ alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, run
 the mode immediately).
 
 Niri uses the Noctalia **Niri Displays** plugin (`raycursive/niri-displays`) in
-the bar and panel. Its changes are handled by a local patch
+the bar and panel; its bar widget shows the output's refresh rate (for example
+`75Hz`). Its changes are handled by a local patch
 (`patches/noctalia-niri-displays.patch`): each successful change runs
 `niri-output-save`, which updates `home/apps/umbriel/config.d/outputs.toml`
 (including `enabled`, mode, position, scale, and transform) and renders the
