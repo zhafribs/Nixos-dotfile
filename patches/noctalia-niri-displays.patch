@@ -1,0 +1,37 @@
+--- a/bar.luau
++++ b/bar.luau
+@@ -25,4 +25,9 @@
+ local function render()
++  if noctalia.getenv("NIRI_SOCKET") == nil then
++    barWidget.setVisible(false)
++    return
++  end
++  barWidget.setVisible(true)
+   local glyph = noctalia.getConfig("glyph")
+   if type(glyph) ~= "string" or glyph == "" then
+     glyph = "device-desktop"
+--- a/panel.luau
++++ b/panel.luau
+@@ -221,6 +221,11 @@
+       actionError = message ~= "" and message or tr("error.command")
+     else
+       noctalia.log("niri-displays: display change applied")
++      noctalia.runAsync({ "niri-output-save" }, function(result)
++        if result.exitCode ~= 0 then
++          noctalia.log("niri-displays: could not persist outputs")
++        end
++      end, COMMAND_TIMEOUT_MS)
+       noctalia.state.set("refresh_requested", (noctalia.state.get("refresh_requested") or 0) + 1)
+     end
+     render()
+--- a/service.luau
++++ b/service.luau
+@@ -276,7 +276,7 @@
+     refreshQueued = true
+     return
+   end
+-  if not noctalia.commandExists("niri") then
++  if noctalia.getenv("NIRI_SOCKET") == nil or not noctalia.commandExists("niri") then
+     noctalia.state.set(STATE_KEY, initialSnapshot("error", tr("error.niri_missing")))
+     return
+   end

@@ -252,6 +252,7 @@ in {
       pkgs.coreutils
     ])
     (wrapPython "mic-toggle" ../scripts/desktop/mic-toggle [pkgs.pulseaudio])
+    (wrapPython "niri-output-save" ../scripts/desktop/niri-output-save [pkgs.niri pkgs.coreutils])
     (pkgs.writeShellScriptBin "phonebox-save" ''
       exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/desktop/phonebox-save "$@"
     '')

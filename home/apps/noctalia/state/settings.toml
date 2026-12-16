@@ -14,6 +14,7 @@ end = [
     "spacer_1",
     "tray",
     "monitor",
+    "niri-displays",
     "nix-monitor",
     "keybinds",
     "notifications",
@@ -130,7 +131,8 @@ enabled = [
     "tmelik/system-monitor",
     "kenn/keybind-cheatsheet",
     "noctalia/umbriel-companion",
-    "muhammadessam/umbriel-monitor-control"
+    "muhammadessam/umbriel-monitor-control",
+    "raycursive/niri-displays"
 ]
 
 [shell]
@@ -170,6 +172,10 @@ enabled = false
 [widget.monitor]
 show_text = true
 type = "muhammadessam/umbriel-monitor-control:monitor"
+
+[widget.niri-displays]
+show_resolution = true
+type = "raycursive/niri-displays:bar"
 
 [widget.nix-monitor]
 show_text = false

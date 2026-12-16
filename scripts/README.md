@@ -6,7 +6,7 @@ Grouped by what they act on:
 | --- | --- |
 | `repo/` | Maintain this repository: `git-sync.sh`, `new-host.sh`, `update-phonebox.sh`, `update-mailcraft.sh`, `opencode-skills.sh`, `nix-source-fallback.sh` |
 | `system/` | Machine lifecycle: hardware detection, boot entries, Limine cleanup, wallpaper sync, Noctalia reset, PhoneBox/Flatpak sync |
-| `desktop/` | User-facing CLI helpers wrapped in `home/cli.nix`: PDF/Discord compression, OCR, QR, colour pick, window shot, microphone toggle, PhoneBox save |
+| `desktop/` | User-facing CLI helpers wrapped in `home/cli.nix`: PDF/Discord compression, OCR, QR, colour pick, window shot, microphone toggle, PhoneBox save, Niri output persistence (`niri-output-save`) |
 | `data/` | Data files read by scripts (`flatpak-apps.txt`) |
 | `lib.sh` | Shared shell helpers sourced by activation and host scripts |
 

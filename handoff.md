@@ -233,8 +233,11 @@ This is the fast path for a fresh session. Read `README.md`,
   true) and routes XDG portals through `xdg.portal.config.umbriel` (Umbriel
   backend + Luciole FileChooser). Niri lives in `modules/compositors/niri.nix`
   behind `my.compositors.niri.enable` (set true in both hosts) and mirrors the
-  latest Umbriel keymap/rules where Niri supports them; its outputs are read
-  from the same `config.d/outputs.toml` at build time.
+  latest Umbriel keymap/rules where Niri supports them. Niri uses the Noctalia
+  `raycursive/niri-displays` plugin (local override in
+  `home/noctalia.nix` + `patches/noctalia-niri-displays.patch`); each change is
+  saved to the shared `config.d/outputs.toml` and rendered to
+  `~/.config/niri/outputs.kdl` by `niri-output-save`.
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
@@ -259,9 +262,11 @@ This is the fast path for a fresh session. Read `README.md`,
   longer sets icon/cursor keys, and `home/xdg.nix` no longer uses
   `xdg.mimeApps`; defaults live in `home/apps/mimeapps.list`.
 - `scripts/output-refresh.sh` was removed; output/refresh overrides are owned
-  by `umbriel-settings` (`home/apps/umbriel/config.d/outputs.toml`), and
-  `home/niri/settings.nix` reads the same file at build time for Niri's
-  outputs.
+  by `umbriel-settings` and Niri Displays (`home/apps/umbriel/config.d/outputs.toml`).
+  `scripts/desktop/niri-output-save` persists Niri changes there and renders
+  `~/.config/niri/outputs.kdl`; home-manager activation re-renders it on rebuild.
+  The patched Niri Displays plugin is maintained by us via the small upstream
+  patch file; the rest of the plugin comes from the pinned community source.
 - `docs/umbriel-keybinds.md` is the current Umbriel keymap and lists where the
   Niri bindings differ or omit unsupported actions. `docs/ARCHITECTURE.md`
   points here.

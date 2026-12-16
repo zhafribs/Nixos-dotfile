@@ -7,13 +7,16 @@
 #   rules.nix     window/layer rules
 #
 # noctalia.kdl stays a live symlink into home/apps/niri because Noctalia
-# rewrites the palette and theme values.
+# rewrites the palette and theme values. outputs.kdl is generated from
+# home/apps/umbriel/config.d/outputs.toml by niri-output-save (and by
+# activation after a rebuild).
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
-  settings = import ./settings.nix {inherit lib;};
+  settings = import ./settings.nix {};
   binds = import ./binds {inherit lib;};
   rules = import ./rules.nix {};
 in {
@@ -23,8 +26,15 @@ in {
     ${binds}
     ${rules}
     include "noctalia.kdl"
+    include "outputs.kdl"
   '';
 
   xdg.configFile."niri/noctalia.kdl".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/home/apps/niri/noctalia.kdl";
+
+  # Output blocks are a live include so Niri Displays changes can be saved to
+  # outputs.toml and applied on the next Niri start without a rebuild.
+  home.activation.niriOutputs = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    ${pkgs.python3}/bin/python3 ${../../scripts/desktop/niri-output-save} --render
+  '';
 }

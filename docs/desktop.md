@@ -112,9 +112,18 @@ overrides there (the app writes to `~/.config/umbriel/umbriel-outputs.toml`,
 which symlinks to the repo file). The Displays page also has an **Auto max**
 button for the highest refresh at the current resolution. With no mode,
 Umbriel uses the monitor's preferred one and the greeter leaves the refresh
-alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, the
-greeter and Niri read the same file at Nix build time, so run `rebuild` to
-update their startup outputs (Umbriel itself reloads the mode immediately).
+alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, run
+`rebuild` to update the greeter and Niri output files (Umbriel itself reloads
+the mode immediately).
+
+Niri uses the Noctalia **Niri Displays** plugin (`raycursive/niri-displays`) in
+the bar and panel. Its changes are handled by a local patch
+(`patches/noctalia-niri-displays.patch`): each successful change runs
+`niri-output-save`, which updates `home/apps/umbriel/config.d/outputs.toml`
+(including `enabled`, mode, position, scale, and transform) and renders the
+live `~/.config/niri/outputs.kdl` include. A rebuild also re-renders
+`outputs.kdl` from `outputs.toml`. The patched widget hides itself outside a
+Niri session so the shared Noctalia bar stays clean in Umbriel.
 `[output.eDP-1]` only sets the laptop panel's scale.
 
 That file is local state: this machine marks it skip-worktree

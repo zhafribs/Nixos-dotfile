@@ -1,11 +1,29 @@
 # Noctalia config, runtime state, and plugin sources.
 {
   config,
+  pkgs,
   noctalia-official-plugins,
   noctalia-community-plugins,
   ...
 }: let
   repo = "${config.home.homeDirectory}/nixos-btw";
+
+  # Upstream niri-displays, plus persistence into outputs.toml and hiding its
+  # bar widget outside a Niri session. Loaded as a higher-precedence local
+  # source so the community copy of the same plugin id is overridden.
+  niriDisplays =
+    pkgs.runCommand "noctalia-plugin-niri-displays" {
+      nativeBuildInputs = [pkgs.patch];
+    } ''
+      cp -a ${noctalia-community-plugins}/niri-displays $out
+      chmod -R u+w $out
+      patch -d $out -p1 < ${../patches/noctalia-niri-displays.patch}
+    '';
+
+  localPlugins = pkgs.runCommand "noctalia-local-plugins" {} ''
+    mkdir -p $out
+    cp -a ${niriDisplays} $out/niri-displays
+  '';
 in {
   # Noctalia hand-written config. Keep it as a single file so extra generated
   # fragments (plugin sources) can live next to it.
@@ -45,6 +63,12 @@ in {
     name = "community"
     kind = "path"
     location = "${noctalia-community-plugins}"
+    enabled = true
+
+    [[plugins.source]]
+    name = "local"
+    kind = "path"
+    location = "${localPlugins}"
     enabled = true
 
     # Nix Monitor: make the panel's Update button run our flake update

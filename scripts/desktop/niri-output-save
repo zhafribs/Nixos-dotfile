@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Persist Niri display changes into the shared Umbriel outputs.toml.
+
+niri-displays applies changes through Niri's temporary output IPC. Its patched
+panel calls this script after a successful change to copy the current Niri
+output state into home/apps/umbriel/config.d/outputs.toml (shared with Umbriel)
+and render the live ~/.config/niri/outputs.kdl include.
+
+    niri-output-save            save Niri state -> outputs.toml + outputs.kdl
+    niri-output-save --render   render outputs.toml -> outputs.kdl only
+    niri-output-save --self-test
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+TRANSFORMS = {
+    "Normal": "normal",
+    "90": "90",
+    "180": "180",
+    "270": "270",
+    "Flipped": "flipped",
+    "Flipped90": "flipped-90",
+    "Flipped180": "flipped-180",
+    "Flipped270": "flipped-270",
+}
+
+
+def paths():
+    home = Path.home()
+    repo = Path(os.environ.get("NIRI_OUTPUTS_REPO", home / "nixos-btw"))
+    toml_path = Path(
+        os.environ.get(
+            "NIRI_OUTPUTS_TOML",
+            repo / "home/apps/umbriel/config.d/outputs.toml",
+        )
+    )
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    kdl_path = Path(
+        os.environ.get("NIRI_OUTPUTS_KDL", config_home / "niri/outputs.kdl")
+    )
+    return toml_path, kdl_path
+
+
+def load_outputs(path):
+    if not path.exists():
+        return {}
+    with path.open("rb") as file:
+        data = tomllib.load(file)
+    outputs = data.get("output", {})
+    return dict(outputs) if isinstance(outputs, dict) else {}
+
+
+def toml_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    raise TypeError(f"unsupported TOML value: {value!r}")
+
+
+def toml_key(name):
+    return name if re.fullmatch(r"[A-Za-z0-9_-]+", name) else json.dumps(name)
+
+
+def dump_outputs(outputs):
+    lines = [
+        "# Sparse output overrides shared by Umbriel and Niri.",
+        "# Edited by umbriel-settings or Niri Displays (via niri-output-save).",
+    ]
+    for name in sorted(outputs):
+        entry = outputs[name]
+        if not isinstance(entry, dict):
+            continue
+        lines.append("")
+        lines.append(f"[output.{toml_key(name)}]")
+        for key in sorted(entry):
+            if entry[key] is not None:
+                lines.append(f"{key} = {toml_value(entry[key])}")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def kdl_number(value):
+    if isinstance(value, float):
+        return repr(value)
+    return str(value)
+
+
+def render_kdl(outputs):
+    blocks = []
+    for name in sorted(outputs):
+        entry = outputs[name]
+        if not isinstance(entry, dict):
+            continue
+        lines = [f'output "{name}" {{']
+        if entry.get("enabled") is False:
+            lines.append("    off")
+        else:
+            if "mode" in entry:
+                lines.append(f'    mode "{entry["mode"]}"')
+            position = entry.get("position")
+            if isinstance(position, list) and len(position) >= 2:
+                lines.append(
+                    f"    position x={kdl_number(position[0])} y={kdl_number(position[1])}"
+                )
+            if "scale" in entry:
+                lines.append(f"    scale {kdl_number(entry['scale'])}")
+            if entry.get("transform", "normal") != "normal":
+                lines.append(f'    transform "{entry["transform"]}"')
+        lines.append("}")
+        blocks.append("\n".join(lines))
+    return ("\n".join(blocks) + "\n") if blocks else ""
+
+
+def number(value, default=0):
+    value = float(value if value is not None else default)
+    return int(value) if value.is_integer() else value
+
+
+def niri_state(raw_outputs):
+    enabled = {}
+    disabled = set()
+    for name, raw in raw_outputs.items():
+        if not isinstance(raw, dict):
+            continue
+        logical = raw.get("logical")
+        modes = raw.get("modes") or []
+        index = raw.get("current_mode")
+        if not isinstance(logical, dict) or not isinstance(index, int) or not (
+            0 <= index < len(modes)
+        ):
+            disabled.add(name)
+            continue
+        mode = modes[index]
+        if not all(key in mode for key in ("width", "height", "refresh_rate")):
+            disabled.add(name)
+            continue
+        entry = {
+            "mode": f"{int(mode['width'])}x{int(mode['height'])}@{float(mode['refresh_rate']) / 1000:.3f}",
+            "position": [number(logical.get("x", 0)), number(logical.get("y", 0))],
+            "scale": float(logical.get("scale", 1)),
+        }
+        transform = TRANSFORMS.get(str(logical.get("transform", "Normal")), "normal")
+        if transform != "normal":
+            entry["transform"] = transform
+        enabled[name] = entry
+    return enabled, disabled
+
+
+def merge_outputs(existing, enabled, disabled):
+    merged = {
+        name: dict(entry)
+        for name, entry in existing.items()
+        if isinstance(entry, dict)
+    }
+    for name in disabled:
+        merged.setdefault(name, {})["enabled"] = False
+    for name, new in enabled.items():
+        entry = merged.setdefault(name, {})
+        entry.update(new)
+        entry.pop("enabled", None)
+        if "transform" not in new:
+            entry.pop("transform", None)
+    return merged
+
+
+def write_if_changed(path, content):
+    if path.exists() and path.read_text() == content:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "w") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    return True
+
+
+def query_niri_outputs():
+    result = subprocess.run(
+        ["niri", "msg", "--json", "outputs"],
+        capture_output=True,
+        text=True,
+        timeout=5,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or "niri msg outputs failed"
+        raise SystemExit(f"niri-output-save: {detail}")
+    return json.loads(result.stdout)
+
+
+def save_outputs(toml_path, kdl_path):
+    enabled, disabled = niri_state(query_niri_outputs())
+    merged = merge_outputs(load_outputs(toml_path), enabled, disabled)
+    write_if_changed(toml_path, dump_outputs(merged))
+    write_if_changed(kdl_path, render_kdl(merged))
+
+
+def render_outputs(toml_path, kdl_path):
+    write_if_changed(kdl_path, render_kdl(load_outputs(toml_path)))
+
+
+def self_test():
+    enabled, disabled = niri_state(
+        {
+            "HDMI-A-1": {
+                "modes": [
+                    {"width": 1920, "height": 1080, "refresh_rate": 75003, "is_preferred": True}
+                ],
+                "current_mode": 0,
+                "logical": {"x": 0, "y": 0, "scale": 1.0, "transform": "Normal"},
+            },
+            "eDP-1": {"modes": [], "current_mode": None, "logical": None},
+        }
+    )
+    assert enabled == {
+        "HDMI-A-1": {
+            "mode": "1920x1080@75.003",
+            "position": [0, 0],
+            "scale": 1.0,
+        }
+    }
+    assert disabled == {"eDP-1"}
+    merged = merge_outputs({"eDP-1": {"mode": "1920x1080@60.000"}}, enabled, disabled)
+    assert merged["eDP-1"] == {
+        "mode": "1920x1080@60.000",
+        "enabled": False,
+    }
+    assert "[output.HDMI-A-1]" in dump_outputs(merged)
+    kdl = render_kdl(merged)
+    assert 'output "eDP-1" {\n    off\n}' in kdl
+    assert 'mode "1920x1080@75.003"' in kdl
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--render", action="store_true", help="render outputs.kdl from outputs.toml")
+    parser.add_argument("--self-test", action="store_true", help="run built-in checks")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        print("niri-output-save: self-test passed")
+        return
+    toml_path, kdl_path = paths()
+    if args.render:
+        render_outputs(toml_path, kdl_path)
+    else:
+        save_outputs(toml_path, kdl_path)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as error:
+        print(f"niri-output-save: {error}", file=sys.stderr)
+        raise SystemExit(1)
