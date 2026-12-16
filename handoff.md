@@ -244,9 +244,8 @@ This is the fast path for a fresh session. Read `README.md`,
   (`home/apps/noctalia/umbriel-settings-palette.json`) renders Noctalia's full
   palette to `~/.config/umbriel/noctalia-palette.json`, which Umbriel Settings
   reads directly (falling back to `noctalia.toml`). Luciole uses Noctalia's
-  built-in `luciole` template (`~/.config/luciole/colors.toml`), and
-  `pkgs/luciole-docx-thumbnailer.nix` renders first-page text thumbnails for
-  `.docx` files without an embedded preview (OnlyOffice saves none).
+  built-in `luciole` template (`~/.config/luciole/colors.toml`); docx files
+  without embedded previews show Breeze-Dark's document icon.
   Per-machine display overrides
   resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's
   `config.d/outputs.toml`. The fork also updates `xsettingsd.conf` for
