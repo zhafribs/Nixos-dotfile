@@ -3,11 +3,12 @@
 
 niri-displays applies changes through Niri's temporary output IPC. Its patched
 panel calls this script after a successful change to copy the current Niri
-output state into home/apps/umbriel/config.d/outputs.toml (shared with Umbriel)
-and render the live ~/.config/niri/outputs.kdl include.
+output state into home/apps/umbriel/config.d/outputs.local.toml (shared with
+Umbriel) and render the live ~/.config/niri/outputs.kdl include. The tracked
+outputs.toml is only the default used when the local state does not exist yet.
 
-    niri-output-save            save Niri state -> outputs.toml + outputs.kdl
-    niri-output-save --render   render outputs.toml -> outputs.kdl only
+    niri-output-save            save Niri state -> outputs.local.toml + outputs.kdl
+    niri-output-save --render   render local outputs -> outputs.kdl only
     niri-output-save --self-test
 """
 from __future__ import annotations
@@ -40,7 +41,7 @@ def paths():
     toml_path = Path(
         os.environ.get(
             "NIRI_OUTPUTS_TOML",
-            repo / "home/apps/umbriel/config.d/outputs.toml",
+            repo / "home/apps/umbriel/config.d/outputs.local.toml",
         )
     )
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
@@ -51,9 +52,14 @@ def paths():
 
 
 def load_outputs(path):
-    if not path.exists():
-        return {}
-    with path.open("rb") as file:
+    source = path
+    if not source.exists():
+        default = path.with_name("outputs.toml")
+        if default != path and default.exists():
+            source = default
+        else:
+            return {}
+    with source.open("rb") as file:
         data = tomllib.load(file)
     outputs = data.get("output", {})
     return dict(outputs) if isinstance(outputs, dict) else {}
@@ -254,7 +260,7 @@ def self_test():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--render", action="store_true", help="render outputs.kdl from outputs.toml")
+    parser.add_argument("--render", action="store_true", help="render outputs.kdl from the local outputs state")
     parser.add_argument("--self-test", action="store_true", help="run built-in checks")
     args = parser.parse_args()
     if args.self_test:

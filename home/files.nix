@@ -15,7 +15,8 @@ in {
   xdg.configFile."umbriel/config.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.toml";
 
-  # The included tables. The Noctalia monitor widget writes config.d/outputs.toml.
+  # The included tables. Machine-local display state is outputs.local.toml
+  # (gitignored, seeded from the tracked outputs.toml default below).
   xdg.configFile."umbriel/config.d".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d";
 
@@ -23,9 +24,17 @@ in {
   xdg.configFile."umbriel/umbriel-settings.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/umbriel-settings.toml";
 
-  # Per-machine display overrides (skip-worktree/state like outputs.toml).
+  # Per-machine display overrides live outside git so they never dirty the
+  # flake source tree. Seed the local state from the tracked default once.
   xdg.configFile."umbriel/umbriel-outputs.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d/outputs.toml";
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d/outputs.local.toml";
+
+  home.activation.seedLocalOutputs = lib.hm.dag.entryBefore ["writeBoundary"] ''
+    target="${repo}/home/apps/umbriel/config.d/outputs.local.toml"
+    if [ ! -e "$target" ]; then
+      install -D -m 0644 ${./apps/umbriel/config.d/outputs.toml} "$target"
+    fi
+  '';
 
   # Default apps are owned by umbriel-settings; keep the file in the repo.
   xdg.configFile."mimeapps.list".source =

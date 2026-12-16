@@ -8,7 +8,7 @@
 }: let
   repo = "${config.home.homeDirectory}/nixos-btw";
 
-  # Upstream niri-displays, plus persistence into outputs.toml and hiding its
+  # Upstream niri-displays, plus persistence into the shared outputs state and hiding its
   # bar widget outside a Niri session. Loaded as a higher-precedence local
   # source so the community copy of the same plugin id is overridden.
   niriDisplays =

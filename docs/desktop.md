@@ -115,11 +115,12 @@ Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
 launches Discord (or focuses the running instance); the rule places it on that
 workspace.
 
-Per-machine output modes live in
-`home/apps/umbriel/config.d/outputs.toml`, and both the Noctalia `monitor`
-widget (`Mod+Z` > Bar) and the `umbriel-settings` Displays page add `[output.*]`
-overrides there (the app writes to `~/.config/umbriel/umbriel-outputs.toml`,
-which symlinks to the repo file). The Displays page also has an **Auto max**
+Per-machine output modes live in the gitignored
+`home/apps/umbriel/config.d/outputs.local.toml`, seeded from the tracked
+`outputs.toml` default. Both the Noctalia `monitor` widget (`Mod+Z` > Bar) and
+the `umbriel-settings` Displays page add `[output.*]` overrides there (the app
+writes to `~/.config/umbriel/umbriel-outputs.toml`, which symlinks to the repo
+local-state file). The Displays page also has an **Auto max**
 button for the highest refresh at the current resolution. With no mode,
 Umbriel uses the monitor's preferred one and the greeter leaves the refresh
 alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, run
@@ -130,18 +131,21 @@ Niri uses the Noctalia **Niri Displays** plugin (`raycursive/niri-displays`) in
 the bar and panel; its bar widget shows the output's refresh rate (for example
 `75Hz`). Its changes are handled by a local patch
 (`patches/noctalia-niri-displays.patch`): each successful change runs
-`niri-output-save`, which updates `home/apps/umbriel/config.d/outputs.toml`
-(including `enabled`, mode, position, scale, and transform) and renders the
-live `~/.config/niri/outputs.kdl` include. A rebuild also re-renders
-`outputs.kdl` from `outputs.toml`. The patched widget hides itself outside a
+`niri-output-save`, which updates
+`home/apps/umbriel/config.d/outputs.local.toml` (including `enabled`, mode,
+position, scale, and transform) and renders the live
+`~/.config/niri/outputs.kdl` include. A rebuild also re-renders `outputs.kdl`
+from the local state (falling back to the tracked `outputs.toml` default when
+the local file is absent). The patched widget hides itself outside a
 Niri session so the shared Noctalia bar stays clean in Umbriel.
 `[output.eDP-1]` only sets the laptop panel's scale.
 
-That file is local state: this machine marks it skip-worktree
-(`git update-index --skip-worktree home/apps/umbriel/config.d/outputs.toml`) so
-a widget pick does not dirty the tree. To edit it on purpose, unflag it first
-(`--no-skip-worktree`) and set the flag again afterwards; a fresh clone needs
-the flag re-applied.
+That file is local state and is gitignored, so widget picks never dirty the
+flake source tree or cause nix-direnv narHash mismatches. On a fresh clone,
+Home Manager activation seeds `outputs.local.toml` from the tracked
+`outputs.toml` default; edit the local file directly for machine-specific
+changes. The Noctalia greeter reads the tracked `outputs.toml` at build time,
+not the local state.
 
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus

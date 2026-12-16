@@ -24,7 +24,7 @@ Find the file for a task. If your task is not here, check
 | Umbriel compositor config | `home/apps/umbriel/config.toml`, `home/apps/umbriel/config.d/` |
 | Umbriel keybinds | `home/apps/umbriel/config.d/keybinds.toml` (map: `docs/umbriel-keybinds.md`) |
 | Umbriel Settings overrides | `home/apps/umbriel/umbriel-settings.toml` |
-| Per-machine display overrides | `home/apps/umbriel/config.d/outputs.toml` |
+| Per-machine display overrides | `home/apps/umbriel/config.d/outputs.local.toml` (local state; tracked default is `outputs.toml`) |
 | Noctalia config and theme templates | `home/apps/noctalia/config.toml` |
 | Noctalia palette template for Umbriel Settings | `home/apps/noctalia/umbriel-settings-palette.json` |
 | Noctalia GUI state (enabled plugins/widgets) | `home/apps/noctalia/state/settings.toml` (GUI-written) |

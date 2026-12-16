@@ -236,12 +236,14 @@ This is the fast path for a fresh session. Read `README.md`,
   latest Umbriel keymap/rules where Niri supports them. Niri uses the Noctalia
   `raycursive/niri-displays` plugin (local override in
   `home/noctalia.nix` + `patches/noctalia-niri-displays.patch`); each change is
-  saved to the shared `config.d/outputs.toml` and rendered to
+  saved to the shared `config.d/outputs.local.toml` and rendered to
   `~/.config/niri/outputs.kdl` by `niri-output-save`. `niri-settings`
-  (`zhafribs/niri-settings`, flake input `niriSettings`) is the full GTK4 Niri
-  settings app in `modules/desktop/apps.nix`; Niri binds `Mod+Shift+Z` to it,
-  it validates and writes `~/.config/niri/niri-settings.kdl` (optional include
-  in `home/niri/default.nix`) and its Displays page writes `outputs.kdl`.
+  (`zhafribs/niri-settings`, flake input `niriSettings`) is the full C++
+  Noctalia UI 5.8 Niri settings app in `modules/desktop/apps.nix`; Niri binds
+  `Mod+Shift+Z` to it, it validates and writes
+  `~/.config/niri/niri-settings.kdl` (optional include in
+  `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
+  shared `outputs.local.toml` via `niri-output-save`.
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
@@ -260,13 +262,14 @@ This is the fast path for a fresh session. Read `README.md`,
   built-in `luciole` template (`~/.config/luciole/colors.toml`); docx files
   without embedded previews show Breeze-Dark's document icon.
   Per-machine display overrides
-  resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's
-  `config.d/outputs.toml`. The fork also updates `xsettingsd.conf` for
+  resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's gitignored
+  `config.d/outputs.local.toml` (seeded from the tracked `outputs.toml`
+  default). The fork also updates `xsettingsd.conf` for
   icons/cursors. Icons/cursors/default apps are app-owned: `home/dconf.nix` no
   longer sets icon/cursor keys, and `home/xdg.nix` no longer uses
   `xdg.mimeApps`; defaults live in `home/apps/mimeapps.list`.
 - `scripts/output-refresh.sh` was removed; output/refresh overrides are owned
-  by `umbriel-settings` and Niri Displays (`home/apps/umbriel/config.d/outputs.toml`).
+  by `umbriel-settings` and Niri Displays (`home/apps/umbriel/config.d/outputs.local.toml`).
   `scripts/desktop/niri-output-save` persists Niri changes there and renders
   `~/.config/niri/outputs.kdl`; home-manager activation re-renders it on rebuild.
   The patched Niri Displays plugin is maintained by us via the small upstream
@@ -279,29 +282,15 @@ This is the fast path for a fresh session. Read `README.md`,
   `[[workspace]]` changes need a session restart.
 - Noctalia layer rules (bar/panel blur) are not ported yet; normal window rules
   are.
-- `home/apps/umbriel/config.d/outputs.toml` is tracked but per-machine state,
-  and both hosts may have local `[output.*]` sections. It is the target of
-  `~/.config/umbriel/umbriel-outputs.toml` and the `umbriel-settings` Displays
-  page; shared settings never contain monitor layout. The Noctalia greeter
-  reads this file at Nix build time (`modules/desktop/greeter.nix`), so a new
-  mode needs `rebuild` to update the greeter's refresh rate; Umbriel itself
-  reloads immediately. `skip-worktree` hides
-  those edits from `git status`, but `git pull` still aborts with "local
-  changes would be overwritten" when upstream changes the file. Before pulling
-  on either host:
-
-  ```bash
-  git ls-files -v home/apps/umbriel/config.d/outputs.toml   # S = flagged
-  git update-index --no-skip-worktree -- home/apps/umbriel/config.d/outputs.toml
-  git stash push -m "local umbriel outputs" -- home/apps/umbriel/config.d/outputs.toml
-  git pull --ff-only
-  git stash pop   # keep upstream keys and this host's [output.*] sections
-  git update-index --skip-worktree -- home/apps/umbriel/config.d/outputs.toml
-  ```
-
-  Merge both hosts' sections; do not delete the other host's. When a commit
-  changes this file, say so in the commit message so the other host follows
-  this before pulling. A fresh clone needs the flag re-applied.
+- `home/apps/umbriel/config.d/outputs.toml` is the tracked default; per-machine
+  display state lives in the gitignored `outputs.local.toml` beside it and is
+  seeded by Home Manager activation when missing. It is the target of
+  `~/.config/umbriel/umbriel-outputs.toml`, the `umbriel-settings` Displays
+  page, Niri Displays via `niri-output-save`, and Niri Settings. Do not mark
+  tracked files skip-worktree: mutable skip-worktree state inside the flake
+  source causes nix-direnv narHash mismatches after commits. The Noctalia
+  greeter reads the tracked default at Nix build time; Umbriel itself reloads
+  display changes immediately.
 
 ### Fonts (Word / Office documents)
 

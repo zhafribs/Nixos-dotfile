@@ -123,7 +123,7 @@ show_actions = true
 show_undescribed = true
 
 [plugin_settings."muhammadessam/umbriel-monitor-control"]
-config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.toml"
+config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.local.toml"
 
 [plugins]
 enabled = [
