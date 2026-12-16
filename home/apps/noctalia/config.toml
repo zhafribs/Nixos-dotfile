@@ -143,6 +143,11 @@ wallpaper_scheme = "m3-tonal-spot"
     input_path = "./umbriel-settings-palette.json"
     output_path = "$XDG_CONFIG_HOME/umbriel/noctalia-palette.json"
 
+    # Independent full palette for Niri Settings.
+    [theme.templates.user.niri_settings]
+    input_path = "./niri-settings-palette.json"
+    output_path = "$XDG_CONFIG_HOME/niri/noctalia-palette.json"
+
 [wallpaper]
 enabled = true
 fill_mode = "crop"

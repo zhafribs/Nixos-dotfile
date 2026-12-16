@@ -68,8 +68,8 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   Settings reads directly (falling back to `noctalia.toml` when missing).
   Shared
   overrides live in `home/apps/umbriel/umbriel-settings.toml`; per-machine
-  display overrides live in `home/apps/umbriel/config.d/outputs.toml` (also
-  exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,
+  display overrides live in `home/apps/umbriel/config.d/outputs.local.toml`
+  (also exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,
   cursor, and default-app edits (GTK/Qt/xsettingsd/GSettings and
   `home/apps/mimeapps.list`).
 - **Luciole**: the file manager uses Noctalia's built-in `luciole` template
@@ -83,7 +83,9 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   gestures, recent windows, environment, debug), plus outputs, autostart and
   managed KDL sections (window/layer rules, workspaces, keybinds). It validates
   and saves overrides to `~/.config/niri/niri-settings.kdl` (included with
-  `include "niri-settings.kdl" optional=true`) and reloads Niri; Displays
+  `include "niri-settings.kdl" optional=true`) and reloads Niri; its colors use
+  the separate `niri_settings` Noctalia user template rendered to
+  `~/.config/niri/noctalia-palette.json`; Displays
   writes `~/.config/niri/outputs.kdl`.
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by both sessions. Bars, launcher, notifications, lock screen,
@@ -193,7 +195,7 @@ is `config.toml`), or use the **Umbriel Settings** GUI
 (`umbriel-settings`, toggled with `Mod+Shift+Z`); validate with
 `umbriel config validate -c home/apps/umbriel/config.toml`. Shared GUI
 overrides go to `umbriel-settings.toml`; per-machine display overrides go to
-`config.d/outputs.toml`. The map follows one
+`config.d/outputs.local.toml`. The map follows one
 rule: **Mod looks, Ctrl moves, Alt handles tabs/floats, Shift is the workspace
 layer**. The full map, wheel pairs and unbound actions are in
 [`docs/umbriel-keybinds.md`](umbriel-keybinds.md).

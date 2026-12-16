@@ -33,6 +33,9 @@ in {
   xdg.configFile."noctalia/umbriel-settings-palette.json".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/umbriel-settings-palette.json";
 
+  xdg.configFile."noctalia/niri-settings-palette.json".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/niri-settings-palette.json";
+
   # Runtime settings (enabled plugins, widget state) live in this repo, so a GUI
   # change survives a reinstall without touching Nix.
   xdg.stateFile."noctalia/settings.toml".source =
