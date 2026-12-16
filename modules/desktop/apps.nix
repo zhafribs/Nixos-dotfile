@@ -4,6 +4,7 @@
   pkgs,
   lpc,
   umbrielSettings,
+  niriSettings,
   ...
 }: let
   # OnlyOffice only lists fonts it scans itself and skips the symlinked NixOS
@@ -76,8 +77,9 @@ in {
     # Crane lift planner (packaged in zhafribs/lifting-plan-calculator)
     lpc.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-    # Umbriel settings GUI (zhafribs/umbriel-settings)
+    # Settings GUIs (zhafribs/umbriel-settings, zhafribs/niri-settings)
     umbrielSettings.packages.${pkgs.stdenv.hostPlatform.system}.default
+    niriSettings.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     zapfastPkg
     (writeShellScriptBin "zapfast-nvidia" ''

@@ -221,6 +221,26 @@
         "type": "github"
       }
     },
+    "niri-settings": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797425890,
+        "narHash": "sha256-DotRz1F/Zj/q3gk65MYO+8dnlLxA9nXbTZHqbD49Yxk=",
+        "owner": "zhafribs",
+        "repo": "niri-settings",
+        "rev": "94869e0bea19436c7852e50982357d761eeeeb0e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhafribs",
+        "repo": "niri-settings",
+        "type": "github"
+      }
+    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -403,6 +423,7 @@
         "home-manager": "home-manager",
         "lifting-plan-calculator": "lifting-plan-calculator",
         "luciole": "luciole",
+        "niri-settings": "niri-settings",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",

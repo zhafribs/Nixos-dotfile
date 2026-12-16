@@ -19,6 +19,10 @@
         title = "Notes";
         action = ''spawn "bijiben"'';
       };
+      "Mod+Shift+Z" = {
+        title = "Niri settings";
+        action = ''spawn "niri-settings"'';
+      };
       "Mod+T" = {
         title = "Terminal";
         action = ''spawn "kitty"'';

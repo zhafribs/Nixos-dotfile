@@ -237,7 +237,11 @@ This is the fast path for a fresh session. Read `README.md`,
   `raycursive/niri-displays` plugin (local override in
   `home/noctalia.nix` + `patches/noctalia-niri-displays.patch`); each change is
   saved to the shared `config.d/outputs.toml` and rendered to
-  `~/.config/niri/outputs.kdl` by `niri-output-save`.
+  `~/.config/niri/outputs.kdl` by `niri-output-save`. `niri-settings`
+  (`zhafribs/niri-settings`, flake input `niriSettings`) is the full GTK4 Niri
+  settings app in `modules/desktop/apps.nix`; Niri binds `Mod+Shift+Z` to it,
+  it validates and writes `~/.config/niri/niri-settings.kdl` (optional include
+  in `home/niri/default.nix`) and its Displays page writes `outputs.kdl`.
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray

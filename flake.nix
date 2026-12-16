@@ -51,6 +51,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Niri Settings GUI (GTK4; full Niri config schema).
+    niri-settings = {
+      url = "github:zhafribs/niri-settings";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Noctalia desktop shell. The `cachix` branch points at the latest commit
     # that already has prebuilt binaries on the Noctalia Cachix cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
@@ -91,6 +97,7 @@
         specialArgs = {
           inherit nixos-hardware artcraft proton-drive local lpc;
           umbrielSettings = inputs.umbriel-settings;
+          niriSettings = inputs.niri-settings;
         };
         modules = [
           ./hosts/${name}

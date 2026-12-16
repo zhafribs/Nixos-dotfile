@@ -193,8 +193,9 @@ These exist in Umbriel but have no binding. Add them under `[keybinds]` if neede
   bindings call `focus-window-up/down` and `move-window-up/down`.
 - Column first/last move uses `Mod+Ctrl+Home/End`.
 - Niri has no equivalent for Umbriel's force-kill (`Mod+Alt+Q`), pin
-  (`Mod+Alt+P`), scratchpad (`Mod+Alt+S`/`Space`), layout cycle (`Mod+Alt+L`),
-  or `umbriel-settings` (`Mod+Shift+Z`), so those are omitted.
+  (`Mod+Alt+P`), scratchpad (`Mod+Alt+S`/`Space`) or layout cycle
+  (`Mod+Alt+L`), so those are omitted. `Mod+Shift+Z` opens Niri's own
+  `niri-settings` GUI instead of `umbriel-settings`.
 
 ## Reference setups
 

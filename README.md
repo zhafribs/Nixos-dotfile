@@ -63,7 +63,10 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 - **Compositors:** Umbriel (Wayland) is the default greeter session; Niri is
   also enabled on both hosts via `my.compositors.niri.enable`. Noctalia
   provides the bar, launcher, notifications, lock screen, and OSD.
-- **Settings GUI:** the `umbriel-settings` fork (`zhafribs/umbriel-settings`).
+- **Settings GUIs:** `umbriel-settings` (`zhafribs/umbriel-settings`) and
+  `niri-settings` (`zhafribs/niri-settings`, the GTK4 Niri settings app
+  covering the full Niri 26.04 config schema plus displays and KDL lists).
+  `Mod+Shift+Z` opens the matching settings window in each session.
 - **File manager:** Luciole, themed from Noctalia's palette.
 - **Session entry:** `home/apps/umbriel/` and `home/apps/noctalia/`.
 - **Niri:** configured in `modules/compositors/niri.nix` and `home/niri/`; its

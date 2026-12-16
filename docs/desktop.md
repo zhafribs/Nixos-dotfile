@@ -75,6 +75,14 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 - **Luciole**: the file manager uses Noctalia's built-in `luciole` template
   (`~/.config/luciole/colors.toml`); docx files without embedded previews
   show Breeze-Dark's document icon.
+- **Niri Settings**: `niri-settings` (`zhafribs/niri-settings`) is the Niri
+  equivalent of Umbriel Settings, bound to `Mod+Shift+Z` in Niri. It covers the
+  full Niri 26.04 config schema (input, layout, appearance, animations,
+  gestures, recent windows, environment, debug), plus outputs, autostart and
+  managed KDL sections (window/layer rules, workspaces, keybinds). It validates
+  and saves overrides to `~/.config/niri/niri-settings.kdl` (included with
+  `include "niri-settings.kdl" optional=true`) and reloads Niri; Displays
+  writes `~/.config/niri/outputs.kdl`.
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
   autostarted by both sessions. Bars, launcher, notifications, lock screen,
   OSD, etc.

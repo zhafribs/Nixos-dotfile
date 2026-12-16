@@ -27,6 +27,7 @@ in {
     ${rules}
     include "noctalia.kdl"
     include "outputs.kdl"
+    include "niri-settings.kdl" optional=true
   '';
 
   xdg.configFile."niri/noctalia.kdl".source =

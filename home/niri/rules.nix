@@ -13,9 +13,15 @@
       opacity 0.85
   }
 
-  // Noctalia's settings window floats and keeps its size.
+  // Noctalia's and Niri's settings windows float and keep their size.
   window-rule {
       match app-id="dev.noctalia.Noctalia"
+      open-floating true
+      default-column-width { fixed 1080; }
+      default-window-height { fixed 920; }
+  }
+  window-rule {
+      match app-id="dev.noctalia.NiriSettings"
       open-floating true
       default-column-width { fixed 1080; }
       default-window-height { fixed 920; }
