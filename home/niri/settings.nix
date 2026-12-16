@@ -1,6 +1,23 @@
 # Plain niri settings (no keybinds/window rules). Rendered into
 # ~/.config/niri/config.kdl by ./default.nix.
-{...}: ''
+{lib, ...}: let
+  # Keep Niri's outputs in sync with the Umbriel display overrides managed by
+  # umbriel-settings. Nix reads the file at build time, so rebuild after a
+  # display change.
+  outputs =
+    (builtins.fromTOML (builtins.readFile ../../home/apps/umbriel/config.d/outputs.toml)).output
+    or {};
+
+  renderOutput = name: output:
+    lib.concatStringsSep "\n" (
+      ["output \"${name}\" {"]
+      ++ lib.optional (output ? mode) "    mode \"${output.mode}\""
+      ++ lib.optional (output ? position)
+      "    position x=${toString (builtins.elemAt output.position 0)} y=${toString (builtins.elemAt output.position 1)}"
+      ++ lib.optional (output ? scale) "    scale ${toString output.scale}"
+      ++ ["}"]
+    );
+in ''
   input {
       keyboard {
           xkb {
@@ -28,12 +45,7 @@
       workspace-auto-back-and-forth
   }
 
-  // Built-in laptop panel. Set `mode` here if Niri needs a specific refresh
-  // rate; Umbriel uses config.d/outputs.toml from umbriel-settings instead.
-  output "eDP-1" {
-      scale 1.0
-      position x=0 y=0
-  }
+  ${lib.concatStringsSep "\n" (lib.mapAttrsToList renderOutput outputs)}
 
   // Cursor theme used by niri and Wayland/XWayland clients.
   cursor {

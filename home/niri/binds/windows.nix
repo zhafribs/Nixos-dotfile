@@ -15,13 +15,21 @@
         title = "Focus window up";
         action = "focus-window-up";
       };
+      "Mod+grave" = {
+        title = "Focus previous window";
+        action = "focus-window-previous";
+      };
       "Mod+Shift+F" = {
         title = "Fullscreen";
         action = "fullscreen-window";
       };
-      "Mod+Shift+V" = {
+      "Mod+Ctrl+V" = {
         title = "Toggle floating";
         action = "toggle-window-floating";
+      };
+      "Mod+Alt+C" = {
+        title = "Center window";
+        action = "center-window";
       };
       "Mod+Ctrl+Down" = {
         title = "Move window down";

@@ -29,10 +29,11 @@
 
   // Window rules ported from CachyOS Noctalia (Hyprland -> niri).
 
-  // Picture-in-Picture floats.
+  // Picture-in-Picture floats without stealing focus.
   window-rule {
       match title=r#"^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$"#
       open-floating true
+      open-focused false
   }
 
   // Games launched by Steam / gamescope open fullscreen.

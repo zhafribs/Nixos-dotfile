@@ -13,7 +13,7 @@
   lib,
   ...
 }: let
-  settings = import ./settings.nix {};
+  settings = import ./settings.nix {inherit lib;};
   binds = import ./binds {inherit lib;};
   rules = import ./rules.nix {};
 in {

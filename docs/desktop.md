@@ -47,15 +47,15 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 
 ## Desktop: Niri, Umbriel + Noctalia
 
-> **Currently enabled:** Umbriel only. The Niri session is controlled by
-> `my.compositors.niri.enable` in `modules/compositors/niri.nix` (default
-> false), and the Steam Gaming Mode session is disabled in
-> `modules/gaming/steam.nix`; enable them and rebuild to restore them.
+> **Currently enabled:** Umbriel and Niri. Umbriel is the default greeter
+> session; Niri is enabled on both hosts via `my.compositors.niri.enable` in
+> `modules/compositors/niri.nix`. The Steam Gaming Mode session is disabled in
+> `modules/gaming/steam.nix`; enable it and rebuild to restore it.
 
-- **Compositors**: Umbriel is the enabled session; Niri (scrollable tiling
-  Wayland compositor) is installed behind `my.compositors.niri.enable`
-  (disabled by default).
-- **Umbriel**: the enabled greeter session. Its config entry point is
+- **Compositors**: Umbriel is the default greeter session; Niri (scrollable
+  tiling Wayland compositor) is enabled on both hosts behind
+  `my.compositors.niri.enable`.
+- **Umbriel**: the default greeter session. Its config entry point is
   `home/apps/umbriel/config.toml`, with the tables split into
   `home/apps/umbriel/config.d/`; its keymap is in
   [`docs/umbriel-keybinds.md`](umbriel-keybinds.md).
@@ -76,7 +76,8 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   (`~/.config/luciole/colors.toml`); docx files without embedded previews
   show Breeze-Dark's document icon.
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
-  autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
+  autostarted by both sessions. Bars, launcher, notifications, lock screen,
+  OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
   (`services.displayManager.noctalia-greeter`). SDDM and KDE Plasma are gone.
 - **XWayland**: enabled in `modules/compositors/common.nix` so Steam and X11
@@ -104,9 +105,7 @@ Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
 launches Discord (or focuses the running instance); the rule places it on that
 workspace.
 
-Niri is disabled for now; if it is re-enabled, set a per-output `mode` in
-`home/niri/settings.nix` when a specific refresh rate is needed. Umbriel's
-per-machine output modes live in
+Per-machine output modes live in
 `home/apps/umbriel/config.d/outputs.toml`, and both the Noctalia `monitor`
 widget (`Mod+Z` > Bar) and the `umbriel-settings` Displays page add `[output.*]`
 overrides there (the app writes to `~/.config/umbriel/umbriel-outputs.toml`,
@@ -114,8 +113,8 @@ which symlinks to the repo file). The Displays page also has an **Auto max**
 button for the highest refresh at the current resolution. With no mode,
 Umbriel uses the monitor's preferred one and the greeter leaves the refresh
 alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, the
-greeter reads the same file at Nix build time, so run `rebuild` to update its
-startup refresh rate (Umbriel itself reloads the mode immediately).
+greeter and Niri read the same file at Nix build time, so run `rebuild` to
+update their startup outputs (Umbriel itself reloads the mode immediately).
 `[output.eDP-1]` only sets the laptop panel's scale.
 
 That file is local state: this machine marks it skip-worktree
@@ -158,36 +157,13 @@ it after the tray host exists. Two launchers start the app before the tray is
 ready, then the second instance pokes the first with `show-request` and opens
 the window.
 
-Niri keybinds (when the Niri session is re-enabled; Umbriel has its own map in
-the section below):
-
-| Key | Action |
-| --- | --- |
-| `Mod+B` | Firefox |
-| `Mod+E` | Dolphin |
-| `Mod+T` | kitty terminal |
-| `Mod+Y` | GNOME Text Editor |
-| `Mod+N` | GNOME Notes |
-| `Mod+C` | GNOME Calculator |
-| `Ctrl+Shift+Escape` | btop (in kitty) |
-| `Mod+Space` | Noctalia launcher |
-| `Mod+Z` | Noctalia settings |
-| `Mod+X` | Noctalia control center |
-| `Mod+Shift+A` | notifications |
-| `Mod+Shift+W` | wallpaper panel |
-| `Mod+Shift+/` | keybind cheatsheet (Noctalia panel) |
-| `Mod+V` | clipboard history |
-| `Mod+Shift+Q` | session menu |
-| `Mod+Ctrl+D` | Discord (opens on its workspace) |
-| `Mod+O` | niri overview |
-| `Alt+Tab` | Noctalia window switcher |
-| `Mod+Shift+L` | lock screen |
-| `Mod+Q` | close window |
-| `Mod+1..9` | workspaces |
+Niri follows Umbriel's keymap and formula wherever Niri has an equivalent
+action; see `home/niri/binds/` and the differences listed in
+[`docs/umbriel-keybinds.md`](umbriel-keybinds.md).
 
 ### Umbriel session
 
-Umbriel is the alternative greeter session. It autostarts Noctalia and the same
+Umbriel is the default greeter session. It autostarts Noctalia and the same
 tray apps. Edit the tables under `home/apps/umbriel/config.d/` (the entry point
 is `config.toml`), or use the **Umbriel Settings** GUI
 (`umbriel-settings`, toggled with `Mod+Shift+Z`); validate with
@@ -205,7 +181,7 @@ Power: Noctalia locks at 5 minutes, turns monitors off 30 seconds later, and
 suspends at 30 minutes. Closing the lid suspends (ignored while docked); a
 short power-button press suspends and holding it powers off. `Mod+Shift+S`
 locks and suspends, `Mod+Shift+H` hibernates, `Mod+Shift+P` turns monitors off,
-and `Mod+Alt+D` turns them back on. Hibernate resumes through
+and `Mod+Shift+Ctrl+P` turns them back on. Hibernate resumes through
 `boot.resumeDevice`, derived from the first swap partition, so swap must be at
 least as large as RAM.
 
@@ -247,8 +223,6 @@ Then rebuild and reload niri for new window rules/keybinds:
 bash ~/nixos-btw/activate.sh
 niri msg action load-config-file
 ```
-
-Niri extras: `Mod+P` color picker, `Mod+Tab` Noctalia window switcher.
 
 ### Theming, CLI and dev tooling
 

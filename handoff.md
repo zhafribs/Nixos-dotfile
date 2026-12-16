@@ -12,7 +12,7 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ## Snapshot
 
-- NixOS 26.11, Niri + Noctalia. Flake at `~/nixos-btw`.
+- NixOS 26.11, Umbriel + Niri + Noctalia. Flake at `~/nixos-btw`.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
@@ -215,7 +215,7 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia idle: lock after 5 minutes, screen off 30 seconds after the lock,
   and lock-and-suspend after 30 minutes. `pre_action_fade_seconds = 2`; the
   behaviors live in `home/apps/noctalia/config.toml`.
-- Keys: `Mod+Shift+P` monitors off, `Mod+Alt+D` monitors on,
+- Keys: `Mod+Shift+P` monitors off, `Mod+Shift+Ctrl+P` monitors on,
   `Mod+Shift+S` lock and suspend, `Mod+Shift+H` hibernate.
 - logind: lid close suspends, docked lid is ignored, a short power-button
   press suspends and a long press powers off, the hibernate key hibernates.
@@ -226,13 +226,15 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### Umbriel session
 
-- Umbriel is currently the only enabled greeter session (Niri and the Steam
-  Gaming Mode session are disabled for now). It is configured in
-  `modules/compositors/umbriel.nix` via `programs.umbriel.enable = true`
-  (`my.compositors.umbriel.enable`, default true) and routes XDG portals
-  through `xdg.portal.config.umbriel` (Umbriel backend + Luciole FileChooser).
-  Niri lives in `modules/compositors/niri.nix` behind
-  `my.compositors.niri.enable` (default false).
+- Umbriel is the default greeter session and Niri is enabled alongside it on
+  both hosts (the Steam Gaming Mode session is still disabled). Umbriel is
+  configured in `modules/compositors/umbriel.nix` via
+  `programs.umbriel.enable = true` (`my.compositors.umbriel.enable`, default
+  true) and routes XDG portals through `xdg.portal.config.umbriel` (Umbriel
+  backend + Luciole FileChooser). Niri lives in `modules/compositors/niri.nix`
+  behind `my.compositors.niri.enable` (set true in both hosts) and mirrors the
+  latest Umbriel keymap/rules where Niri supports them; its outputs are read
+  from the same `config.d/outputs.toml` at build time.
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
@@ -256,13 +258,13 @@ This is the fast path for a fresh session. Read `README.md`,
   icons/cursors. Icons/cursors/default apps are app-owned: `home/dconf.nix` no
   longer sets icon/cursor keys, and `home/xdg.nix` no longer uses
   `xdg.mimeApps`; defaults live in `home/apps/mimeapps.list`.
-- `scripts/output-refresh.sh` was removed; Niri is disabled and Umbriel
-  output/refresh overrides are owned by `umbriel-settings`
-  (`home/apps/umbriel/config.d/outputs.toml`). If Niri returns, set a per-output
-  `mode` in `home/niri/settings.nix` or add a refresh helper again.
-- `docs/umbriel-keybinds.md` maps every Niri key to its Umbriel action and
-  lists the Umbriel actions that are still unbound, with an empty "Your key"
-  column. `docs/ARCHITECTURE.md` points here.
+- `scripts/output-refresh.sh` was removed; output/refresh overrides are owned
+  by `umbriel-settings` (`home/apps/umbriel/config.d/outputs.toml`), and
+  `home/niri/settings.nix` reads the same file at build time for Niri's
+  outputs.
+- `docs/umbriel-keybinds.md` is the current Umbriel keymap and lists where the
+  Niri bindings differ or omit unsupported actions. `docs/ARCHITECTURE.md`
+  points here.
 - Validate with `umbriel config validate -c home/apps/umbriel/config.toml`;
   reload normal rules with `umbriel msg config-reload`; autostart and
   `[[workspace]]` changes need a session restart.

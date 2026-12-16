@@ -48,10 +48,6 @@
         action = ''spawn-sh "noctalia msg panel-toggle launcher /emo"'';
       };
       "Alt+Tab" = {
-        title = "Window switcher";
-        action = ''spawn-sh "noctalia msg window-switcher hold"'';
-      };
-      "Alt+Shift+Tab" = {
         title = "Window switcher (reverse)";
         action = ''spawn-sh "noctalia msg window-switcher hold reverse"'';
       };

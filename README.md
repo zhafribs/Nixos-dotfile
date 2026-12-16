@@ -60,15 +60,14 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 
 ## Desktop
 
-- **Compositor:** Umbriel (Wayland), with Noctalia as the bar, launcher,
-  notifications, lock screen, and OSD.
+- **Compositors:** Umbriel (Wayland) is the default greeter session; Niri is
+  also enabled on both hosts via `my.compositors.niri.enable`. Noctalia
+  provides the bar, launcher, notifications, lock screen, and OSD.
 - **Settings GUI:** the `umbriel-settings` fork (`zhafribs/umbriel-settings`).
 - **File manager:** Luciole, themed from Noctalia's palette.
 - **Session entry:** `home/apps/umbriel/` and `home/apps/noctalia/`.
-- **Niri:** installed and configured in `modules/compositors/niri.nix`, but
-  its session is disabled by default; enable
-  `my.compositors.niri.enable = true;` in a host and rebuild. The repo keeps
-  its config under `home/niri/`.
+- **Niri:** configured in `modules/compositors/niri.nix` and `home/niri/`; its
+  keymap mirrors Umbriel where Niri has equivalent actions.
 
 ## Repository map
 

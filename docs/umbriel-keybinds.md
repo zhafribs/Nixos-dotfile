@@ -159,7 +159,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Shift+M` | Recognise playing music |
 | `Ctrl+Alt+Delete` | Quit session |
 | `Mod+Shift+P` | Power off monitors |
-| `Mod+Alt+D` | Power monitors on |
+| `Mod+Shift+Ctrl+P` | Power monitors on |
 | `Mod+Shift+S` | Lock and suspend |
 | `Mod+Shift+H` | Hibernate |
 | `Alt+F4` | Switch mic: Discord / TeamSpeak |
@@ -181,18 +181,20 @@ These exist in Umbriel but have no binding. Add them under `[keybinds]` if neede
 
 ## Niri differences
 
-This map is Umbriel-first. The old Niri comparison is in git history.
+`home/niri/binds/` mirrors this map where Niri supports the action:
 
-- `Shift` is the workspace layer; `Mod+1..9` no longer switches workspace.
+- `Shift` is the workspace layer; `Mod+1..9` are unbound in favour of
+  `Mod+Shift+1..9`.
 - `WheelUp/Down` is horizontal, same as `Left/Right`; `WheelLeft/Right` is unused.
 - `Mod+F` maximises the column; `Mod+Shift+F` is fullscreen.
 - Swap uses `Mod+Alt+BracketLeft/Right`.
-- Tab move uses `Mod+Ctrl+Alt+BracketLeft/Right`.
+- Tab focus uses `Mod+Alt+Left/Right` and tab move uses
+  `Mod+Ctrl+Alt+BracketLeft/Right`; Niri has no separate tab actions, so the
+  bindings call `focus-window-up/down` and `move-window-up/down`.
 - Column first/last move uses `Mod+Ctrl+Home/End`.
-- Layout cycle is `Mod+Alt+L`; overview is `Mod+O`.
-- `Mod+Shift+Page_Up/Page_Down` and `Mod+Shift+Ctrl+WheelUp/Down` move the
-  column to another workspace; `Mod+Ctrl+Shift+Up/Down` and
-  `Mod+Ctrl+Shift+Alt+WheelUp/Down` reorder the workspace itself.
+- Niri has no equivalent for Umbriel's force-kill (`Mod+Alt+Q`), pin
+  (`Mod+Alt+P`), scratchpad (`Mod+Alt+S`/`Space`), layout cycle (`Mod+Alt+L`),
+  or `umbriel-settings` (`Mod+Shift+Z`), so those are omitted.
 
 ## Reference setups
 

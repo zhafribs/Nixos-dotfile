@@ -16,5 +16,6 @@
   # Kernel policy is automatic: desktop + Ada -> performance (Zen/Stable/LTS).
   my = {
     gaming.enable = true;
+    compositors.niri.enable = true;
   };
 }

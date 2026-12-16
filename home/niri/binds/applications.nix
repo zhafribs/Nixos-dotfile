@@ -19,10 +19,6 @@
         title = "Notes";
         action = ''spawn "bijiben"'';
       };
-      "Mod+P" = {
-        title = "Color picker";
-        action = ''spawn "hyprpicker" "-a" "-n"'';
-      };
       "Mod+T" = {
         title = "Terminal";
         action = ''spawn "kitty"'';

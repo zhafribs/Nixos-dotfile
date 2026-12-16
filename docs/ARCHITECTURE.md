@@ -36,7 +36,7 @@ easier to trace and debug for two machines.
   files.
 - `home/default.nix` imports the per-user concerns.
 - `home/niri/default.nix` renders `settings.nix`, `binds/`, and `rules.nix`
-  into `~/.config/niri/config.kdl` (Niri session currently disabled).
+  into `~/.config/niri/config.kdl`.
 
 ## Runtime config flow
 

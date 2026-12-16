@@ -14,6 +14,7 @@
 
   my = {
     gaming.enable = true;
+    compositors.niri.enable = true;
 
     # Kaby Lake: Intel's legacy OpenCL runtime.
     hardware.intelComputeRuntime = "legacy";
