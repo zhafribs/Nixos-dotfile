@@ -8,7 +8,7 @@
         }
     },
     "display": {
-        "separator": "  \u001b[90m·\u001b[0m  ",
+        "separator": " \u001b[90m·\u001b[0m ",
         "color": {
             "keys": "cyan",
             "title": "green",
@@ -29,32 +29,32 @@
         },
         {
             "type": "os",
-            "key": "  os       ",
+            "key": "  os     ",
             "format": "{pretty-name} · {arch}"
         },
         {
             "type": "command",
-            "key": "  age      ",
+            "key": "  age    ",
             "text": "birth=$(stat -c %W / 2>/dev/null); [ -n \"$birth\" ] && [ \"$birth\" -gt 0 ] || birth=$(stat -c %W /etc/machine-id 2>/dev/null); [ -n \"$birth\" ] && [ \"$birth\" -gt 0 ] || { printf 'unknown'; exit 0; }; now=$(date +%s); days=$(( (now - birth) / 86400 )); if [ \"$days\" -ge 365 ]; then age=\"$((days / 365))y $((days % 365))d\"; elif [ \"$days\" -ge 30 ]; then age=\"$((days / 30))mo $((days % 30))d\"; elif [ \"$days\" -eq 1 ]; then age=\"1 day\"; else age=\"${days} days\"; fi; printf '%s (since %s)' \"$age\" \"$(date -d @\"$birth\" +%Y-%m-%d)\"",
             "useOutput": "stdout"
         },
         {
             "type": "command",
-            "key": "  gen      ",
+            "key": "  gen    ",
             "text": "link=$(readlink /nix/var/nix/profiles/system 2>/dev/null); gen=${link#system-}; gen=${gen%-link}; case \"$gen\" in ''|*[!0-9]*) gen=;; esac; built=$(stat -c %y /nix/var/nix/profiles/system 2>/dev/null | cut -d. -f1 | cut -d' ' -f1); if [ -n \"$gen\" ] && [ -n \"$built\" ]; then printf '#%s \u00b7 %s' \"$gen\" \"$built\"; elif [ -n \"$gen\" ]; then printf '#%s' \"$gen\"; else printf 'unknown'; fi",
             "useOutput": "stdout"
         },
         {
             "type": "kernel",
-            "key": "  kernel   "
+            "key": "  kernel "
         },
         {
             "type": "uptime",
-            "key": "  uptime   "
+            "key": "  uptime "
         },
         {
             "type": "localip",
-            "key": "  ip       ",
+            "key": "  ip     ",
             "defaultRouteOnly": true,
             "showIpv6": false,
             "showMac": false,
@@ -67,28 +67,28 @@
         },
         {
             "type": "packages",
-            "key": " 󰏖 pkgs     ",
+            "key": " 󰏖 pkgs   ",
             "format": "{all} total · {nix-system} system · {nix-user} user"
         },
         {
             "type": "shell",
-            "key": "  shell    "
+            "key": "  shell  "
         },
         {
             "type": "terminal",
-            "key": "  term     "
+            "key": "  term   "
         },
         {
             "type": "wm",
-            "key": "  wm       "
+            "key": "  wm     "
         },
         {
             "type": "theme",
-            "key": "  theme    "
+            "key": "  theme  "
         },
         {
             "type": "cursor",
-            "key": "  cursor   "
+            "key": "  cursor "
         },
         "break",
         {
@@ -97,24 +97,24 @@
         },
         {
             "type": "cpu",
-            "key": "  cpu      ",
+            "key": "  cpu    ",
             "format": "{name} · {cores-physical}C/{cores-logical}T · {freq-max}"
         },
         {
             "type": "gpu",
-            "key": " 󰢮 gpu      "
+            "key": " 󰢮 gpu    "
         },
         {
             "type": "memory",
-            "key": " 󰍛 ram      "
+            "key": " 󰍛 ram    "
         },
         {
             "type": "disk",
-            "key": " 󰋊 disk     "
+            "key": " 󰋊 disk   "
         },
         {
             "type": "display",
-            "key": "  display  ",
+            "key": "  screen ",
             "format": "{name} · {width}×{height} @ {refresh-rate} Hz · {inch}\""
         },
         "break",
