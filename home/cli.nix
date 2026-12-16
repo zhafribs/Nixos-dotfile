@@ -255,24 +255,6 @@ in {
     (pkgs.writeShellScriptBin "phonebox-save" ''
       exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/desktop/phonebox-save "$@"
     '')
-    # Random orientation per launch; the 3D spin logo is static without --watch.
-    (pkgs.writeShellScriptBin "fastfetch" ''
-      exec ${pkgs.fastfetch}/bin/fastfetch \
-        --logo-type spin \
-        --logo-spin-angle "$((RANDOM % 360))" \
-        --logo-spin-tilt "$((RANDOM % 37 - 18))" \
-        "$@"
-    '')
-    (pkgs.writeShellScriptBin "fastfetch-spin" ''
-      direction=$((RANDOM % 2 ? 1 : -1))
-      exec ${pkgs.fastfetch}/bin/fastfetch \
-        --logo-type spin \
-        --logo-spin-angle "$((RANDOM % 360))" \
-        --logo-spin-tilt "$((RANDOM % 37 - 18))" \
-        --logo-spin-speed-per-round "$((direction * 4))" \
-        --dynamic-interval 100 \
-        "$@"
-    '')
   ];
 
   # Keep the user-only Flatpak path out of the system-wide XDG_DATA_DIRS:
