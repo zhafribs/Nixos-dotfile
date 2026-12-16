@@ -76,7 +76,9 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   (`~/.config/luciole/colors.toml`); docx files without embedded previews
   show Breeze-Dark's document icon.
 - **Niri Settings**: `niri-settings` (`zhafribs/niri-settings`) is the Niri
-  equivalent of Umbriel Settings, bound to `Mod+Shift+Z` in Niri. It covers the
+  equivalent of Umbriel Settings, bound to `Mod+Shift+Z` in Niri. It is built
+  with the same vendored Noctalia UI 5.8.0 C++ library, palette, sidebar/cards
+  layout, and controls as Umbriel Settings, and covers the
   full Niri 26.04 config schema (input, layout, appearance, animations,
   gestures, recent windows, environment, debug), plus outputs, autostart and
   managed KDL sections (window/layer rules, workspaces, keybinds). It validates
