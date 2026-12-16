@@ -240,7 +240,10 @@ This is the fast path for a fresh session. Read `README.md`,
   at 1080x920 like Noctalia Settings; Displays has an Auto max button for the
   highest refresh at the current resolution; Noctalia's built-in `umbriel`
   template is enabled, writing `~/.config/umbriel/noctalia.toml` so the app and
-  compositor colors match Noctalia; per-machine display overrides
+  compositor colors match Noctalia; the `umbriel_settings` user template
+  (`home/apps/noctalia/umbriel-settings-palette.json`) renders Noctalia's full
+  palette to `~/.config/umbriel/noctalia-palette.json`, which Umbriel Settings
+  reads directly (falling back to `noctalia.toml`); per-machine display overrides
   resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's
   `config.d/outputs.toml`. The fork also updates `xsettingsd.conf` for
   icons/cursors. Icons/cursors/default apps are app-owned: `home/dconf.nix` no

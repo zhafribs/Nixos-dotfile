@@ -137,6 +137,11 @@ wallpaper_scheme = "m3-tonal-spot"
         "umbriel",
     ]
 
+    # Full Noctalia palette for Umbriel Settings; rendered alongside the theme.
+    [theme.templates.user.umbriel_settings]
+    input_path = "./umbriel-settings-palette.json"
+    output_path = "$XDG_CONFIG_HOME/umbriel/noctalia-palette.json"
+
 [wallpaper]
 enabled = true
 fill_mode = "crop"
