@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Add (or refresh) a machine in this flake.
 #
-#   bash scripts/new-host.sh                          # name = detected profile
-#   bash scripts/new-host.sh intel-nvidia             # explicit name + profile
-#   bash scripts/new-host.sh my-laptop amd-amd-laptop
-#   bash scripts/new-host.sh --regenerate intel-nvidia
+#   bash scripts/repo/new-host.sh                          # name = detected profile
+#   bash scripts/repo/new-host.sh intel-nvidia             # explicit name + profile
+#   bash scripts/repo/new-host.sh my-laptop amd-amd-laptop
+#   bash scripts/repo/new-host.sh --regenerate intel-nvidia
 #
 # Run this ON the target machine. It generates
 # hosts/<name>/hardware-configuration.nix, writes the detected profile to
@@ -13,7 +13,7 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
-REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 

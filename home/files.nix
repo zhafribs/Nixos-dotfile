@@ -9,7 +9,7 @@
 in {
   # Keep the wallpaper picker's default folder pointed at the repo copy.
   home.file."Pictures/Wallpapers".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/Assets/Wallpapers";
+    config.lib.file.mkOutOfStoreSymlink "${repo}/assets/wallpapers";
 
   # Umbriel session config (ported from the Niri/Noctalia setup).
   xdg.configFile."umbriel/config.toml".source =

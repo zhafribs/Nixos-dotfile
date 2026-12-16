@@ -48,7 +48,7 @@ for `~/nixos-btw`.
    This repo already uses the Noctalia `cachix` branch; add the same comments
    so a future edit does not accidentally trigger a source build.
 8. **`docs/EXTENDING.md` / `docs/THEMES.md`** — `nixeljam` documents how to
-   extend and re-theme. This repo has `README.md` and `INSTALL.md`; a
+   extend and re-theme. This repo has `README.md` and `docs/install.md`; a
    customization page is the next obvious doc.
 9. **Agent memory** — `volnixos` has `dots/.memory/{decisions,state,todo}.md`.
    This repo now has `AGENTS.md` and a project skill; a `.memory/` folder is a
@@ -59,7 +59,7 @@ for `~/nixos-btw`.
     entry to `/boot/limine/limine.conf` during activation instead of hardcoding
     it. This repo uses the same hook but scans every ESP on every disk, so
     CachyOS or another OS on a second SSD is found too. See
-    `scripts/detect-boot-entries.py` and
+    `scripts/system/detect-boot-entries.py` and
     `boot.loader.limine.extraInstallCommands`.
 
 ## Focus and pointer patterns
@@ -138,3 +138,10 @@ through `niri msg action show-hotkey-overlay` if you want a no-plugin fallback.
   UUIDs do not match the current disk.
 - **A full impermanence/Secure Boot setup before you need it.** Get the daily
   driver stable first.
+
+## Reference setups
+
+[inspiration.md](inspiration.md) lists 13 NixOS/Niri/Noctalia
+repos (spitfire05, ctknightdev, triplespike, Noctalia upstream, volnixos,
+Atemo-C, niii-san, nixeljam, SunSinD, MonkyMars, Mohamed-Badry, izhrs,
+MateusAquino) with the specific ideas worth borrowing and the ones to avoid.

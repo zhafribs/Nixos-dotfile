@@ -1,6 +1,6 @@
 # OpenCode: install the app, config, skills, and global instructions via HM.
 #
-# The actual skill repositories are cloned by scripts/opencode-skills.sh
+# The actual skill repositories are cloned by scripts/repo/opencode-skills.sh
 # --vendor-only; Home Manager symlinks the curated skill folders from that
 # vendor directory into ~/.config/opencode/skills.
 {
@@ -8,13 +8,13 @@
   lib,
   ...
 }: let
-  manifest = builtins.fromJSON (builtins.readFile ../scripts/opencode-skills.json);
+  manifest = builtins.fromJSON (builtins.readFile ../scripts/repo/opencode-skills.json);
   vendor = "${config.home.homeDirectory}/.config/opencode/skills-vendor";
 
   # The flake is evaluated in pure mode, where readFile/pathExists on paths
   # outside the store are forbidden (pathExists just returns false). So decide
   # nothing from the filesystem here: link stable paths and let
-  # scripts/opencode-skills.sh fill them in at activation.
+  # scripts/repo/opencode-skills.sh fill them in at activation.
   #
   # Skills upstream hides with `disable-model-invocation: true` get a stripped
   # copy under .unhidden; every other skill links straight to the vendor tree.

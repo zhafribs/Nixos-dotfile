@@ -14,7 +14,7 @@ import pathlib
 import shutil
 import sys
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
+REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 DATA = REPO / "home" / "apps" / "phonebox"
 CONFIG = pathlib.Path.home() / ".config" / "PhoneBox" / "config.json"
 SETTINGS = DATA / "settings.json"

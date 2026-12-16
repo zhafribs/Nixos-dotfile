@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Commit every change (including Noctalia state) and push to GitHub.
-#   ~/nixos-btw/scripts/git-sync.sh
+#   ~/nixos-btw/scripts/repo/git-sync.sh
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 git add -A
 if git diff --cached --quiet; then

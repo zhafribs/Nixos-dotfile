@@ -6,8 +6,8 @@ agent: maintenance
 Run the non-switching part of the update flow in `~/nixos-btw`:
 
 ```bash
-bash scripts/update-phonebox.sh
-bash scripts/update-mailcraft.sh
+bash scripts/repo/update-phonebox.sh
+bash scripts/repo/update-mailcraft.sh
 nix flake update --flake ~/nixos-btw
 ```
 

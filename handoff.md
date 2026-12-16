@@ -43,7 +43,7 @@ This is the fast path for a fresh session. Read `README.md`,
   input to PDF first. The queue is `BRResolution=Normal` (300 dpi) with
   `BRMonoColor=FullColor`. The vendor filter is hard-capped at A4 300 dpi (a
   600 dpi raster crashes it, and `Fine` is slow), so the 600 dpi driverless
-  test is in `mfc-j3540dw.md`.
+  test is in `docs/printing.md`.
 - Login keyring: greetd includes `login`'s PAM stack, so the keyring unlocks
   at login. The line `gkr-pam: unable to locate daemon control file` is
   harmless; the next lines show the stashed password and successful unlock.
@@ -52,7 +52,7 @@ This is the fast path for a fresh session. Read `README.md`,
 - Laptop mDNS: `hosts/intel-nvidia-laptop` sets
   `services.resolved.settings.Resolve.MulticastDNS = false`; Avahi is the
   mDNS responder. The desktop keeps both stacks.
-- Boot is **Limine only**. `scripts/clean-bootloaders.sh` runs from
+- Boot is **Limine only**. `scripts/system/clean-bootloaders.sh` runs from
   `boot.loader.limine.extraInstallCommands` with `--apply --remove-systemd-boot
   --quiet`: it backs up and replaces the fallback `\EFI\BOOT\BOOTX64.EFI` with
   Limine, removes GRUB files/entries, removes systemd-boot
@@ -74,7 +74,7 @@ This is the fast path for a fresh session. Read `README.md`,
 ### PhoneBox
 
 - Agent 0.11.4 pinned in `pkgs/phonebox-agent`; `update` runs
-  `scripts/update-phonebox.sh`.
+  `scripts/repo/update-phonebox.sh`.
 - Service `phonebox.service` from `home/phonebox.nix`; its PATH includes the
   Home Manager profile (fzf/opencode fix).
 - Pages: Home, Sessions, Shortcuts, Discord, Processes, Music, OBS. Page 4
@@ -89,12 +89,12 @@ This is the fast path for a fresh session. Read `README.md`,
 - 13 shortcut keys, including `mic-discord` and `mic-teamspeak`; icons under
   `home/apps/phonebox/icons`.
 - `home/apps/phonebox/settings.json` (pages/settings) and
-  `shortcuts.json`; `scripts/phonebox-sync` applies them, and `activate.sh`
+  `shortcuts.json`; `scripts/system/phonebox-sync` applies them, and `activate.sh`
   runs it on every switch.
 - Pairing, LAN, Discord client ID/secret/token and other machine state stay
   local in `~/.config/PhoneBox/`.
 - PhoneBox UI page/setting/shortcut edits are reverted on `rebuild`. Run
-  `phonebox-save` before rebuilding (or `scripts/phonebox-save --dry-run`
+  `phonebox-save` before rebuilding (or `scripts/desktop/phonebox-save --dry-run`
   first); it copies pages, shortcuts, shared settings and icons into
   `home/apps/phonebox` and drops per-machine audio device IDs.
 - Mic switch: `mic-toggle` mutes Discord/TeamSpeak at the PipeWire stream
@@ -157,7 +157,7 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - Wallpaper: `home/apps/noctalia/wallpapers/current.jpg`, exposed at
   `/etc/wallpapers/current.jpg`.
-- `scripts/sync-wallpaper.sh` copies the current Noctalia wallpaper into the
+- `scripts/system/sync-wallpaper.sh` copies the current Noctalia wallpaper into the
   repo (default, also works on double-click); `--apply` points Noctalia back at
   `/etc/wallpapers/current.jpg` and reapplies templates.
 - Rebuilding never touches the wallpaper: `rebuild`, `update`, `pull` and
@@ -359,7 +359,7 @@ OpenCode maintenance agent: `.opencode/agents/maintenance.md` plus commands
 `~/.cache/nixos-btw/last.log` and keep failures in `last-failure.log`; run `fix`
 in fish to attach that log to the maintenance agent. `/push` is pre-push
 verification only. The agent cannot run `sudo`, `activate.sh`,
-`nixos-rebuild`, `git add`/`commit`/`push`, `scripts/git-sync.sh`, or
+`nixos-rebuild`, `git add`/`commit`/`push`, `scripts/repo/git-sync.sh`, or
 destructive commands; switching and pushing stay manual. After fixes the agent
 updates this handoff file (and adds recurring failure notes to the project
 skill).
@@ -367,10 +367,10 @@ skill).
 Manual helpers:
 
 ```bash
-bash ~/nixos-btw/scripts/phonebox-sync
-bash ~/nixos-btw/scripts/flatpak-sync                # install/update Flathub apps
-bash ~/nixos-btw/scripts/sync-wallpaper.sh           # capture (default)
-bash ~/nixos-btw/scripts/sync-wallpaper.sh --apply   # restore the repo image
+bash ~/nixos-btw/scripts/system/phonebox-sync
+bash ~/nixos-btw/scripts/system/flatpak-sync                # install/update Flathub apps
+bash ~/nixos-btw/scripts/system/sync-wallpaper.sh           # capture (default)
+bash ~/nixos-btw/scripts/system/sync-wallpaper.sh --apply   # restore the repo image
 bash ~/nixos-btw/activate.sh [host]
 ```
 
@@ -402,9 +402,9 @@ bash -n activate.sh scripts/*.sh
   OpenCode is primary.
 - Hostnames stay `nixos-home`/`nixos-work`; hardware UUIDs are per host.
 - PhoneBox UI page/setting/shortcut edits revert on the next rebuild.
-- Changing wallpaper is manual: run `scripts/sync-wallpaper.sh` to capture it,
+- Changing wallpaper is manual: run `scripts/system/sync-wallpaper.sh` to capture it,
   then `rebuild` to regenerate the Stylix palette, then `push`; on the laptop
-  `pull` and `scripts/sync-wallpaper.sh --apply`.
+  `pull` and `scripts/system/sync-wallpaper.sh --apply`.
 - After the alias change, open a new fish shell so the new `rebuild` alias
   (no wallpaper capture) is active.
 - Tailscale SSH is the only remote shell (OpenSSH server disabled). The short
@@ -473,17 +473,17 @@ bash -n activate.sh scripts/*.sh
   `home/niri/`, `home/apps/`
 - `modules/desktop/firefox.nix` (Firefox policies)
 - `modules/system/network.nix` (Tailscale SSH, firewall)
-- `scripts/sync-wallpaper.sh`, `scripts/phonebox-sync`,
-  `scripts/update-phonebox.sh`, `activate.sh`
+- `scripts/system/sync-wallpaper.sh`, `scripts/system/phonebox-sync`,
+  `scripts/repo/update-phonebox.sh`, `activate.sh`
 - `pkgs/phonebox-agent`
 - `flake.nix`, `local.nix`, `README.md`, `docs/ARCHITECTURE.md`,
-  `docs/INSPIRATION.md`, `AGENTS.md`
+  `docs/inspiration.md`, `AGENTS.md`
 - CI: `.github/workflows/check.yml` (palette build + eval + lint)
 
 ## New-session checklist
 
 1. `cd ~/nixos-btw && git status && git log --oneline -5`
-2. `bash scripts/opencode-skills.sh --check-vendor`
+2. `bash scripts/repo/opencode-skills.sh --check-vendor`
 3. Read this file, `README.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`
 4. Use Ponytail; do not add unrequested abstraction or inputs
 5. Verify with the commands above, then update this handoff if the state

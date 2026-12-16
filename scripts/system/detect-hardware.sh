@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Detect this machine's CPU / GPU / form factor and print a profile name.
 #
-#   bash scripts/detect-hardware.sh            # KEY=VALUE lines (machine readable)
-#   bash scripts/detect-hardware.sh --human    # friendly summary
+#   bash scripts/system/detect-hardware.sh            # KEY=VALUE lines (machine readable)
+#   bash scripts/system/detect-hardware.sh --human    # friendly summary
 #
 # Override an uncertain NVIDIA generation:
-#   NVIDIA_GENERATION=pascal bash scripts/detect-hardware.sh
+#   NVIDIA_GENERATION=pascal bash scripts/system/detect-hardware.sh
 set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
-REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 

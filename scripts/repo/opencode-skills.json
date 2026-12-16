@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "OpenCode skill sources installed by scripts/opencode-skills.sh. Paths are relative to ~/.config/opencode/skills-vendor.",
+  "comment": "OpenCode skill sources installed by scripts/repo/opencode-skills.sh. Paths are relative to ~/.config/opencode/skills-vendor.",
   "repos": [
     { "name": "ponytail", "url": "https://github.com/DietrichGebert/ponytail.git" },
     { "name": "graphify", "url": "https://github.com/Graphify-Labs/graphify.git" },

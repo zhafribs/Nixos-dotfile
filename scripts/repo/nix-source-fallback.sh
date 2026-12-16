@@ -3,7 +3,7 @@
 #
 # Usage:
 #   nix build ... > /tmp/build.log 2>&1 || true
-#   scripts/nix-source-fallback.sh /tmp/build.log
+#   scripts/repo/nix-source-fallback.sh /tmp/build.log
 #   nix build ...
 #
 # The script tries ftp.gnu.org, kernel.org and edge.kernel.org, then adds each

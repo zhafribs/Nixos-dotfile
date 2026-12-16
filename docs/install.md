@@ -175,9 +175,9 @@ Reboot once more if the kernel or GPU driver changed. After this, use
 | `install.sh` | **once**, on an existing NixOS | Installs the OpenCode skills, then calls `activate.sh`. |
 | `install.sh --fresh` | **once**, from the ISO with `/mnt` mounted | Generates the hardware file, `nixos-install`s, sets the password, copies the repo. Does not partition. |
 | `activate.sh` | **every rebuild** after setup | Detects hardware, creates/reuses `hosts/<profile>`, runs `nixos-rebuild switch`. |
-| `scripts/clean-bootloaders.sh` | automatically from Limine's install hook | Removes GRUB/systemd-boot so Limine is the only bootloader. See [Bootloader](README.md#bootloader). |
-| `scripts/opencode-skills.sh` | rarely, to update skills | Installs/updates the OpenCode skills and Ponytail. |
-| `scripts/detect-hardware.sh` | for checking detection | Shows what CPU/GPU/profile was detected. |
+| `scripts/system/clean-bootloaders.sh` | automatically from Limine's install hook | Removes GRUB/systemd-boot so Limine is the only bootloader. See [Bootloader](hosts.md#bootloader). |
+| `scripts/repo/opencode-skills.sh` | rarely, to update skills | Installs/updates the OpenCode skills and Ponytail. |
+| `scripts/system/detect-hardware.sh` | for checking detection | Shows what CPU/GPU/profile was detected. |
 
 The call chain is `install.sh` → `activate.sh` → `nixos-rebuild switch`. Only
 the last two matter once the machine is installed.
@@ -215,7 +215,7 @@ The script calls `sudo` itself when it needs it.
 **Wrong CPU/GPU detected**
 
 ```bash
-bash ~/nixos-btw/scripts/detect-hardware.sh --human
+bash ~/nixos-btw/scripts/system/detect-hardware.sh --human
 ```
 
 Force the NVIDIA generation if needed:
@@ -247,13 +247,13 @@ The repo requires its skill collection. Before changing the repo, another
 OpenCode session runs:
 
 ```bash
-bash ~/nixos-btw/scripts/opencode-skills.sh --check
+bash ~/nixos-btw/scripts/repo/opencode-skills.sh --check
 ```
 
 If that fails, it installs the skills:
 
 ```bash
-bash ~/nixos-btw/scripts/opencode-skills.sh
+bash ~/nixos-btw/scripts/repo/opencode-skills.sh
 ```
 
 `install.sh` and `activate.sh` already do this automatically.

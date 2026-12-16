@@ -1,0 +1,147 @@
+# Operations and troubleshooting
+
+Everyday commands, updates, troubleshooting, and migration notes.
+
+See also: [Hosts and install](hosts.md) · [Architecture](ARCHITECTURE.md).
+
+## Which script do I run?
+
+Two scripts, two jobs. `install.sh` is for **setting up a machine once**;
+`activate.sh` is the **everyday rebuild** after that.
+
+| Situation | Command |
+| --- | --- |
+| First time on an existing NixOS | `bash install.sh` |
+| Installing NixOS onto a mounted `/mnt` from the ISO | `bash install.sh --fresh` |
+| Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
+
+`install.sh` is a thin wrapper: on an existing system it installs the OpenCode
+skills and then calls `activate.sh`. It is **not** a second rebuild mechanism,
+and you do not need it again after setup. From then on, `activate.sh` alone is
+enough.
+
+First install on an existing NixOS:
+
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+cd ~/nixos-btw
+bash install.sh
+```
+
+Fresh install from the NixOS ISO (partition and mount `/mnt` first):
+
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+bash ~/nixos-btw/install.sh --fresh
+```
+
+### Everyday rebuild
+
+After the first install, every change is one command:
+
+```bash
+bash ~/nixos-btw/activate.sh
+```
+
+It detects this machine, reuses (or creates) the matching host, and runs
+`nixos-rebuild switch`. The config name is the host directory, e.g.
+`intel-nvidia`.
+
+Useful options:
+
+```bash
+bash ~/nixos-btw/activate.sh --list        # profiles + hosts + disk match
+bash ~/nixos-btw/activate.sh --detect      # show detected CPU/GPU/profile
+bash ~/nixos-btw/activate.sh intel-nvidia  # force a profile
+bash ~/nixos-btw/activate.sh --regenerate  # re-run nixos-generate-config
+bash ~/nixos-btw/activate.sh --host pc2 --profile amd-amd
+```
+
+`activate.sh` refuses to switch a host whose disk UUIDs do not match the
+current machine (unless `--force` is passed), so accidentally building the
+laptop config on the desktop cannot reformat or misconfigure anything.
+
+## Update
+
+```bash
+update
+```
+
+That checks the latest stable PhoneBox PC agent release, updates the pinned
+package if needed, refreshes the flake inputs, and rebuilds. The manual
+equivalent is:
+
+```bash
+bash ~/nixos-btw/scripts/repo/update-phonebox.sh
+nix flake update --flake ~/nixos-btw
+bash ~/nixos-btw/activate.sh
+```
+
+PhoneBox's pages, shortcuts and display settings are shared through the repo
+(`home/apps/phonebox/`). `activate.sh` applies them to each machine's
+`~/.config/PhoneBox/config.json`; pairing, LAN, Discord credentials and other
+secrets stay machine-local. If you pair the phone after a rebuild, apply them once with:
+
+```bash
+python3 ~/nixos-btw/scripts/system/phonebox-sync
+```
+
+## Troubleshooting
+
+- **Wrong profile detected**: run `activate.sh --detect`; pass a profile
+  explicitly (`activate.sh amd-nvidia-laptop`) or set `NVIDIA_GENERATION=...`.
+- **“host belongs to a different disk”**: you are probably using a host created
+  for another machine. Run without arguments to auto-create a suffixed host, use
+  `--host <new-name>`, or `--force` if you really mean it.
+- **Black screen after switching to NVIDIA**: pick the previous generation in
+  the Limine menu; check `journalctl -b -1 -u display-manager`.
+- **Steam uses the iGPU**: confirm `hardware.nvidia.prime.offload.enable` is
+  true in the host (`nix eval .#nixosConfigurations.<host>.config.hardware.nvidia.prime.offload.enable`),
+  or prefix the game with `nvidia-offload %command%`.
+- **Existing app config replaced by a symlink**: the original was kept as
+  `~/.config/<app>.hm-backup`.
+- **Wrong NVIDIA driver branch**: set `my.hardware.nvidia.generation` in
+  `hosts/<name>/default.nix`, or override `hardware.nvidia.open` /
+  `hardware.nvidia.package`.
+- **`dbus-broker` “Ignoring duplicate name …” lines**: the repo uses the
+  default `dbus-broker`. Those lines are harmless; classic `dbus-daemon`
+  hid them but required a reboot when switching an existing broker install.
+- **CUPS `Unable to change ownership … Bad file descriptor`**: CUPS 2.4.20 on
+  NixOS symlinked configs; the repo runs `cupsd` against `/var/lib/cups` with
+  regular copies of `cupsd.conf` and `cups-files.conf`. If it returns, check
+  those copies and the CUPS preStart script.
+- **`gkr-pam: unable to locate daemon control file`**: harmless; the next
+  lines show the stashed password and `gnome-keyring-daemon … unlocked keyring`.
+  If the keyring prompts every boot, its password differs from the login
+  password; change it in Seahorse or recreate `login.keyring`.
+- **Avahi “another mDNS stack”**: laptop disables systemd-resolved mDNS
+  (`services.resolved.settings.Resolve.MulticastDNS = false`); Avahi remains.
+  The desktop still runs both.
+- **The machine still boots the old menu**: you picked `Linux Boot Manager` or
+  `UEFI OS` in the firmware menu, or the cleanup has not run yet. Run
+  `sudo bash ~/nixos-btw/scripts/system/clean-bootloaders.sh` (dry run), then
+  `--apply`, or run `bash activate.sh` and reboot. After that only `Limine`
+  should be listed by `sudo efibootmgr -v`.
+- **`systemd-logind … Version string … is not a valid version`**: stale
+  systemd-boot entries. The boot cleanup removes systemd-boot and those entries;
+  until the next rebuild the warnings are harmless.
+- **ACPI/TPM, NVIDIA taint, CPU vulnerability lines**: firmware/hardware.
+  ACPI/TPM is HP BIOS F.24; the laptop GTX 1050 is Pascal and must use the
+  proprietary driver (`open = false`), so the taint is expected. The desktop
+  RTX 4060 uses the open modules and does not taint. These are not failures.
+## Migration note
+
+The old host names were renamed to profile names:
+
+| Old | New |
+| --- | --- |
+| `omen` | `intel-nvidia-laptop` |
+| `msi-home` | `intel-nvidia` |
+
+`activate.sh` still accepts `omen` and `msi-home` as aliases. Direct
+`nixos-rebuild --flake .#omen` calls should use the new names (and `path:` if
+the host files are not committed yet):
+
+```bash
+sudo nixos-rebuild switch --flake "path:$HOME/nixos-btw#intel-nvidia-laptop"
+```

@@ -86,7 +86,7 @@ if [ "$MODE" = fresh ]; then
   esac
 
   NIXOS_ROOT=/mnt MY_USERNAME="$username" MY_HOSTNAME="$hostname" \
-    bash "$REPO/scripts/new-host.sh" "$host" "$profile"
+    bash "$REPO/scripts/repo/new-host.sh" "$host" "$profile"
 
   echo
   echo "Installing NixOS to /mnt ..."
@@ -124,7 +124,7 @@ fi
 # -------------------------------------------------------------- install ----
 if command -v opencode >/dev/null 2>&1; then
   echo "Syncing OpenCode skill repositories ..."
-  bash "$REPO/scripts/opencode-skills.sh" --vendor-only
+  bash "$REPO/scripts/repo/opencode-skills.sh" --vendor-only
 else
   echo "opencode is not installed yet; the rebuild will install it."
 fi

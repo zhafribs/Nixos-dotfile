@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
-BEGIN = "# BEGIN auto-detected OS entries (scripts/detect-boot-entries.py)"
+BEGIN = "# BEGIN auto-detected OS entries (scripts/system/detect-boot-entries.py)"
 END = "# END auto-detected OS entries"
 
 

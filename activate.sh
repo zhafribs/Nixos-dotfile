@@ -105,7 +105,7 @@ list_hosts() {
 
 show_detection() {
   echo "Detected hardware:"
-  bash "$REPO/scripts/detect-hardware.sh" --human
+  bash "$REPO/scripts/system/detect-hardware.sh" --human
   echo
   local candidate="$HOSTS_DIR/$DETECTED_PROFILE"
   if [ -d "$candidate" ]; then
@@ -362,13 +362,13 @@ fi
 if [ "${EUID:-$(id -u)}" -eq 0 ]; then
   echo "warning: run activate.sh as your user, not root; skipping OpenCode skills." >&2
 elif command -v opencode >/dev/null 2>&1; then
-  bash "$REPO/scripts/opencode-skills.sh" --vendor-only || \
+  bash "$REPO/scripts/repo/opencode-skills.sh" --vendor-only || \
     echo "warning: could not sync OpenCode skill repos." >&2
 fi
 
 # PhoneBox keeps per-machine state; apply the shared Page 4 shortcuts and icons.
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
-  python3 "$REPO/scripts/phonebox-sync" || \
+  python3 "$REPO/scripts/system/phonebox-sync" || \
     echo "warning: could not sync PhoneBox shortcuts." >&2
 fi
 

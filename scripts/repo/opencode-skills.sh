@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Install the OpenCode skill collection permanently.
 #
-#   bash scripts/opencode-skills.sh              # install/update + write config
-#   bash scripts/opencode-skills.sh --vendor-only # only clone/update skill repos
-#   bash scripts/opencode-skills.sh --check-vendor # exit 1 if repos are missing
-#   bash scripts/opencode-skills.sh --ensure      # legacy: install if missing
+#   bash scripts/repo/opencode-skills.sh              # install/update + write config
+#   bash scripts/repo/opencode-skills.sh --vendor-only # only clone/update skill repos
+#   bash scripts/repo/opencode-skills.sh --check-vendor # exit 1 if repos are missing
+#   bash scripts/repo/opencode-skills.sh --ensure      # legacy: install if missing
 #
 # Home Manager owns opencode.json and the skill symlinks (home/opencode.nix).
 # Use --vendor-only from activation; the legacy modes remain for manual use.
@@ -12,11 +12,11 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
-REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO="$(cd "$SCRIPT_DIR/../.." && pwd)"
 VENDOR="$HOME/.config/opencode/skills-vendor"
 CFG="$HOME/.config/opencode/opencode.jsonc"
 GLOBAL_AGENTS="$HOME/.config/opencode/AGENTS.md"
-MANIFEST="$REPO/scripts/opencode-skills.json"
+MANIFEST="$REPO/scripts/repo/opencode-skills.json"
 PROJECT_AGENTS="$REPO/AGENTS.md"
 PROJECT_SKILL="$REPO/.opencode/skills/nixos-btw/SKILL.md"
 
@@ -93,7 +93,7 @@ note_unlisted_hidden() {
   [ "${#hidden[@]}" -eq 0 ] && return 0
   echo "note: upstream hides ${#hidden[@]} skill(s) not listed under \"unhide\":" >&2
   printf '  %s\n' "${hidden[@]}" >&2
-  echo "note: add them to scripts/opencode-skills.json to make them model-selectable." >&2
+  echo "note: add them to scripts/repo/opencode-skills.json to make them model-selectable." >&2
 }
 
 # A manifest skill whose source is gone means upstream removed or renamed it.
@@ -106,7 +106,7 @@ warn_missing_skills() {
   [ "${#missing[@]}" -eq 0 ] && return 0
   echo "note: ${#missing[@]} manifest skill(s) are gone upstream:" >&2
   printf '  %s\n' "${missing[@]}" >&2
-  echo "note: delete those entries from scripts/opencode-skills.json (or ask the agent to)." >&2
+  echo "note: delete those entries from scripts/repo/opencode-skills.json (or ask the agent to)." >&2
 }
 
 check_vendor() {

@@ -2,9 +2,9 @@
 # Remove bootloaders that predate Limine from the ESP and the firmware, so
 # every boot path (entry, fallback file, F11 menu) ends in Limine.
 #
-#   sudo bash scripts/clean-bootloaders.sh                          # dry run
-#   sudo bash scripts/clean-bootloaders.sh --apply                  # GRUB only
-#   sudo bash scripts/clean-bootloaders.sh --apply --remove-systemd-boot
+#   sudo bash scripts/system/clean-bootloaders.sh                          # dry run
+#   sudo bash scripts/system/clean-bootloaders.sh --apply                  # GRUB only
+#   sudo bash scripts/system/clean-bootloaders.sh --apply --remove-systemd-boot
 #
 # activate.sh runs this with --apply --remove-systemd-boot --quiet from
 # Limine's install hook, so the old loaders disappear on the next rebuild.

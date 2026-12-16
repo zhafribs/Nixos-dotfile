@@ -9,5 +9,6 @@
     ./apps.nix
     ./obs.nix
     ./firefox.nix
+    ./rustdesk.nix
   ];
 }

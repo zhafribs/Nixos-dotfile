@@ -1,5 +1,5 @@
 # Noctalia shell defaults (from the current working setup).
-# Runtime Settings state takes priority; run scripts/noctalia-reset.sh once
+# Runtime Settings state takes priority; run scripts/system/noctalia-reset.sh once
 # after changing this file to load it.
 
 [accessibility]

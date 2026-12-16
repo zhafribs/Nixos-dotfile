@@ -11,13 +11,13 @@ and `docs/ARCHITECTURE.md` are background.
 Run this preflight first:
 
 ```bash
-bash scripts/opencode-skills.sh --check-vendor
+bash scripts/repo/opencode-skills.sh --check-vendor
 ```
 
 If it exits non-zero, install the skills and reload OpenCode before editing:
 
 ```bash
-bash scripts/opencode-skills.sh --vendor-only
+bash scripts/repo/opencode-skills.sh --vendor-only
 ```
 
 Then continue. Do not change this repo with the skill collection missing.
@@ -66,10 +66,10 @@ beta and is not used.
 Every curated skill is registered and visible to the model — including the 16
 that upstream ships with `disable-model-invocation: true` (`implement`,
 `to-spec`, `triage`, `handoff`, …). That flag is dropped in the copy under
-`skills-vendor/.unhidden/` that `scripts/opencode-skills.sh --vendor-only`
+`skills-vendor/.unhidden/` that `scripts/repo/opencode-skills.sh --vendor-only`
 refreshes at activation, and `home/opencode.nix` links that copy. The model
 picks them like any other skill; the user does not have to name them. The list
-lives under `"unhide"` in `scripts/opencode-skills.json`; the script prints a
+lives under `"unhide"` in `scripts/repo/opencode-skills.json`; the script prints a
 note when upstream hides a new skill that needs adding there. If a required
 skill is not registered, read its `SKILL.md` under
 `~/.config/opencode/skills-vendor/` and follow it; ask before changing the
@@ -109,5 +109,5 @@ OpenCode config.
 
 - Vendor clones: `~/.config/opencode/skills-vendor/`
 - OpenCode config: `~/.config/opencode/opencode.jsonc`
-- Reinstall/update: `bash ~/nixos-btw/scripts/opencode-skills.sh`
+- Reinstall/update: `bash ~/nixos-btw/scripts/repo/opencode-skills.sh`
 - Ponytail plugin: `@dietrichgebert/ponytail`

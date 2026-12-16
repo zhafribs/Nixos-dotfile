@@ -32,8 +32,8 @@
     done
     exec /run/wrappers/bin/sudo "''${out[@]}"
   '';
-  libdrmtap = pkgs.callPackage ../pkgs/libdrmtap.nix {};
-  rustdesk = pkgs.callPackage ../pkgs/rustdesk-unattended.nix {inherit sudoShim;};
+  libdrmtap = pkgs.callPackage ../../pkgs/libdrmtap/default.nix {};
+  rustdesk = pkgs.callPackage ../../pkgs/rustdesk-unattended/default.nix {inherit sudoShim;};
   user = config.my.username;
   home = config.users.users.${user}.home;
 in {

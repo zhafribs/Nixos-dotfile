@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
+REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 DATA = REPO / "home" / "apps" / "phonebox"
 CONFIG = pathlib.Path.home() / ".config" / "PhoneBox" / "config.json"
 

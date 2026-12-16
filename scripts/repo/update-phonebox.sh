@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
-REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO="$(cd "$SCRIPT_DIR/../.." && pwd)"
 FILE="${PHONEBOX_FILE:-$REPO/pkgs/phonebox-agent/default.nix}"
 
 command -v gh >/dev/null 2>&1 || {

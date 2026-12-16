@@ -18,7 +18,7 @@
       exec ${pkgs.python3}/bin/python3 ${script} "$@"
     '';
 
-  pdfCompress = wrapScript "pdf-compress" ../scripts/pdf-compress [
+  pdfCompress = wrapScript "pdf-compress" ../scripts/desktop/pdf-compress [
     pkgs.ghostscript
     pkgs.coreutils
   ];
@@ -81,7 +81,7 @@ in {
         push = ''
           set -l cache ~/.cache/nixos-btw
           mkdir -p $cache
-          bash ~/nixos-btw/scripts/git-sync.sh 2>&1 | tee $cache/last.log
+          bash ~/nixos-btw/scripts/repo/git-sync.sh 2>&1 | tee $cache/last.log
           set -l rc $pipestatus[1]
           if test $rc -ne 0
             cp $cache/last.log $cache/last-failure.log
@@ -95,8 +95,8 @@ in {
           set -l cache ~/.cache/nixos-btw
           mkdir -p $cache
           begin
-            bash ~/nixos-btw/scripts/update-phonebox.sh
-            and bash ~/nixos-btw/scripts/update-mailcraft.sh
+            bash ~/nixos-btw/scripts/repo/update-phonebox.sh
+            and bash ~/nixos-btw/scripts/repo/update-mailcraft.sh
             and nix flake update --flake ~/nixos-btw
             and begin
               direnv export fish >/dev/null 2>&1
@@ -206,7 +206,7 @@ in {
   home.packages = [
     pkgs.fd
     pkgs.ncdu
-    (wrapScript "ocr-grab" ../scripts/ocr-grab [
+    (wrapScript "ocr-grab" ../scripts/desktop/ocr-grab [
       pkgs.grim
       pkgs.slurp
       pkgs.tesseract
@@ -214,7 +214,7 @@ in {
       pkgs.libnotify
       pkgs.coreutils
     ])
-    (wrapScript "qr-scan" ../scripts/qr-scan [
+    (wrapScript "qr-scan" ../scripts/desktop/qr-scan [
       pkgs.grim
       pkgs.slurp
       pkgs.zbar
@@ -223,37 +223,37 @@ in {
       pkgs.xdg-utils
       pkgs.coreutils
     ])
-    (wrapScript "color-pick" ../scripts/color-pick [
+    (wrapScript "color-pick" ../scripts/desktop/color-pick [
       pkgs.hyprpicker
       pkgs.wl-clipboard
       pkgs.libnotify
     ])
-    (wrapScript "window-shot" ../scripts/window-shot [
+    (wrapScript "window-shot" ../scripts/desktop/window-shot [
       pkgs.coreutils
       pkgs.libnotify
     ])
     (pkgs.writeShellScriptBin "flatpak-sync" ''
       export PATH="${pkgs.lib.makeBinPath [pkgs.flatpak]}:$PATH"
-      exec ${pkgs.bash}/bin/bash ${../scripts/flatpak-sync} ${../scripts/flatpak-apps.txt} "$@"
+      exec ${pkgs.bash}/bin/bash ${../scripts/system/flatpak-sync} ${../scripts/data/flatpak-apps.txt} "$@"
     '')
     pdfCompress
     (pkgs.writeShellScriptBin "pdf-compress-gui" ''
       export PATH="${pkgs.lib.makeBinPath [pkgs.zenity pkgs.coreutils]}:$PATH"
       export PDF_COMPRESS="${pdfCompress}/bin/pdf-compress"
-      exec ${pkgs.bash}/bin/bash ${../scripts/pdf-compress-gui} "$@"
+      exec ${pkgs.bash}/bin/bash ${../scripts/desktop/pdf-compress-gui} "$@"
     '')
-    (wrapScript "songrec-grab" ../scripts/songrec-grab [
+    (wrapScript "songrec-grab" ../scripts/desktop/songrec-grab [
       pkgs.songrec
       pkgs.wl-clipboard
       pkgs.libnotify
     ])
-    (wrapPython "discord-compress" ../scripts/discord-compress [
+    (wrapPython "discord-compress" ../scripts/desktop/discord-compress [
       pkgs.ffmpeg
       pkgs.coreutils
     ])
-    (wrapPython "mic-toggle" ../scripts/mic-toggle [pkgs.pulseaudio])
+    (wrapPython "mic-toggle" ../scripts/desktop/mic-toggle [pkgs.pulseaudio])
     (pkgs.writeShellScriptBin "phonebox-save" ''
-      exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/phonebox-save "$@"
+      exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/desktop/phonebox-save "$@"
     '')
   ];
 

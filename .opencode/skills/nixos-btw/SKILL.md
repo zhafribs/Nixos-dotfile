@@ -10,8 +10,8 @@ writes `hosts/<profile>/profile.nix`, and builds `#<profile>`.
 
 ## Before changing anything
 
-Run `bash scripts/opencode-skills.sh --check-vendor`. If it fails, run
-`bash scripts/opencode-skills.sh --vendor-only` and reload OpenCode before
+Run `bash scripts/repo/opencode-skills.sh --check-vendor`. If it fails, run
+`bash scripts/repo/opencode-skills.sh --vendor-only` and reload OpenCode before
 editing.
 
 ## Always

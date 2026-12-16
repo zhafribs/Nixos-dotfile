@@ -5,7 +5,6 @@
     ./theming.nix
     ./system
     ./desktop
-    ./rustdesk.nix
     ./gaming
     ./home.nix
   ];

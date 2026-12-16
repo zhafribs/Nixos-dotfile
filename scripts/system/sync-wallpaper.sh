@@ -12,7 +12,7 @@
 # alone. The script never commits or pushes; run `push` afterwards.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="$REPO/home/apps/noctalia/wallpapers/current.jpg"
 ETC="/etc/wallpapers/current.jpg"
 MODE="${1:-}"
