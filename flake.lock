@@ -534,11 +534,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797390425,
-        "narHash": "sha256-FXr0RSG+yNyRPNDZtAGFmzQuXhFZ275Nx/D8wOvkiMQ=",
+        "lastModified": 1797394082,
+        "narHash": "sha256-YM2twG1Rspk2wsMavO4Fc3cAKWodX2+Ej+DS7JWVg1s=",
         "owner": "zhafribs",
         "repo": "umbriel-settings",
-        "rev": "a82cb0561e251640615c5651033647c7bacea8b6",
+        "rev": "742265fedd827df302970530d54f54ba538d53b3",
         "type": "github"
       },
       "original": {
