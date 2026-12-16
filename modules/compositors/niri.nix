@@ -1,9 +1,12 @@
 # Niri compositor and its session wrapper.
 {
-  pkgs,
+  config,
   lib,
+  pkgs,
   ...
 }: let
+  cfg = config.my.compositors.niri;
+
   # niri 26.04's session script still calls the deprecated bare
   # `systemctl --user import-environment`, which prints a warning on the login
   # VT. Backport upstream's dbus call to the installed script so the cached
@@ -27,22 +30,23 @@
       done
     '';
 in {
-  # Session disabled for now; flip enable back to true to restore the Niri
-  # greeter entry. The home-manager config and scripts stay in place.
-  programs.niri = {
-    enable = false;
-    package = niriPatched;
+  options.my.compositors.niri.enable =
+    lib.mkEnableOption "the Niri Wayland compositor session";
+
+  # Session disabled by default; set my.compositors.niri.enable = true in a host
+  # to restore the Niri greeter entry. The home-manager config stays in place.
+  config = lib.mkIf cfg.enable {
+    programs.niri = {
+      enable = true;
+      package = niriPatched;
+    };
+
+    # Use the GTK portal for file dialogs (Luciole is the file manager, not
+    # Nautilus).
+    programs.niri.useNautilus = false;
+
+    # Prefer Luciole's Open/Save dialogs, falling back to GTK.
+    xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" =
+      lib.mkForce ["luciole" "gtk"];
   };
-
-  # Use the GTK portal for file dialogs (Luciole is the file manager, not
-  # Nautilus).
-  programs.niri.useNautilus = false;
-
-  # Prefer Luciole's Open/Save dialogs, falling back to GTK.
-  xdg.portal.extraPortals = [pkgs.luciole];
-  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" =
-    lib.mkForce ["luciole" "gtk"];
-
-  # niri's NixOS module leaves XWayland disabled; Steam and most games need it.
-  programs.xwayland.enable = true;
 }

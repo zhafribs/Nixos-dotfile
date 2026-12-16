@@ -65,8 +65,10 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 - **Settings GUI:** the `umbriel-settings` fork (`zhafribs/umbriel-settings`).
 - **File manager:** Luciole, themed from Noctalia's palette.
 - **Session entry:** `home/apps/umbriel/` and `home/apps/noctalia/`.
-- **Niri:** installed and configured, but its session is disabled for now
-  (`modules/desktop/niri.nix`); the repo keeps its config under `home/niri/`.
+- **Niri:** installed and configured in `modules/compositors/niri.nix`, but
+  its session is disabled by default; enable
+  `my.compositors.niri.enable = true;` in a host and rebuild. The repo keeps
+  its config under `home/niri/`.
 
 ## Repository map
 

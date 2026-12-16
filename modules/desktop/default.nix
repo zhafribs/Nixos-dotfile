@@ -1,6 +1,5 @@
 {...}: {
   imports = [
-    ./niri.nix
     ./greeter.nix
     ./noctalia.nix
     ./audio.nix

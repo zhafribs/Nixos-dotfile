@@ -227,8 +227,12 @@ This is the fast path for a fresh session. Read `README.md`,
 ### Umbriel session
 
 - Umbriel is currently the only enabled greeter session (Niri and the Steam
-  Gaming Mode session are disabled for now). It runs from its own user unit
-  (`systemd.packages = [pkgs.umbriel]` in `modules/desktop/greeter.nix`).
+  Gaming Mode session are disabled for now). It is configured in
+  `modules/compositors/umbriel.nix` via `programs.umbriel.enable = true`
+  (`my.compositors.umbriel.enable`, default true) and routes XDG portals
+  through `xdg.portal.config.umbriel` (Umbriel backend + Luciole FileChooser).
+  Niri lives in `modules/compositors/niri.nix` behind
+  `my.compositors.niri.enable` (default false).
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray

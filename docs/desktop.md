@@ -47,13 +47,14 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 
 ## Desktop: Niri, Umbriel + Noctalia
 
-> **Currently enabled:** Umbriel only. The Niri session and the Steam Gaming
-> Mode session are disabled in `modules/desktop/niri.nix` and
-> `modules/gaming/steam.nix`; set their `enable` flags back to `true` to
-> restore them, then rebuild.
+> **Currently enabled:** Umbriel only. The Niri session is controlled by
+> `my.compositors.niri.enable` in `modules/compositors/niri.nix` (default
+> false), and the Steam Gaming Mode session is disabled in
+> `modules/gaming/steam.nix`; enable them and rebuild to restore them.
 
-- **Compositor**: `niri` (scrollable tiling Wayland compositor) from nixpkgs;
-  its session is disabled for now.
+- **Compositors**: Umbriel is the enabled session; Niri (scrollable tiling
+  Wayland compositor) is installed behind `my.compositors.niri.enable`
+  (disabled by default).
 - **Umbriel**: the enabled greeter session. Its config entry point is
   `home/apps/umbriel/config.toml`, with the tables split into
   `home/apps/umbriel/config.d/`; its keymap is in
@@ -78,8 +79,8 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   autostarted by niri. Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
   (`services.displayManager.noctalia-greeter`). SDDM and KDE Plasma are gone.
-- **XWayland**: enabled explicitly (the niri module leaves it off) so Steam and
-  X11 games work.
+- **XWayland**: enabled in `modules/compositors/common.nix` so Steam and X11
+  games work under either compositor.
 - **Keyring**: GNOME Keyring (libsecret) with **Seahorse** for inspecting and
   managing stored passwords/keys.
 - **Flatpak**: `services.flatpak` is enabled, so Flatpak apps and runtimes work

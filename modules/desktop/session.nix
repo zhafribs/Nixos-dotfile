@@ -1,8 +1,6 @@
 # Session-wide environment and stable wallpaper path.
 {
-  # Niri used to pull this in. Keep portals on for Umbriel and Flatpak while
-  # the Niri session is disabled.
-  xdg.portal.enable = true;
+  # XDG portals are configured in modules/compositors/common.nix.
 
   # Expose the wallpaper stored in this repo at a stable path.
   environment.etc."wallpapers/current.jpg".source = ../../home/apps/noctalia/wallpapers/current.jpg;
