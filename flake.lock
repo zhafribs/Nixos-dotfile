@@ -228,11 +228,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797431377,
-        "narHash": "sha256-BpQ2BHkZhh84KyLgVlbWi3nQWcLVjOsb1P/86KVYDag=",
+        "lastModified": 1797432059,
+        "narHash": "sha256-Uu8O3KJ8ru5x32eOzXnpWv6L+BSneg/pQkz26U5vHoI=",
         "owner": "zhafribs",
         "repo": "niri-settings",
-        "rev": "8680200b8f589a9612e1c4135cf97d6248fcdc0d",
+        "rev": "ab0a21c75ab9267630c3b59cfbab50366d2d6759",
         "type": "github"
       },
       "original": {
