@@ -2,13 +2,13 @@
 # This file is a sparse override layer included from config.toml.
 # Delete it and remove the optional include to uninstall.
 
-[general]
-honor_restored_maximize = true
-
 [hot_corners.top_left]
 action = 'overview-open'
 delay_ms = 100
 enabled = true
+
+[input.cursor]
+theme = 'Bibata-Modern-Ice'
 
 [input.focus]
 follows_mouse = 'always'

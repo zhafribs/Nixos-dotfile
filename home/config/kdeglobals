@@ -145,3 +145,6 @@ activeForeground=158,239,253
 inactiveBackground=14,20,21
 inactiveBlend=191,200,202
 inactiveForeground=191,200,202
+
+[Icons]
+Theme=Papirus-Dark
