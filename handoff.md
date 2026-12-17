@@ -370,10 +370,11 @@ OpenCode maintenance agent: `.opencode/agents/maintenance.md` plus commands
 `/fix`, `/update`, `/pull`, `/push`, `/verify` in `.opencode/commands/`.
 `rebuild`, `update`, `pull`, and `push` save output to
 `~/.cache/nixos-btw/last.log` and keep failures in `last-failure.log`; run `fix`
-in fish to attach that log to the maintenance agent. `/push` is pre-push
-verification only. The agent cannot run `sudo`, `activate.sh`,
-`nixos-rebuild`, `git add`/`commit`/`push`, `scripts/repo/git-sync.sh`, or
-destructive commands; switching and pushing stay manual. After fixes the agent
+in fish to attach that log to the maintenance agent. `/push` runs pre-push
+verification, then commits by logical change and pushes. The agent can run
+`git add`/`commit`/`push` when the task asks for it; it still cannot run
+`sudo`, `activate.sh`, `nixos-rebuild`, `scripts/repo/git-sync.sh`, or
+destructive commands, so switching stays manual. After fixes the agent
 updates this handoff file (and adds recurring failure notes to the project
 skill).
 

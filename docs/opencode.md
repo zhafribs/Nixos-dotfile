@@ -19,7 +19,7 @@ commands in `.opencode/commands/`. Use it from OpenCode inside `~/nixos-btw`:
   not switch the system
 - `/pull` — pull with `git pull --ff-only`, fix minimal issues, verify without
   switching, then tell you to run `rebuild`
-- `/push` — pre-push checks and verification only; never commits or pushes
+- `/push` — run pre-push checks, commit by logical change, and push
 - `/verify` — run the verification checks without changing files
 - `fix` in fish — open the maintenance agent with
   `~/.cache/nixos-btw/last-failure.log`
@@ -28,8 +28,9 @@ commands in `.opencode/commands/`. Use it from OpenCode inside `~/nixos-btw`:
 `~/.cache/nixos-btw/last.log` and keep the failed output in
 `last-failure.log`; the agent reads errors selectively instead of loading the
 whole log. The agent is denied `sudo`, `activate.sh`, `nixos-rebuild`,
-`git add`/`commit`/`push`, `scripts/repo/git-sync.sh`, and destructive commands, so
-switching and pushing stay manual. Pick a strong model with `/model` for hard
+`scripts/repo/git-sync.sh`, and destructive commands; it runs
+`git add`/`commit`/`push` only when the task asks for it, after verification
+passes. Switching stays manual. Pick a strong model with `/model` for hard
 NixOS failures.
 
 - **Config** — `~/.config/opencode/opencode.json`.

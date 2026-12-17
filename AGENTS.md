@@ -104,6 +104,10 @@ OpenCode config.
 - Rebuild with `bash ~/nixos-btw/activate.sh`; it detects the matching host and
   refuses to switch a host whose disk UUIDs do not match.
 - Report what was verified and what was not.
+- When the user asks to commit or push, run `git add`, `git commit`, and
+  `git push` yourself after verification passes. Split changes by logical
+  change, follow `CONTRIBUTING.md` commit style, never stage secrets, and
+  report the commits and push result.
 
 ## Installed skill sources
 

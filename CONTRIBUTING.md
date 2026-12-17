@@ -47,8 +47,9 @@ nix build --no-link .#nixosConfigurations.intel-nvidia-laptop.config.system.buil
 ```
 
 Apply changes with `bash activate.sh`. The `update`, `push`, and `verify` shell
-commands live in `home/cli.nix`; the maintenance agent is forbidden from running
-`sudo`, `activate.sh`, or git write commands.
+commands live in `home/cli.nix`; the maintenance agent cannot run `sudo`,
+`activate.sh`, or `nixos-rebuild`, but commits and pushes when asked after
+verification.
 
 ## Pull request / handoff note
 
