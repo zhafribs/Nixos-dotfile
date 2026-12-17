@@ -253,6 +253,11 @@ in {
     ])
     (wrapPython "mic-toggle" ../scripts/desktop/mic-toggle [pkgs.pulseaudio])
     (wrapPython "niri-output-save" ../scripts/desktop/niri-output-save [pkgs.niri pkgs.coreutils])
+    (wrapScript "fsck-offline" ../scripts/system/fsck-offline.sh [
+      pkgs.kexec-tools
+      pkgs.systemd
+      pkgs.coreutils
+    ])
     (pkgs.writeShellScriptBin "phonebox-save" ''
       exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/desktop/phonebox-save "$@"
     '')

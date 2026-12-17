@@ -86,6 +86,21 @@ secrets stay machine-local. If you pair the phone after a rebuild, apply them on
 python3 ~/nixos-btw/scripts/system/phonebox-sync
 ```
 
+## Offline filesystem check
+
+After hard power-offs or filesystem warnings, force a full offline repair from
+the running system:
+
+```bash
+fsck-offline
+```
+
+It asks for sudo once, loads the running kernel with
+`fsck.mode=force fsck.repair=yes` via kexec, and reboots after a 5-second
+cancel window (Ctrl+C). The initrd and boot then check and auto-repair local
+filesystems before mounting them. No boot menu selection or post-boot cleanup
+is needed; the next normal reboot uses the usual Limine entry.
+
 ## Troubleshooting
 
 - **Wrong profile detected**: run `activate.sh --detect`; pass a profile
