@@ -151,7 +151,9 @@ flake source tree or cause nix-direnv narHash mismatches. On a fresh clone,
 Home Manager activation seeds `outputs.local.toml` from the tracked
 `outputs.toml` default; edit the local file directly for machine-specific
 changes. The Noctalia greeter reads the tracked `outputs.toml` at build time,
-not the local state.
+not the local state; hosts that pick a non-preferred local refresh rate can set
+`services.displayManager.noctalia-greeter.settings.output.refresh_rate`
+(`intel-nvidia` pins `HDMI-A-1:75.003`).
 
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus

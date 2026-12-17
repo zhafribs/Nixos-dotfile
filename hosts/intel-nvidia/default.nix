@@ -18,4 +18,8 @@
     gaming.enable = true;
     compositors.niri.enable = true;
   };
+
+  # Match the machine-local HDMI mode so the greeter and Umbriel use the same
+  # 75 Hz refresh rate instead of switching at login.
+  services.displayManager.noctalia-greeter.settings.output.refresh_rate = "HDMI-A-1:75.003";
 }
