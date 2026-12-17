@@ -31,6 +31,24 @@
         });
   };
 
+  # Pinned nixpkgs ships Discord 1.0.171 without writing the module root into
+  # build_info.json, so it cannot find discord_desktop_core. Mirror the current
+  # nixpkgs fix until the pinned channel catches up.
+  discord = pkgs.discord.override {
+    unwrappedDiscord = pkgs.discord.passthru.unwrappedDiscord.overrideAttrs (old: {
+      nativeBuildInputs = (old.nativeBuildInputs or []) ++ [pkgs.jq];
+      postInstall =
+        ''
+          for app in $out/opt/*/; do
+            jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+              "$app/resources/build_info.json" > build_info.json
+            install -m444 build_info.json "$app/resources/build_info.json"
+          done
+        ''
+        + (old.postInstall or "");
+    });
+  };
+
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
   # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
   # is not reliable across boots. Running it on the dGPU works consistently,
