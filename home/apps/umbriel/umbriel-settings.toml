@@ -5,6 +5,11 @@
 [general]
 honor_restored_maximize = true
 
+[hot_corners.top_left]
+action = 'overview-open'
+delay_ms = 100
+enabled = true
+
 [input.focus]
 follows_mouse = 'always'
 hover_raises = true
