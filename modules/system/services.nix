@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: {
   config = {
@@ -33,6 +34,8 @@
     # file more than once.
     environment.sessionVariables.XDG_DATA_DIRS = lib.mkForce [
       "${config.services.displayManager.sessionData.desktops}/share"
+      # Unwrapped GSettings clients (umbriel-settings, gsettings) need the schema.
+      "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
       "/var/lib/flatpak/exports/share"
       "/etc/profiles/per-user/${config.my.username}/share"
       "/run/current-system/sw/share"

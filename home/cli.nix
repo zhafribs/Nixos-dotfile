@@ -263,6 +263,7 @@ in {
   # error for it. The user session gets it here instead.
   home.sessionVariables.XDG_DATA_DIRS = lib.concatStringsSep ":" [
     "${config.home.homeDirectory}/.local/share/flatpak/exports/share"
+    "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
     "/var/lib/flatpak/exports/share"
     "${config.home.profileDirectory}/share"
     "/run/current-system/sw/share"
