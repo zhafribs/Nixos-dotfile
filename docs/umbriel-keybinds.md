@@ -103,7 +103,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Ctrl+Shift+Down` / `Mod+Ctrl+Shift+Alt+WheelDown` | Reorder workspace down |
 | `Mod+Alt+L` | Cycle workspace layout |
 | `Mod+O` | Toggle overview |
-| `Mod+Ctrl+D` | Spawn Discord on its named workspace |
+| `Mod+Ctrl+D` | Spawn Discord |
 
 ## Tab groups
 

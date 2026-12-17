@@ -23,11 +23,6 @@ match.app_id = '^dev\.noctalia\.UmbrielSettings$'
 default_floating = true
 default_floating_size_px = {width = 1080, height = 920}
 
-# Discord opens on its named workspace; Mod+Ctrl+D spawns it.
-[[window_rule]]
-match.app_id = ["^discord$", '^com\.discordapp\.Discord$']
-default_workspace = "discord"
-
 # Picture-in-Picture floats without stealing focus.
 [[window_rule]]
 match.title = '^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$'

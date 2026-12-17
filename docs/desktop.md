@@ -119,9 +119,7 @@ output, layout, autostart), `binds/` (keybinds as data), and `rules.nix`
 Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` stays a live
 symlink because Noctalia rewrites the palette and theme values.
 
-Discord is pinned to a named `discord` workspace by a window rule. `Mod+Ctrl+D`
-launches Discord (or focuses the running instance); the rule places it on that
-workspace.
+`Mod+Ctrl+D` spawns Discord on the current workspace.
 
 Per-machine output modes live in the gitignored
 `home/apps/umbriel/config.d/outputs.local.toml`, seeded from the tracked

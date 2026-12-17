@@ -31,7 +31,9 @@ in {
       Wants = ["network-online.target"];
     };
     Service = {
-      ExecStart = "${phonebox}/bin/PhoneBoxAgent";
+      # The GitHub widget runs `gh auth status`, which only sees the token
+      # through GH_TOKEN (fish exports it; this service does not run fish).
+      ExecStart = "${pkgs.bash}/bin/bash -c 'GH_TOKEN=$(cat \"$HOME/.config/secrets/github_token\") exec ${phonebox}/bin/PhoneBoxAgent'";
       Restart = "on-failure";
       RestartSec = 3;
       Environment = [

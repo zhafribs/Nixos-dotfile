@@ -76,7 +76,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - Agent 0.11.4 pinned in `pkgs/phonebox-agent`; `update` runs
   `scripts/repo/update-phonebox.sh`.
 - Service `phonebox.service` from `home/phonebox.nix`; its PATH includes the
-  Home Manager profile (fzf/opencode fix).
+  Home Manager profile (fzf/opencode fix) and its `ExecStart` loads `GH_TOKEN`
+  from `~/.config/secrets/github_token`, so the GitHub widget's `gh auth
+  status` works without `gh auth login`.
 - Pages: Home, Sessions, Shortcuts, Discord, Processes, Music, OBS. Page 4
   (Discord) is full width; page 7 (OBS) is the OBS Studio page.
 - OBS page: the `obs` widget (6x6) shows live/recording timers, the current

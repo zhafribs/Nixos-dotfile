@@ -27,12 +27,6 @@
       default-window-height { fixed 920; }
   }
 
-  // Discord: dedicated named workspace, reachable with Mod+Ctrl+D.
-  window-rule {
-      match app-id=r#"^(discord|com\.discordapp\.Discord)$"#
-      open-on-workspace "discord"
-  }
-
   // Window rules ported from CachyOS Noctalia (Hyprland -> niri).
 
   // Picture-in-Picture floats without stealing focus.
