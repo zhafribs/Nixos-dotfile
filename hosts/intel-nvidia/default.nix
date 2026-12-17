@@ -19,6 +19,10 @@
     compositors.niri.enable = true;
   };
 
+  # The open module panicked in mapIterRange_IMPL via _semsurfEventCallback
+  # (NVIDIA/open-gpu-kernel-modules#1691); test the proprietary module.
+  hardware.nvidia.open = false;
+
   # Match the machine-local HDMI mode so the greeter and Umbriel use the same
   # 75 Hz refresh rate instead of switching at login.
   services.displayManager.noctalia-greeter.settings.output.refresh_rate = "HDMI-A-1:75.003";
