@@ -96,9 +96,10 @@
             "format": " \u001b[1;35m󰢮  HARDWARE\u001b[0m \u001b[90m───────────────────────────\u001b[0m"
         },
         {
-            "type": "cpu",
+            "type": "command",
             "key": "  cpu    ",
-            "format": "{name} · {cores-physical}C/{cores-logical}T · {freq-max}"
+            "text": "name=$(awk -F': ' '/^model name/{print $2; exit}' /proc/cpuinfo | sed -E 's/^[0-9]+(st|nd|rd|th) Gen //; s/ CPU @.*//'); phys=$(lscpu -p=CORE,SOCKET | grep -v '^#' | sort -u | wc -l); log=$(nproc); max=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do read -r v < \"$f\"; [ \"$v\" -gt \"$max\" ] && max=$v; done; printf '%s · %sC/%sT · %s GHz' \"$name\" \"$phys\" \"$log\" \"$(awk -v k=\"$max\" 'BEGIN{printf \"%.2f\", k/1000000}')\"",
+            "useOutput": "stdout"
         },
         {
             "type": "gpu",

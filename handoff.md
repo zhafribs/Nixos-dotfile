@@ -346,8 +346,8 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - `home/apps/fastfetch/config.jsonc` (Gruvbox), symlinked in `home/files.nix`.
 - Keys are padded with trailing spaces; keep the padding when editing.
-- The CPU line uses a command module:
-  `Intel(R) Core(TM) i5-12400F 12c @ 4.40 GHz`.
+- The CPU line uses a command module, stripping `12th Gen ` / ` CPU @ ...`:
+  `Intel(R) Core(TM) i5-12400F · 6C/12T · 4.40 GHz`.
 - Not related to Stylix or Noctalia.
 
 ## Workflows
