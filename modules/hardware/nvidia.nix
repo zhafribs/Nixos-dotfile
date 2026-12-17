@@ -30,13 +30,18 @@
 in {
   config = {
     # NVIDIA Wayland compositors can stall on free-buffer reuse. Limit the
-    # reuse pool for niri on NVIDIA-primary systems (from Spike-dotfiles).
+    # reuse pool for Niri and Umbriel on NVIDIA-primary systems (from
+    # Spike-dotfiles).
     environment.etc = lib.mkIf (hasNvidia && !cfg.nvidia.prime) {
       "nvidia/nvidia-application-profiles-rc.d/50-limit-free-buffer-pool-in-wayland-compositors.json".text = ''
         {
           "rules": [
             {
               "pattern": { "feature": "procname", "matches": "niri" },
+              "profile": "Limit Free Buffer Pool On Wayland Compositors"
+            },
+            {
+              "pattern": { "feature": "procname", "matches": "umbriel" },
               "profile": "Limit Free Buffer Pool On Wayland Compositors"
             }
           ],
