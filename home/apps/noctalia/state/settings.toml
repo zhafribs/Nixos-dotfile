@@ -146,16 +146,16 @@ umbriel_audio_provider_enabled = true
 community_ids = [ "steam", "pywalfox" ]
 
 [wallpaper.default]
-path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
+path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
 
 [wallpaper.last]
-path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
+path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
 
 [wallpaper.monitors.HDMI-A-1]
 path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
 
 [wallpaper.monitors.eDP-1]
-path = "/home/zhafrisbs/Pictures/Wallpapers/catpuccin-wallpaper.png"
+path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
 
 [widget.bar]
 type = "noctalia/umbriel-companion:bar"
