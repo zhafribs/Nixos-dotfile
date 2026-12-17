@@ -432,6 +432,7 @@
         "noctalia-official-plugins": "noctalia-official-plugins",
         "proton-drive": "proton-drive",
         "stylix": "stylix",
+        "umbriel": "umbriel",
         "umbriel-settings": "umbriel-settings"
       }
     },
@@ -548,6 +549,28 @@
         "type": "github"
       }
     },
+    "umbriel": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
+      },
+      "locked": {
+        "lastModified": 1797471185,
+        "narHash": "sha256-TMv9MYdqNAxDhLYw0RFa67ZrFOfGrTOy4OGuqY0iew0=",
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
+        "rev": "af6474ef1d3181679aec00c10964e366bcab0e17",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "ref": "cachix",
+        "repo": "umbriel",
+        "type": "github"
+      }
+    },
     "umbriel-settings": {
       "inputs": {
         "nixpkgs": [
@@ -565,6 +588,27 @@
       "original": {
         "owner": "zhafribs",
         "repo": "umbriel-settings",
+        "type": "github"
+      }
+    },
+    "xdg-desktop-portal-umbriel": {
+      "inputs": {
+        "nixpkgs": [
+          "umbriel",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797266746,
+        "narHash": "sha256-uHg+BCd2ENG/c21TrTZtZ2rXDxYc9OcgH5821XY2Emk=",
+        "owner": "noctalia-dev",
+        "repo": "xdg-desktop-portal-umbriel",
+        "rev": "32e9f220648a35e8571540cbb7e9a54debde71c6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "xdg-desktop-portal-umbriel",
         "type": "github"
       }
     }

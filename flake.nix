@@ -51,6 +51,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Umbriel compositor + portal, tracking upstream's CI-tested branch.
+    # nixpkgs follows ours (26.11) so there is no second package set; that
+    # misses the Noctalia binary cache, so Umbriel compiles locally on update.
+    umbriel = {
+      url = "github:noctalia-dev/umbriel/cachix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Niri Settings GUI (GTK4; full Niri config schema).
     niri-settings = {
       url = "github:zhafribs/niri-settings";
@@ -96,6 +104,7 @@
         system = "x86_64-linux";
         specialArgs = {
           inherit nixos-hardware artcraft proton-drive local lpc;
+          inherit (inputs) umbriel;
           umbrielSettings = inputs.umbriel-settings;
           niriSettings = inputs.niri-settings;
         };

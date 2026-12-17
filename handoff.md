@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 Repo: ~/nixos-btw
 HEAD at writing: e2f9ecd
 Hosts:
@@ -244,6 +244,13 @@ This is the fast path for a fresh session. Read `README.md`,
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
   shared `outputs.local.toml` via `niri-output-save`.
+- Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
+  the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
+  CI-tested branch), not from nixpkgs 26.11. `inputs.nixpkgs.follows =
+  "nixpkgs"` keeps it on our 26.11 nixpkgs; that misses the Noctalia binary
+  cache, so Umbriel compiles locally on each `nix flake update` (CI's weekly
+  update workflow bumps it too). `modules/compositors/umbriel.nix` only sets
+  `programs.umbriel.package` and `portalPackage` from the input.
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
@@ -432,6 +439,9 @@ bash -n activate.sh scripts/*.sh
   fallback tradeoff.
 - `rebuild`, then verify Firefox policies in `about:policies`, that Sync is
   still signed in, and that Pywalfox colours apply.
+- After `rebuild`, verify Umbriel 1.1.0 (from the flake input) starts as the
+  greeter and session; `umbriel config validate` passed and both toplevels
+  built on 26.11 at flake input `af6474e`.
 - Test wallpaper capture/apply on the laptop (`push`/`pull`).
 - Test PhoneBox Page 4 Discord controls on the phone; pair the laptop and
   enter the per-machine Discord credentials.
