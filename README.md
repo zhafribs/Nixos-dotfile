@@ -141,23 +141,93 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 ## Repository map
 
 <details markdown="1">
-<summary>Show repository layout</summary>
+<summary>Show folder tree</summary>
 
-| Path | What it is |
-| --- | --- |
-| `flake.nix`, `flake.lock` | Inputs, host discovery, Home Manager wiring |
-| `activate.sh`, `install.sh` | Machine bootstrap and everyday rebuild |
-| `scripts/repo/fresh-install.sh` | Interactive `--fresh` whole-disk wizard |
-| `hosts/<name>/` | Per-machine settings, generated profile, disk config |
-| `profiles/` | CPU/GPU/form-factor profile definitions |
-| `modules/` | NixOS modules grouped by domain |
-| `home/` | Home Manager modules and app dotfiles (`home/apps/`) |
-| `pkgs/` | Locally packaged or patched applications |
-| `scripts/` | Maintenance, system, and user CLI scripts |
-| `assets/` | Wallpapers and theme data |
-| `docs/` | Guides and reference docs |
-| `handoff.md` | Live state for the next session |
-| `AGENTS.md`, `CONTRIBUTING.md` | Rules for agent contributors |
+```text
+nixos-btw/
+├── flake.nix                 # inputs, host discovery, Home Manager wiring
+├── flake.lock
+├── local.nix                 # shared username, timezone, keyboard, git identity
+├── current-host              # last activated host (reused when it matches this disk)
+├── install.sh                # first-time setup (existing NixOS or --fresh)
+├── activate.sh               # everyday rebuild: detect + host + switch
+├── README.md
+├── AGENTS.md / CONTRIBUTING.md
+├── handoff.md                # live state for the next session
+├── statix.toml
+├── .envrc                    # `use flake` for direnv/nix-direnv
+├── .github/workflows/        # check, format, update
+├── .opencode/                # maintenance agent, commands, project skill
+├── patches/                  # local patches (Noctalia Niri Displays)
+├── assets/wallpapers/        # wallpaper and theme source
+├── docs/
+│   ├── _config.yml           # GitHub Pages site config
+│   ├── index.md              # Pages landing page
+│   ├── install.md            # existing-system and fresh-USB install guide
+│   ├── ARCHITECTURE.md
+│   ├── hosts.md              # machines, Limine, tailnet, secrets
+│   ├── operations.md
+│   ├── desktop.md
+│   ├── where-to-edit.md
+│   └── ...
+├── modules/
+│   ├── default.nix           # domain import hub
+│   ├── options.nix           # my.* options
+│   ├── system/               # kernel, boot, Nix, network, users, locale, services
+│   ├── hardware/             # hardware options, GPU, NVIDIA
+│   ├── compositors/          # Niri and Umbriel
+│   ├── desktop/              # Noctalia, greeter, apps, session, audio, OBS
+│   ├── gaming/               # Steam/Proton, HDR, performance
+│   ├── theming.nix           # Stylix palette, fonts, cursor
+│   └── home.nix              # Home Manager wiring
+├── profiles/                 # CPU/GPU/form-factor profiles
+│   ├── intel-nvidia.nix
+│   ├── intel-nvidia-laptop.nix
+│   └── ...
+├── hosts/
+│   ├── intel-nvidia/
+│   │   ├── default.nix
+│   │   ├── filesystems.nix
+│   │   ├── profile.nix       # generated
+│   │   └── hardware-configuration.nix
+│   └── intel-nvidia-laptop/
+├── home/
+│   ├── default.nix           # per-user import hub
+│   ├── files.nix             # out-of-store config symlinks
+│   ├── cli.nix               # fish functions/aliases, prompt, tools
+│   ├── noctalia.nix          # Noctalia config/state/plugins + secret hook
+│   ├── niri/                 # Niri settings/rules and binds/
+│   ├── apps/                 # editable app configs and dotfiles
+│   ├── config/               # kdeglobals default (runtime file is local)
+│   └── ...
+├── pkgs/                     # locally packaged or patched applications
+│   ├── phonebox-agent/
+│   ├── mailcraft/
+│   ├── rustdesk-unattended/
+│   ├── libdrmtap/
+│   └── cups-brother-mfcj3540dw/
+└── scripts/
+    ├── README.md
+    ├── lib.sh                # detection + host helpers
+    ├── repo/
+    │   ├── fresh-install.sh  # interactive --fresh whole-disk wizard
+    │   ├── new-host.sh
+    │   ├── git-sync.sh
+    │   ├── update-phonebox.sh
+    │   ├── update-mailcraft.sh
+    │   └── opencode-skills.sh
+    ├── system/
+    │   ├── detect-hardware.sh
+    │   ├── clean-bootloaders.sh
+    │   ├── detect-boot-entries.py
+    │   ├── sync-wallpaper.sh
+    │   └── ...
+    └── desktop/
+        ├── niri-output-save
+        ├── phonebox-save
+        ├── ocr-grab
+        └── ...
+```
 
 </details>
 
