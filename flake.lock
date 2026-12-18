@@ -228,11 +228,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797434973,
-        "narHash": "sha256-n5+5FSVzIufT9EETXM1Tcv+mQOBU28Zcmlryw401/50=",
+        "lastModified": 1797595411,
+        "narHash": "sha256-O9uFXXdldFYI5oDkMrKqN/wXObbnLxI6Chh+EIFCD8Y=",
         "owner": "zhafribs",
         "repo": "niri-settings",
-        "rev": "c130604dfb4aeb46310ab926b940f1dc54a8a82e",
+        "rev": "a0986e74bd8d6136ad07e014ec8d716043a67df9",
         "type": "github"
       },
       "original": {
@@ -263,7 +263,9 @@
     },
     "nixos-hardware": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": [
+          "nixpkgs"
+        ]
       },
       "locked": {
         "lastModified": 1797081500,
@@ -281,19 +283,6 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.xz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
-      }
-    },
-    "nixpkgs_2": {
-      "locked": {
         "lastModified": 1797538450,
         "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
         "owner": "NixOS",
@@ -305,38 +294,6 @@
         "owner": "NixOS",
         "ref": "nixos-26.11",
         "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_3": {
-      "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.zst"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
-      }
-    },
-    "noctalia": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_3"
-      },
-      "locked": {
-        "lastModified": 1797547048,
-        "narHash": "sha256-fZ+PYHkKYtkPn10XNxlVYh6Zdl2kbsWQeccfJKEp4Ns=",
-        "owner": "noctalia-dev",
-        "repo": "noctalia",
-        "rev": "0018fbb1cc287f9d1a96d5e678b6e97db536d99b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "noctalia-dev",
-        "ref": "cachix",
-        "repo": "noctalia",
         "type": "github"
       }
     },
@@ -426,8 +383,7 @@
         "niri-settings": "niri-settings",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
-        "nixpkgs": "nixpkgs_2",
-        "noctalia": "noctalia",
+        "nixpkgs": "nixpkgs",
         "noctalia-community-plugins": "noctalia-community-plugins",
         "noctalia-official-plugins": "noctalia-official-plugins",
         "proton-drive": "proton-drive",
@@ -578,11 +534,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797494993,
-        "narHash": "sha256-vkFsKYZGl0kyG+pEoJTm0cjOC7xM8MQeTIp5tUT6IMc=",
+        "lastModified": 1797604229,
+        "narHash": "sha256-EmlkznqvLQ4GUZeWgCIQu6lSpoE1tOwA9jlO2GXrdUU=",
         "owner": "zhafribs",
         "repo": "umbriel-settings",
-        "rev": "85a594b1818d2d27237204cd84a7053f0a8387ed",
+        "rev": "869be7a2f21a6c0fec48fa8e55fd0c5386a17255",
         "type": "github"
       },
       "original": {

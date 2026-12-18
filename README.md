@@ -64,7 +64,7 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
   also enabled on both hosts via `my.compositors.niri.enable`. Noctalia
   provides the bar, launcher, notifications, lock screen, and OSD.
 - **Settings GUIs:** `umbriel-settings` (`zhafribs/umbriel-settings`) and
-  `niri-settings` (`zhafribs/niri-settings`, the C++ Noctalia UI 5.8 Niri
+  `niri-settings` (`zhafribs/niri-settings`, the C++ Noctalia UI 5.6 Niri
   settings app covering the full Niri 26.04 config schema plus displays and
   KDL lists).
   `Mod+Shift+Z` opens the matching settings window in each session.

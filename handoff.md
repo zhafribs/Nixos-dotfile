@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 Repo: ~/nixos-btw
-HEAD at writing: e2f9ecd
+HEAD at writing: 280c689
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -12,7 +12,8 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ## Snapshot
 
-- NixOS 26.11, Umbriel + Niri + Noctalia. Flake at `~/nixos-btw`.
+- NixOS 26.11, Umbriel + Niri + built-in Noctalia 5.6.0 (no Noctalia flake
+  input). Flake at `~/nixos-btw`.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
@@ -241,7 +242,7 @@ This is the fast path for a fresh session. Read `README.md`,
   saved to the shared `config.d/outputs.local.toml` and rendered to
   `~/.config/niri/outputs.kdl` by `niri-output-save`. `niri-settings`
   (`zhafribs/niri-settings`, flake input `niriSettings`) is the full C++
-  Noctalia UI 5.8 Niri settings app in `modules/desktop/apps.nix`; Niri binds
+  Noctalia UI 5.6 Niri settings app in `modules/desktop/apps.nix`; Niri binds
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
@@ -258,7 +259,9 @@ This is the fast path for a fresh session. Read `README.md`,
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
   apps, and ports the Niri keymap and window rules.
 - `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
-  installed from the flake input. Shared overrides are symlinked from
+  installed from the flake input at commit `869be7a`. Its Keybinds editor is
+  intentionally removed: keybinds stay Nix-owned in
+  `config.d/keybinds.toml`; all other pages remain. Shared overrides are symlinked from
   `home/apps/umbriel/umbriel-settings.toml`; `Mod+Shift+Z` toggles the app
   open/closed (re-running it closes the open window) and its window rule floats
   at 1080x920 like Noctalia Settings; Displays has an Auto max button for the

@@ -3,7 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    nixos-hardware.url = "github:NixOS/nixos-hardware";
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # Luciole file manager (Noctalia family).
     luciole = {
@@ -65,10 +68,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Noctalia desktop shell. The `cachix` branch points at the latest commit
-    # that already has prebuilt binaries on the Noctalia Cachix cache.
-    noctalia.url = "github:noctalia-dev/noctalia/cachix";
-
     # Pinned Noctalia plugin repositories (flake = false: plain source trees).
     noctalia-official-plugins = {
       url = "github:noctalia-dev/official-plugins";
@@ -90,7 +89,6 @@
     stylix,
     artcraft,
     proton-drive,
-    noctalia,
     noctalia-official-plugins,
     noctalia-community-plugins,
     ...
@@ -117,7 +115,6 @@
           nix-index-database.nixosModules.default
           stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
-          noctalia.nixosModules.default
           {
             home-manager.extraSpecialArgs = {
               inherit local noctalia-official-plugins noctalia-community-plugins;
