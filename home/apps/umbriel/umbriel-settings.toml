@@ -2,6 +2,9 @@
 # This file is a sparse override layer included from config.toml.
 # Delete it and remove the optional include to uninstall.
 
+[appearance.title_bar]
+mode = 'off'
+
 [hot_corners.top_left]
 action = 'overview-open'
 delay_ms = 100
