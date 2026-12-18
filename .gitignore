@@ -26,3 +26,7 @@ graphify-out/
 
 # Per-machine display state (seeded from outputs.toml)
 /home/apps/umbriel/config.d/outputs.local.toml
+
+# Generated Qt/KDE palettes (seeded from the tracked defaults)
+/home/apps/qt6ct/colors/noctalia.conf
+/home/config/kdeglobals

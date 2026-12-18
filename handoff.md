@@ -213,6 +213,9 @@ This is the fast path for a fresh session. Read `README.md`,
   has both HDMI-A-1 and eDP-1 wallpaper entries. Monitor/favourite paths are
   machine-specific and harmless. The OpenCode Go `api_key` is deliberately
   absent and comes from the local secret fragment described above.
+- Generated Qt6ct `colors/noctalia.conf` and `home/config/kdeglobals` are
+  gitignored machine-local files seeded once from `noctalia.default.conf` and
+  `kdeglobals.default`; Noctalia rewrites them when its palette changes.
 - Noctalia plugins come from the pinned flake inputs
   (`noctalia-official-plugins`, `noctalia-community-plugins`) as `kind = "path"`
   sources in `home/noctalia.nix`; nothing is cloned or copied at runtime, so

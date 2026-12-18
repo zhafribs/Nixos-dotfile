@@ -36,6 +36,17 @@ in {
     fi
   '';
 
+  # Generated Qt/KDE palettes are gitignored machine-local files. Seed them
+  # once from the tracked defaults; Noctalia then rewrites them on theme apply.
+  home.activation.seedLocalThemeFiles = lib.hm.dag.entryBefore ["writeBoundary"] ''
+    if [ ! -e "${repo}/home/apps/qt6ct/colors/noctalia.conf" ]; then
+      install -D -m 0644 ${./apps/qt6ct/colors/noctalia.default.conf} "${repo}/home/apps/qt6ct/colors/noctalia.conf"
+    fi
+    if [ ! -e "${repo}/home/config/kdeglobals" ]; then
+      install -D -m 0644 ${./config/kdeglobals.default} "${repo}/home/config/kdeglobals"
+    fi
+  '';
+
   # Default apps are owned by umbriel-settings; keep the file in the repo.
   xdg.configFile."mimeapps.list".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/mimeapps.list";
