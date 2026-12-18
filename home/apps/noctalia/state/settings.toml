@@ -9,6 +9,7 @@ center = [ "clock" ]
 end = [
     "media",
     "spacer_1",
+    "bar_2",
     "spacer_1",
     "workspaces",
     "spacer_1",
@@ -125,6 +126,9 @@ show_undescribed = true
 [plugin_settings."muhammadessam/umbriel-monitor-control"]
 config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.local.toml"
 
+[plugin_settings."zumik3-del/opencode-go-usage"]
+refresh_interval_sec = 60
+
 [plugins]
 enabled = [
     "avivbintangaringga/nix-monitor",
@@ -132,7 +136,8 @@ enabled = [
     "kenn/keybind-cheatsheet",
     "noctalia/umbriel-companion",
     "muhammadessam/umbriel-monitor-control",
-    "raycursive/niri-displays"
+    "raycursive/niri-displays",
+    "zumik3-del/opencode-go-usage"
 ]
 
 [shell]
@@ -159,6 +164,9 @@ path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.
 
 [widget.bar]
 type = "noctalia/umbriel-companion:bar"
+
+[widget.bar_2]
+type = "zumik3-del/opencode-go-usage:bar"
 
 [widget.clock]
 format = "{:%H:%M %A %d/%m/%Y}"

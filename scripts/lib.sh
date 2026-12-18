@@ -489,7 +489,7 @@ restore_secrets() {
   local dest="${1:-$HOME/.config/secrets}"
   local src_dir name
   src_dir=$(ventoy_dir) || return 0
-  for name in github_token tailscale_authkey opencode-auth.json; do
+  for name in github_token tailscale_authkey opencode-auth.json opencode-go-usage; do
     [ -f "$src_dir/secrets/$name" ] || continue
     [ -e "$dest/$name" ] && continue
     install -d -m700 "$dest"

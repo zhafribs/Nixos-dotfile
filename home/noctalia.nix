@@ -1,6 +1,7 @@
 # Noctalia config, runtime state, and plugin sources.
 {
   config,
+  lib,
   pkgs,
   noctalia-official-plugins,
   noctalia-community-plugins,
@@ -40,6 +41,26 @@ in {
   # change survives a reinstall without touching Nix.
   xdg.stateFile."noctalia/settings.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/state/settings.toml";
+
+  # Keep the OpenCode Go API key out of the tracked runtime state. Noctalia
+  # merges this fragment before settings.toml, so editing the key in its GUI
+  # would write the secret back into the repo; change only the secret source.
+  home.activation.noctaliaOpencodeGoUsageSecret = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    secret="$HOME/.config/secrets/opencode-go-usage"
+    target="$HOME/.config/noctalia/99-opencode-go-usage-secret.toml"
+    if [ -s "$secret" ]; then
+      key=$(tr -d '\r\n' < "$secret")
+      case "$key" in
+        *\"*|*\\*)
+          echo "Refusing to write an OpenCode Go API key containing a quote or backslash" >&2
+          exit 1
+          ;;
+      esac
+      mkdir -p "$(dirname "$target")"
+      printf '[plugin_settings."zumik3-del/opencode-go-usage"]\napi_key = "%s"\n' "$key" > "$target"
+      chmod 600 "$target"
+    fi
+  '';
 
   xdg.configFile."noctalia/90-plugins.toml".text = ''
     [plugins]

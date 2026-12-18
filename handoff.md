@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 Repo: ~/nixos-btw
-HEAD at writing: 280c689
+HEAD at writing: c686f27
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -145,7 +145,7 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - This repo is public: never commit a token. Portable tokens live on the
   Ventoy stick at `Nixos Files/secrets/`: `github_token`,
-  `tailscale_authkey` and `opencode-auth.json`.
+  `tailscale_authkey`, `opencode-auth.json` and `opencode-go-usage`.
 - `activate.sh` copies missing files to `~/.config/secrets/` (mode 600);
   `install.sh --fresh` copies them into the new home before the first boot.
   Tokens that already exist are never overwritten.
@@ -153,8 +153,12 @@ This is the fast path for a fresh session. Read `README.md`,
   `git push` works without `gh auth login`. `tailscale_authkey` feeds
   `services.tailscale.authKeyFile`. OpenCode imports `opencode-auth.json` once
   per machine (DeepSeek provider key), like the chat import.
-- If the stick is lost, revoke the GitHub PAT, the Tailscale key and the
-  DeepSeek API key.
+  `opencode-go-usage` is rendered by Home Manager activation into
+  `~/.config/noctalia/99-opencode-go-usage-secret.toml`; keep the plugin's
+  `api_key` out of tracked `home/apps/noctalia/state/settings.toml` and do not
+  edit it in Noctalia Settings, which would write it back there.
+- If the stick is lost, revoke the GitHub PAT, the Tailscale key, the DeepSeek
+  API key and the OpenCode Go API key.
 
 ### Wallpaper and theming
 
@@ -207,7 +211,8 @@ This is the fast path for a fresh session. Read `README.md`,
   skipped.
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; it now
   has both HDMI-A-1 and eDP-1 wallpaper entries. Monitor/favourite paths are
-  machine-specific and harmless.
+  machine-specific and harmless. The OpenCode Go `api_key` is deliberately
+  absent and comes from the local secret fragment described above.
 - Noctalia plugins come from the pinned flake inputs
   (`noctalia-official-plugins`, `noctalia-community-plugins`) as `kind = "path"`
   sources in `home/noctalia.nix`; nothing is cloned or copied at runtime, so
