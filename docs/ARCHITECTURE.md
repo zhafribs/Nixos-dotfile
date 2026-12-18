@@ -11,6 +11,7 @@ easier to trace and debug for two machines.
 | --- | --- |
 | `flake.nix`, `flake.lock` | Inputs, host auto-discovery, Home Manager wiring |
 | `activate.sh`, `install.sh` | Machine bootstrap and everyday rebuild |
+| `scripts/repo/fresh-install.sh` | Interactive `--fresh` UEFI whole-disk wizard |
 | `local.nix` | Shared user identity: username, timezone, keyboard, git name/email |
 | `modules/options.nix` | User-facing `my.*` options: username, timezone, keyboard, bootloader, kernel policy |
 | `modules/system/` | Machine-independent OS config: kernel, boot, Nix, network, users, locale, services, system packages |

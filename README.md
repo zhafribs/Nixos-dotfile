@@ -20,42 +20,74 @@ version of this setup symlinked `/etc/nixos` here, restore it once:
 sudo rm /etc/nixos && sudo mv /etc/nixos.bak /etc/nixos
 ```
 
-## Quick start
+## Install
 
-One-line install on an existing NixOS (run as your normal user):
+Run these commands as your normal user, not root. The scripts call `sudo` when
+needed.
+
+### Existing NixOS
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 ```
 
-It clones the repo to `~/nixos-btw`, supplies Git temporarily via `nix-shell` if needed, creates the host for this machine, and activates it. From the live ISO, add `--fresh` for the interactive whole-disk installer (it erases the selected disk after confirmation):
+This clones the repo to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`), temporarily
+provides Git through `nix-shell` if it is missing, detects the CPU/GPU, creates
+the matching host directory, installs the OpenCode skills, and runs
+`nixos-rebuild switch`.
+
+### Fresh NixOS from the live USB
+
+Boot the NixOS 26.11 ISO in **UEFI mode**, connect to the internet, and open a
+terminal on the live desktop:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
 
-It detects disks, asks for the target disk, root filesystem (`ext4`/`btrfs`/`xfs`/`f2fs`), EFI size, optional swap, username and hostname, then partitions, formats, mounts, and runs `nixos-install`. Use `--fresh --dry-run` to preview choices without touching a disk. Partitioning and mounting are automatic; GParted is not required.
+> **Warning:** `--fresh` erases the disk you select. Back up anything important
+> first. Nothing is written until you type `ERASE` at the final summary.
 
-| Situation | Command |
-| --- | --- |
-| First time on an existing NixOS | one-liner above, or `bash install.sh` after cloning |
-| Fresh NixOS from the live ISO | one-liner with `--fresh`, or `bash install.sh --fresh` after cloning |
-| Preview fresh install without changes | add `--fresh --dry-run` |
-| Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
+No GParted or manual partitioning/mounting is needed. The wizard asks for:
 
-Manual clone alternative:
+1. Target disk (model, serial, and size shown; live boot media excluded)
+2. Root filesystem: `ext4` (default), plain `btrfs`, `xfs`, or `f2fs`
+3. EFI partition size in MiB
+4. Swap partition size in GiB (`0` = none)
+5. Username and hostname
+
+At every prompt, `b` goes back, `r` restarts the choices, and `q` cancels
+without changing anything. After `ERASE` it creates a GPT layout, formats and
+mounts the partitions, activates swap if chosen, generates the hardware config,
+runs `nixos-install`, lets you set the login password, copies the repo to the
+new user's home, and cleans up the mounts.
+
+Preview the wizard and summary without touching a disk:
 
 ```bash
-git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
-cd ~/nixos-btw
-bash install.sh          # first machine only
-bash activate.sh         # every rebuild after that
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --dry-run
 ```
 
-`activate.sh` detects this machine, reuses (or creates) the matching host, and
-runs `nixos-rebuild switch`. It refuses to switch a host whose disk UUIDs do
-not match the current machine, so building the laptop config on the desktop
-cannot reformat or misconfigure anything.
+The fresh wizard is intended for simple UEFI layouts. Btrfs subvolumes, LUKS,
+LVM, RAID, and ZFS still need a manual install. After the first reboot, log in
+and run:
+
+```bash
+bash ~/nixos-btw/activate.sh
+```
+
+### Everyday rebuild
+
+After setup, every change is one command:
+
+```bash
+bash ~/nixos-btw/activate.sh
+```
+
+It detects this machine, reuses or creates the matching host, and runs
+`nixos-rebuild switch`. It refuses to switch a host whose disk UUIDs do not
+match the current machine, so building the laptop config on the desktop cannot
+reformat or misconfigure anything.
 
 Useful options:
 
@@ -63,6 +95,16 @@ Useful options:
 bash ~/nixos-btw/activate.sh --list        # profiles + hosts + disk match
 bash ~/nixos-btw/activate.sh --detect      # show detected CPU/GPU/profile
 bash ~/nixos-btw/activate.sh --regenerate  # re-run nixos-generate-config
+```
+
+Manual clone alternative:
+
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+cd ~/nixos-btw
+bash install.sh          # existing NixOS, first machine only
+bash install.sh --fresh  # from the live ISO
+bash activate.sh         # every rebuild after that
 ```
 
 ## Current machines
@@ -96,6 +138,7 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 | --- | --- |
 | `flake.nix`, `flake.lock` | Inputs, host discovery, Home Manager wiring |
 | `activate.sh`, `install.sh` | Machine bootstrap and everyday rebuild |
+| `scripts/repo/fresh-install.sh` | Interactive `--fresh` whole-disk wizard (disk, filesystem, EFI, swap, install) |
 | `hosts/<name>/` | Per-machine settings, generated profile, disk config |
 | `profiles/` | CPU/GPU/form-factor profile definitions |
 | `modules/` | NixOS modules grouped by domain (`system/`, `hardware/`, `desktop/`, `gaming/`) |

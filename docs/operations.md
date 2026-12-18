@@ -11,29 +11,35 @@ Two scripts, two jobs. `install.sh` is for **setting up a machine once**;
 
 | Situation | Command |
 | --- | --- |
-| First time on an existing NixOS | `bash install.sh` |
-| Installing NixOS onto a mounted `/mnt` from the ISO | `bash install.sh --fresh` |
+| First time on an existing NixOS | one-liner below, or `bash install.sh` after cloning |
+| Fresh NixOS from the live ISO | one-liner below with `--fresh` |
+| Preview fresh install without changing disks | add `--fresh --dry-run` |
 | Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
 
-`install.sh` is a thin wrapper: on an existing system it installs the OpenCode
-skills and then calls `activate.sh`. It is **not** a second rebuild mechanism,
-and you do not need it again after setup. From then on, `activate.sh` alone is
-enough.
+`install.sh` is a thin wrapper: on an existing system it clones the repo if
+needed, installs the OpenCode skills, and calls `activate.sh`. It is **not** a
+second rebuild mechanism, and you do not need it again after setup. From then
+on, `activate.sh` alone is enough.
 
 First install on an existing NixOS:
 
 ```bash
-git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
-cd ~/nixos-btw
-bash install.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 ```
 
-Fresh install from the NixOS ISO (partition and mount `/mnt` first):
+Fresh install from the NixOS ISO:
 
 ```bash
-git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
-bash ~/nixos-btw/install.sh --fresh
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
+
+The `--fresh` wizard detects disks and prompts for the target disk, filesystem,
+EFI size, optional swap, username, and hostname. It partitions, formats,
+mounts, runs `nixos-install`, and cleans up automatically; nothing changes
+until `ERASE` is typed at the summary. No GParted or manual mounting is needed.
+Add `--dry-run` to preview the prompts and summary safely. See the
+[install guide](install.md#b-fresh-install-from-the-nixos-iso) for details,
+including the simple UEFI layouts supported by the wizard.
 
 ### Everyday rebuild
 
