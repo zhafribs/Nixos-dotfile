@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 Repo: ~/nixos-btw
-HEAD at writing: 36c845f
+HEAD at writing: e3e667d
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -17,7 +17,10 @@ This is the fast path for a fresh session. Read `README.md`,
 - First install can bootstrap from the public repo with
   `bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)`;
   `install.sh` clones to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`) and uses
-  `nix-shell -p git` when Git is missing; append `--fresh` on the live ISO.
+  `nix-shell -p git` when Git is missing; append `--fresh` on the live ISO for
+  the interactive whole-disk wizard in `scripts/repo/fresh-install.sh`
+  (disk, ext4/btrfs/xfs/f2fs, EFI, optional swap, username/hostname, automatic
+  partition/format/mount, ERASE confirmation; `--fresh --dry-run` previews).
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`

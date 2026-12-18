@@ -2,7 +2,7 @@
 # One-command installer for this NixOS config.
 #
 #   bash install.sh              # existing NixOS: install skills + switch
-#   bash install.sh --fresh      # from the ISO: install onto a mounted /mnt
+#   bash install.sh --fresh      # from the live ISO: interactive whole-disk install
 #   bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 #   bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 #
@@ -49,11 +49,13 @@ source "$REPO/scripts/lib.sh"
 
 usage() {
   cat <<'EOF'
-Usage: install.sh [--fresh]
+Usage: install.sh [--fresh] [--dry-run]
 
   (no option)  install the OpenCode skills, then rebuild this NixOS system
-  --fresh      install NixOS onto /mnt from the live ISO
-               (partition and mount /mnt yourself first)
+  --fresh      interactive fresh NixOS install from the live ISO:
+               choose disk, filesystem, EFI, swap, username and hostname;
+               partitions/formats/mounts automatically, then runs nixos-install
+  --dry-run    with --fresh: show the plan and prompts without touching disks
 EOF
 }
 
@@ -62,18 +64,27 @@ die() {
   exit 1
 }
 
-case "${1:-}" in
-  "" | --install) MODE=install ;;
-  --fresh) MODE=fresh ;;
-  -h | --help)
-    usage
-    exit 0
-    ;;
-  *)
-    usage
-    exit 2
-    ;;
-esac
+MODE=install
+DRY_RUN=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    "" | --install) MODE=install ;;
+    --fresh) MODE=fresh ;;
+    --dry-run) DRY_RUN=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+if [ "$DRY_RUN" = 1 ] && [ "$MODE" != fresh ]; then
+  die "--dry-run is only supported with --fresh"
+fi
 
 [ "$(id -u)" -ne 0 ] || die "Run this as your normal user, not root. The script uses sudo when needed."
 command -v nixos-rebuild >/dev/null 2>&1 || die "This is not NixOS. Boot the NixOS ISO first."
@@ -81,78 +92,9 @@ command -v sudo >/dev/null 2>&1 || die "sudo is missing."
 
 # ---------------------------------------------------------------- fresh ----
 if [ "$MODE" = fresh ]; then
-  [ -d /mnt/etc ] || die "/mnt is not a mounted NixOS root. Partition and mount it first."
-  [ -f "$REPO/flake.nix" ] || die "flake.nix not found in $REPO"
-
-  detect_hardware
-  profile="$DETECTED_PROFILE"
-  host="$profile"
-  if [ -d "$REPO/hosts/$host" ]; then
-    host="$profile-$(date +%Y%m%d-%H%M%S)"
-  fi
-
-  read -rp "Username for the new system [nixos]: " username
-  username="${username:-nixos}"
-  while ! valid_username "$username"; do
-    echo "Use letters, numbers, _ or -; max 32 characters." >&2
-    read -rp "Username for the new system [nixos]: " username
-    username="${username:-nixos}"
-  done
-
-  read -rp "Hostname for the new system [nixos-${profile}]: " hostname
-  hostname="${hostname:-nixos-${profile}}"
-  while ! valid_hostname "$hostname"; do
-    echo "Use letters, numbers or -; max 63 characters." >&2
-    read -rp "Hostname for the new system [nixos-${profile}]: " hostname
-    hostname="${hostname:-nixos-${profile}}"
-  done
-
-  echo
-  echo "Detected hardware: $profile"
-  echo "Install target:    /mnt"
-  echo "New user:          $username"
-  echo "Hostname:          $hostname"
-  echo "This writes NixOS to /mnt and does not partition anything."
-  read -rp "Continue? [y/N] " answer
-  case "$answer" in
-    y | Y | yes | YES) ;;
-    *) echo "Cancelled."; exit 1 ;;
-  esac
-
-  NIXOS_ROOT=/mnt MY_USERNAME="$username" MY_HOSTNAME="$hostname" \
-    bash "$REPO/scripts/repo/new-host.sh" "$host" "$profile"
-
-  echo
-  echo "Installing NixOS to /mnt ..."
-  sudo nixos-install --flake "path:$REPO#$host"
-
-  echo
-  echo "Set the login password for '$username':"
-  sudo nixos-enter --root /mnt -c "passwd '$username'"
-
-  # Keep the repo in the new user's home so the next step is a single command.
-  sudo mkdir -p "/mnt/home/$username"
-  sudo cp -a "$REPO" "/mnt/home/$username/nixos-btw"
-  sudo nixos-enter --root /mnt \
-    -c "chown -R '$username:users' '/home/$username/nixos-btw'" 2>/dev/null || true
-
-  # Copy the portable tokens so the first boot already has GitHub, Tailscale
-  # and OpenCode credentials.
-  if secrets_dir=$(ventoy_dir); then
-    for name in github_token tailscale_authkey opencode-auth.json opencode-go-usage; do
-      [ -f "$secrets_dir/secrets/$name" ] || continue
-      sudo install -Dm600 "$secrets_dir/secrets/$name" "/mnt/home/$username/.config/secrets/$name"
-    done
-    sudo nixos-enter --root /mnt \
-      -c "chown -R '$username:users' '/home/$username/.config/secrets'" 2>/dev/null || true
-  fi
-
-  echo
-  echo "NixOS is installed."
-  echo "1. Reboot and remove the USB."
-  echo "2. Log in as '$username'."
-  echo "3. Run: bash ~/nixos-btw/install.sh"
-  exit 0
+  fresh_args=("$REPO")
+  [ "$DRY_RUN" = 1 ] && fresh_args+=(--dry-run)
+  exec bash "$REPO/scripts/repo/fresh-install.sh" "${fresh_args[@]}"
 fi
 
 # -------------------------------------------------------------- install ----

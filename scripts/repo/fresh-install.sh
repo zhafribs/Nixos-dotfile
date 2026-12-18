@@ -1,0 +1,636 @@
+#!/usr/bin/env bash
+# Interactive whole-disk fresh NixOS installer for the live ISO.
+#
+#   bash scripts/repo/fresh-install.sh <repo-dir> [--dry-run]
+#
+# The wizard selects a target disk and creates GPT partitions, formats them,
+# mounts them, and runs nixos-install. Nothing is changed until ERASE is typed
+# at the summary; --dry-run stops after the summary.
+set -euo pipefail
+
+DRY_RUN=0
+REPO=""
+
+usage() {
+  cat <<'EOF'
+Usage: fresh-install.sh <repo-dir> [--dry-run]
+
+Interactive fresh NixOS install on a whole UEFI disk. Options: target disk,
+root filesystem, EFI partition size, optional swap partition, username, and
+hostname. Type 'b' to go back, 'r' to restart choices, or 'q' to cancel at
+any prompt. The disk is not modified until ERASE is typed at the summary.
+EOF
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY_RUN=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*)
+      echo "error: unknown option '$1'" >&2
+      usage >&2
+      exit 2
+      ;;
+    *)
+      [ -z "$REPO" ] || die "unexpected argument '$1'"
+      REPO="$1"
+      ;;
+  esac
+  shift
+done
+[ -n "$REPO" ] || {
+  usage >&2
+  exit 2
+}
+REPO="$(cd "$REPO" && pwd)"
+[ -f "$REPO/flake.nix" ] || die "flake.nix not found in $REPO"
+# shellcheck source=../lib.sh
+source "$REPO/scripts/lib.sh"
+
+SELECTED_DISK=""
+SELECTED_DISK_SIZE_BYTES=""
+SELECTED_DISK_DESCRIPTION=""
+ROOT_FS=""
+ESP_MIB=""
+SWAP_GIB=""
+NEW_USER=""
+NEW_HOST=""
+ROOT_PART=""
+ESP_PART=""
+SWAP_PART=""
+FRESH_MOUNTED_ROOT=0
+FRESH_MOUNTED_BOOT=0
+FRESH_SWAP_ACTIVE=0
+PREFETCHED_TOOLS=""
+CANDIDATE_DISKS=()
+
+cleanup_fresh() {
+  local rc=$?
+  set +e
+  if [ "$FRESH_MOUNTED_BOOT" = 1 ]; then
+    sudo umount /mnt/boot 2>/dev/null
+    FRESH_MOUNTED_BOOT=0
+  fi
+  if [ "$FRESH_MOUNTED_ROOT" = 1 ]; then
+    sudo umount /mnt 2>/dev/null
+    FRESH_MOUNTED_ROOT=0
+  fi
+  if [ "$FRESH_SWAP_ACTIVE" = 1 ] && [ -n "$SWAP_PART" ]; then
+    sudo swapoff "$SWAP_PART" 2>/dev/null
+    FRESH_SWAP_ACTIVE=0
+  fi
+  return "$rc"
+}
+trap cleanup_fresh EXIT
+
+run_tool() {
+  local pkg="$1" cmd="$2"
+  shift 2
+  if command -v "$cmd" >/dev/null 2>&1; then
+    sudo "$cmd" "$@"
+    return
+  fi
+  command -v nix-shell >/dev/null 2>&1 || die "missing '$cmd' and nix-shell is unavailable"
+  local cmdq
+  printf -v cmdq '%q ' "$cmd" "$@"
+  echo "Using temporary Nix package '$pkg' for $cmd ..."
+  nix-shell -p "$pkg" --run "sudo env PATH=\"\$PATH\" $cmdq"
+}
+
+prefetch_tool() {
+  local pkg="$1" cmd="$2"
+  if command -v "$cmd" >/dev/null 2>&1; then
+    return 0
+  fi
+  case " $PREFETCHED_TOOLS " in
+    *" $cmd "*) return 0 ;;
+  esac
+  command -v nix-shell >/dev/null 2>&1 || die "missing '$cmd' and nix-shell is unavailable (package '$pkg')"
+  echo "Providing missing '$cmd' via nix-shell -p $pkg ..."
+  if ! nix-shell -p "$pkg" --run "command -v $(printf '%q' "$cmd") >/dev/null"; then
+    die "could not provide '$cmd' from package '$pkg'"
+  fi
+  PREFETCHED_TOOLS="$PREFETCHED_TOOLS $cmd"
+}
+
+secure_boot_enabled() {
+  local file=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+  [ -r "$file" ] && [ "$(od -An -tu1 -j4 -N1 "$file" 2>/dev/null | tr -d ' ')" = 1 ]
+}
+
+network_ok() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS --max-time 8 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --spider --timeout=8 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
+
+ensure_network() {
+  if network_ok; then
+    echo "Network: ok"
+    return 0
+  fi
+  echo "No internet connection detected."
+  if command -v nmtui >/dev/null 2>&1; then
+    local answer
+    IFS= read -r -p "Open nmtui to connect now? [Y/n] " answer || exit 1
+    case "${answer:-y}" in
+      n | N | no | NO) ;;
+      *) sudo nmtui || true ;;
+    esac
+  fi
+  network_ok || die "internet is required for nixos-install and tool downloads; connect and rerun"
+  echo "Network: ok"
+}
+
+disk_is_live_media() {
+  local dev="$1"
+  lsblk -nrpo FSTYPE,LABEL,MOUNTPOINTS "$dev" 2>/dev/null |
+    grep -Eiq '(^|[[:space:]])(iso9660|squashfs)([[:space:]]|$)|/iso([^[:alnum:]]|$)|\.iso([^[:alnum:]]|$)|/run/initramfs([^[:alnum:]]|$)|/nix/(store|\.ro-store)|Ventoy'
+}
+
+disk_has_mounted_partitions() {
+  local dev="$1"
+  lsblk -nrpo MOUNTPOINTS "$dev" 2>/dev/null | grep -Eq '[^[:space:]]'
+}
+
+load_candidate_disks() {
+  CANDIDATE_DISKS=()
+  local dev
+  while IFS= read -r dev; do
+    [ -b "$dev" ] || continue
+    if disk_is_live_media "$dev"; then
+      continue
+    fi
+    CANDIDATE_DISKS+=("$dev")
+  done < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }')
+  if [ "${#CANDIDATE_DISKS[@]}" -eq 0 ]; then
+    echo "warning: no non-live disks detected; showing all disks." >&2
+    while IFS= read -r dev; do
+      [ -b "$dev" ] && CANDIDATE_DISKS+=("$dev")
+    done < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }')
+  fi
+  [ "${#CANDIDATE_DISKS[@]}" -gt 0 ] || die "no block disks found"
+}
+
+preflight() {
+  [ "$(id -u)" -ne 0 ] || die "run this as your normal user, not root"
+  [ -d /sys/firmware/efi ] || die "this installer needs the live ISO booted in UEFI mode"
+  local cmd
+  for cmd in sudo lsblk blkid findmnt mountpoint nixos-install nixos-generate-config nixos-enter awk tr od; do
+    command -v "$cmd" >/dev/null 2>&1 || die "required command '$cmd' is missing"
+  done
+  if secure_boot_enabled; then
+    echo "warning: Secure Boot appears enabled; the installed Limine bootloader may not boot until Secure Boot is disabled or signed." >&2
+  fi
+  if mountpoint -q /mnt; then
+    die "/mnt is already a mountpoint; unmount it before running this installer"
+  fi
+  if mountpoint -q /mnt/boot; then
+    die "/mnt/boot is already a mountpoint; unmount it before running this installer"
+  fi
+  ensure_network
+  detect_hardware
+}
+
+read_answer() {
+  local prompt="$1" var="$2" default="${3:-}" input
+  if [ -n "$default" ]; then
+    IFS= read -r -p "$prompt [$default]: " input || {
+      echo
+      exit 1
+    }
+  else
+    IFS= read -r -p "$prompt: " input || {
+      echo
+      exit 1
+    }
+  fi
+  case "$input" in
+    b | B | back)
+      echo
+      return 1
+      ;;
+    r | R | restart)
+      echo
+      return 2
+      ;;
+    q | Q | quit)
+      echo
+      echo "Cancelled. Nothing was changed."
+      exit 0
+      ;;
+  esac
+  [ -n "$input" ] || input="$default"
+  printf -v "$var" '%s' "$input"
+  return 0
+}
+
+choose_disk() {
+  load_candidate_disks
+  echo
+  echo "Available target disks:"
+  local i dev size model serial tran
+  for i in "${!CANDIDATE_DISKS[@]}"; do
+    dev="${CANDIDATE_DISKS[$i]}"
+    size=$(lsblk -dnpo SIZE "$dev" | xargs)
+    model=$(lsblk -dnpo MODEL "$dev" | xargs)
+    serial=$(lsblk -dnpo SERIAL "$dev" | xargs)
+    tran=$(lsblk -dnpo TRAN "$dev" | xargs)
+    printf '  %d) %s  %s  %s  %s  serial=%s' \
+      "$((i + 1))" "$dev" "${size:-?}" "${model:-unknown}" "${tran:-?}" "${serial:-unknown}"
+    if disk_has_mounted_partitions "$dev"; then
+      printf '  [mounted partitions]'
+    fi
+    printf '\n'
+  done
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Select disk number" answer
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -lt 1 ] || [ "$answer" -gt "${#CANDIDATE_DISKS[@]}" ]; then
+      echo "Enter a number from 1 to ${#CANDIDATE_DISKS[@]}."
+      continue
+    fi
+    dev="${CANDIDATE_DISKS[$((answer - 1))]}"
+    if disk_has_mounted_partitions "$dev"; then
+      echo "$dev has mounted partitions; unmount them first and choose again."
+      continue
+    fi
+    SELECTED_DISK="$dev"
+    SELECTED_DISK_SIZE_BYTES=$(lsblk -bdnpo SIZE "$dev" | tr -d '[:space:]')
+    size=$(lsblk -dnpo SIZE "$dev" | xargs)
+    model=$(lsblk -dnpo MODEL "$dev" | xargs)
+    SELECTED_DISK_DESCRIPTION="$dev ($size, ${model:-unknown})"
+    return 0
+  done
+}
+
+choose_root_fs() {
+  echo
+  echo "Root filesystem:"
+  echo "  1) ext4 (recommended)"
+  echo "  2) btrfs (single volume)"
+  echo "  3) xfs"
+  echo "  4) f2fs"
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Filesystem [1-4]" answer 1
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    case "$answer" in
+      1 | ext4) ROOT_FS=ext4; return 0 ;;
+      2 | btrfs) ROOT_FS=btrfs; return 0 ;;
+      3 | xfs) ROOT_FS=xfs; return 0 ;;
+      4 | f2fs) ROOT_FS=f2fs; return 0 ;;
+      *) echo "Choose 1, 2, 3, or 4." ;;
+    esac
+  done
+}
+
+choose_esp_mib() {
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "EFI system partition size in MiB" answer 1024
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -lt 256 ] || [ "$answer" -gt 4096 ]; then
+      echo "Use a whole number from 256 to 4096 MiB."
+      continue
+    fi
+    ESP_MIB="$answer"
+    return 0
+  done
+}
+
+disk_root_mib() {
+  local disk_mib=$((SELECTED_DISK_SIZE_BYTES / 1024 / 1024))
+  echo $((disk_mib - 1 - ESP_MIB - SWAP_GIB * 1024))
+}
+
+choose_swap_gib() {
+  echo "  (0 = no swap; b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Swap partition size in GiB" answer 8
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -gt 4096 ]; then
+      echo "Use a whole number from 0 to 4096 GiB."
+      continue
+    fi
+    SWAP_GIB="$answer"
+    local root_mib
+    root_mib=$(disk_root_mib)
+    if [ "$root_mib" -lt $((20 * 1024)) ]; then
+      echo "Root would be only $((root_mib / 1024)) GiB; choose a smaller swap/EFI partition so root is at least 20 GiB."
+      continue
+    fi
+    return 0
+  done
+}
+
+choose_username() {
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Username for the new system" answer nixos
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! valid_username "$answer"; then
+      echo "Use letters, numbers, _ or -; max 32 characters."
+      continue
+    fi
+    NEW_USER="$answer"
+    return 0
+  done
+}
+
+choose_hostname() {
+  local default_host="nixos-${DETECTED_PROFILE}"
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Hostname for the new system" answer "$default_host"
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! valid_hostname "$answer"; then
+      echo "Use letters, numbers or -; max 63 characters."
+      continue
+    fi
+    NEW_HOST="$answer"
+    return 0
+  done
+}
+
+print_summary() {
+  local size model serial
+  size=$(lsblk -dnpo SIZE "$SELECTED_DISK" | xargs)
+  model=$(lsblk -dnpo MODEL "$SELECTED_DISK" | xargs)
+  serial=$(lsblk -dnpo SERIAL "$SELECTED_DISK" | xargs)
+  echo
+  echo "============================================================"
+  echo " Fresh NixOS install summary"
+  echo "============================================================"
+  echo "Target disk:  $SELECTED_DISK  $size  ${model:-unknown}  serial=${serial:-unknown}"
+  echo "Partition 1:  ${ESP_MIB} MiB EFI (FAT32) -> /mnt/boot"
+  if [ "$SWAP_GIB" -gt 0 ]; then
+    echo "Partition 2:  ${SWAP_GIB} GiB Linux swap"
+    echo "Partition 3:  rest, ${ROOT_FS} -> /mnt"
+  else
+    echo "Partition 2:  rest, ${ROOT_FS} -> /mnt (no swap)"
+  fi
+  echo "Username:     $NEW_USER"
+  echo "Hostname:     $NEW_HOST"
+  echo "Hardware:     $DETECTED_PROFILE"
+  local mem_kb ram_gib
+  mem_kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
+  ram_gib=$(((mem_kb + 1024 * 1024 - 1) / 1024 / 1024))
+  if [ "$SWAP_GIB" -gt 0 ] && [ "$SWAP_GIB" -lt "$ram_gib" ]; then
+    echo "Note: swap ($SWAP_GIB GiB) is smaller than RAM (${ram_gib} GiB); hibernation may not work."
+  elif [ "$SWAP_GIB" -eq 0 ]; then
+    echo "Note: no swap partition; hibernation will be unavailable."
+  fi
+  echo
+  echo "THIS WILL ERASE ALL DATA ON $SELECTED_DISK."
+  echo "============================================================"
+}
+
+prefetch_plan_tools() {
+  [ "$DRY_RUN" = 1 ] && return 0
+  prefetch_tool parted parted
+  prefetch_tool parted partprobe
+  prefetch_tool dosfstools mkfs.fat
+  prefetch_tool util-linux mkswap
+  prefetch_tool util-linux swapon
+  case "$ROOT_FS" in
+    ext4) prefetch_tool e2fsprogs mkfs.ext4 ;;
+    btrfs) prefetch_tool btrfs-progs mkfs.btrfs ;;
+    xfs) prefetch_tool xfsprogs mkfs.xfs ;;
+    f2fs) prefetch_tool f2fs-tools mkfs.f2fs ;;
+  esac
+}
+
+confirm_summary() {
+  print_summary
+  prefetch_plan_tools
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer
+    IFS= read -r -p "Type ERASE to proceed: " answer || {
+      echo
+      exit 1
+    }
+    case "$answer" in
+      b | B | back) return 1 ;;
+      r | R | restart) return 2 ;;
+      q | Q | quit)
+        echo "Cancelled. Nothing was changed."
+        exit 0
+        ;;
+      ERASE)
+        if [ "$DRY_RUN" = 1 ]; then
+          echo "Dry run complete. No disk changes were made."
+          exit 0
+        fi
+        return 0
+        ;;
+      *) echo "Type ERASE to confirm, or b/r/q." ;;
+    esac
+  done
+}
+
+partition_path() {
+  local disk="$1" index="$2"
+  case "$disk" in
+    *[0-9]) printf '%sp%s\n' "$disk" "$index" ;;
+    *) printf '%s%s\n' "$disk" "$index" ;;
+  esac
+}
+
+partition_and_format() {
+  local esp_end=$((1 + ESP_MIB))
+  local root_start="$esp_end"
+  local root_index=2
+  local swap_start swap_end
+
+  ESP_PART=$(partition_path "$SELECTED_DISK" 1)
+  if [ "$SWAP_GIB" -gt 0 ]; then
+    SWAP_PART=$(partition_path "$SELECTED_DISK" 2)
+    ROOT_PART=$(partition_path "$SELECTED_DISK" 3)
+    root_index=3
+  else
+    SWAP_PART=""
+    ROOT_PART=$(partition_path "$SELECTED_DISK" 2)
+  fi
+
+  echo
+  echo "Partitioning $SELECTED_DISK (GPT) ..."
+  run_tool parted parted --script "$SELECTED_DISK" mklabel gpt
+  run_tool parted parted --script "$SELECTED_DISK" unit MiB mkpart NIXOS-ESP fat32 1 "$esp_end"
+  run_tool parted parted --script "$SELECTED_DISK" set 1 esp on
+  run_tool parted parted --script "$SELECTED_DISK" name 1 NIXOS-ESP
+  if [ "$SWAP_GIB" -gt 0 ]; then
+    swap_start="$esp_end"
+    swap_end=$((swap_start + SWAP_GIB * 1024))
+    run_tool parted parted --script "$SELECTED_DISK" unit MiB mkpart NIXOS-SWAP linux-swap "$swap_start" "$swap_end"
+    run_tool parted parted --script "$SELECTED_DISK" name 2 NIXOS-SWAP
+    root_start="$swap_end"
+  fi
+  run_tool parted parted --script "$SELECTED_DISK" unit MiB mkpart NIXOS-ROOT "$root_start" 100%
+  run_tool parted parted --script "$SELECTED_DISK" name "$root_index" NIXOS-ROOT
+  run_tool parted partprobe "$SELECTED_DISK"
+  if command -v udevadm >/dev/null 2>&1; then
+    sudo udevadm settle || true
+  fi
+
+  local _ ready
+  for _ in {1..40}; do
+    ready=1
+    [ -b "$ESP_PART" ] || ready=0
+    [ -b "$ROOT_PART" ] || ready=0
+    if [ "$SWAP_GIB" -gt 0 ] && [ ! -b "$SWAP_PART" ]; then
+      ready=0
+    fi
+    [ "$ready" = 1 ] && break
+    sleep 0.25
+  done
+  [ "$ready" = 1 ] || die "new partitions did not appear under $SELECTED_DISK"
+
+  echo "Formatting partitions ..."
+  run_tool dosfstools mkfs.fat -F 32 -n NIXOS-ESP "$ESP_PART"
+  if [ "$SWAP_GIB" -gt 0 ]; then
+    run_tool util-linux mkswap -L NIXOS-SWAP "$SWAP_PART"
+  fi
+  case "$ROOT_FS" in
+    ext4) run_tool e2fsprogs mkfs.ext4 -F -L NIXOS-ROOT "$ROOT_PART" ;;
+    btrfs) run_tool btrfs-progs mkfs.btrfs -f -L NIXOS-ROOT "$ROOT_PART" ;;
+    xfs) run_tool xfsprogs mkfs.xfs -f -L NIXOS-ROOT "$ROOT_PART" ;;
+    f2fs) run_tool f2fs-tools mkfs.f2fs -f -l NIXOS-ROOT "$ROOT_PART" ;;
+    *) die "unsupported root filesystem '$ROOT_FS'" ;;
+  esac
+}
+
+mount_target() {
+  if mountpoint -q /mnt; then
+    die "/mnt is already a mountpoint"
+  fi
+  if mountpoint -q /mnt/boot; then
+    die "/mnt/boot is already a mountpoint"
+  fi
+  sudo mkdir -p /mnt/boot
+  run_tool util-linux mount -t "$ROOT_FS" "$ROOT_PART" /mnt
+  FRESH_MOUNTED_ROOT=1
+  run_tool util-linux mount -t vfat "$ESP_PART" /mnt/boot
+  FRESH_MOUNTED_BOOT=1
+  if [ "$SWAP_GIB" -gt 0 ]; then
+    run_tool util-linux swapon "$SWAP_PART"
+    FRESH_SWAP_ACTIVE=1
+  fi
+}
+
+install_target() {
+  detect_hardware
+  local profile host
+  profile="$DETECTED_PROFILE"
+  host="$profile"
+  if [ -d "$REPO/hosts/$host" ]; then
+    host="$profile-$(date +%Y%m%d-%H%M%S)"
+  fi
+
+  NIXOS_ROOT=/mnt MY_USERNAME="$NEW_USER" MY_HOSTNAME="$NEW_HOST" \
+    bash "$REPO/scripts/repo/new-host.sh" "$host" "$profile"
+
+  echo
+  echo "Installing NixOS to /mnt ..."
+  sudo nixos-install --flake "path:$REPO#$host"
+
+  echo
+  echo "Set the login password for '$NEW_USER':"
+  sudo nixos-enter --root /mnt -c "passwd '$NEW_USER'"
+
+  sudo mkdir -p "/mnt/home/$NEW_USER"
+  sudo cp -a "$REPO" "/mnt/home/$NEW_USER/nixos-btw"
+  sudo nixos-enter --root /mnt \
+    -c "chown -R '$NEW_USER:users' '/home/$NEW_USER/nixos-btw'" 2>/dev/null || true
+
+  if secrets_dir=$(ventoy_dir); then
+    local name
+    for name in github_token tailscale_authkey opencode-auth.json opencode-go-usage; do
+      [ -f "$secrets_dir/secrets/$name" ] || continue
+      sudo install -Dm600 "$secrets_dir/secrets/$name" "/mnt/home/$NEW_USER/.config/secrets/$name"
+    done
+    sudo nixos-enter --root /mnt \
+      -c "chown -R '$NEW_USER:users' '/home/$NEW_USER/.config/secrets'" 2>/dev/null || true
+  fi
+
+  cleanup_fresh
+
+  echo
+  echo "NixOS is installed."
+  echo "1. Reboot and remove the USB."
+  echo "2. Log in as '$NEW_USER'."
+  echo "3. Run: bash ~/nixos-btw/activate.sh"
+}
+
+perform_install() {
+  partition_and_format
+  mount_target
+  install_target
+}
+
+main() {
+  preflight
+  local step=1 rc
+  while [ "$step" -le 7 ]; do
+    set +e
+    case "$step" in
+      1) choose_disk; rc=$? ;;
+      2) choose_root_fs; rc=$? ;;
+      3) choose_esp_mib; rc=$? ;;
+      4) choose_swap_gib; rc=$? ;;
+      5) choose_username; rc=$? ;;
+      6) choose_hostname; rc=$? ;;
+      7) confirm_summary; rc=$? ;;
+    esac
+    set -e
+    case "$rc" in
+      0) step=$((step + 1)) ;;
+      1)
+        if [ "$step" -gt 1 ]; then
+          step=$((step - 1))
+        fi
+        ;;
+      2)
+        step=1
+        SELECTED_DISK=""
+        SELECTED_DISK_SIZE_BYTES=""
+        SELECTED_DISK_DESCRIPTION=""
+        ROOT_FS=""
+        ESP_MIB=""
+        SWAP_GIB=""
+        NEW_USER=""
+        NEW_HOST=""
+        ;;
+      *) exit "$rc" ;;
+    esac
+  done
+  perform_install
+}
+
+main "$@"

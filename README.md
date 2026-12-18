@@ -28,16 +28,19 @@ One-line install on an existing NixOS (run as your normal user):
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 ```
 
-It clones the repo to `~/nixos-btw`, supplies Git temporarily via `nix-shell` if needed, creates the host for this machine, and activates it. From the live ISO with `/mnt` already partitioned and mounted, add `--fresh`:
+It clones the repo to `~/nixos-btw`, supplies Git temporarily via `nix-shell` if needed, creates the host for this machine, and activates it. From the live ISO, add `--fresh` for the interactive whole-disk installer (it erases the selected disk after confirmation):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
 
+It detects disks, asks for the target disk, root filesystem (`ext4`/`btrfs`/`xfs`/`f2fs`), EFI size, optional swap, username and hostname, then partitions, formats, mounts, and runs `nixos-install`. Use `--fresh --dry-run` to preview choices without touching a disk. Partitioning and mounting are automatic; GParted is not required.
+
 | Situation | Command |
 | --- | --- |
 | First time on an existing NixOS | one-liner above, or `bash install.sh` after cloning |
-| Installing NixOS onto a mounted `/mnt` from the ISO | one-liner with `--fresh`, or `bash install.sh --fresh` after cloning |
+| Fresh NixOS from the live ISO | one-liner with `--fresh`, or `bash install.sh --fresh` after cloning |
+| Preview fresh install without changes | add `--fresh --dry-run` |
 | Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
 
 Manual clone alternative:

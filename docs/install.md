@@ -72,6 +72,15 @@ If `~/nixos-btw` already exists, skip the first command.
 
 ## B. Fresh install from the NixOS ISO
 
+The `--fresh` installer is an interactive whole-disk wizard. It detects disks,
+asks what to do, and performs partitioning, formatting, swapping, mounting, and
+`nixos-install` itself. **It erases the disk you select**, so back up first.
+
+It supports simple UEFI layouts: EFI system partition, optional swap partition,
+and one root partition formatted as `ext4`, plain `btrfs`, `xfs`, or `f2fs`.
+Advanced layouts such as btrfs subvolumes, LUKS, LVM, RAID, or ZFS still need
+manual installation.
+
 ### 1. Make the USB
 
 1. Download the **NixOS 26.11 ISO** from <https://nixos.org/download>.
@@ -80,59 +89,47 @@ If `~/nixos-btw` already exists, skip the first command.
 
 ### 2. Connect to the internet
 
-On the live desktop, open a terminal and run:
+On the live desktop, open a terminal and run `nmtui` if Wi-Fi is needed, or use
+a wired connection. The installer also checks connectivity and offers to open
+`nmtui` if offline.
 
-```bash
-nmtui
-```
+### 3. Run the installer
 
-Pick your Wi-Fi, enter the password, then quit. A wired connection just works.
-
-### 3. Partition and mount the disk
-
-> **This erases the disk.** Back up anything you care about first.
-> Replace `/dev/nvme0n1` with your actual disk from `lsblk`.
-> This example is one UEFI disk with a 512 MB boot partition and the rest as
-> ext4 root. If you want LUKS, btrfs, LVM, or dual-boot, follow the
-> [NixOS manual](https://nixos.org/manual/nixos/stable/#sec-installation-manual)
-> instead; the installer only needs `/mnt` mounted.
-
-```bash
-lsblk
-```
-
-Find your disk, then run (example disk: `/dev/nvme0n1`):
-
-```bash
-sudo parted /dev/nvme0n1 -- mklabel gpt
-sudo parted /dev/nvme0n1 -- mkpart ESP fat32 1MiB 512MiB
-sudo parted /dev/nvme0n1 -- set 1 esp on
-sudo parted /dev/nvme0n1 -- mkpart root ext4 512MiB 100%
-
-sudo mkfs.fat -F 32 /dev/nvme0n1p1
-sudo mkfs.ext4 /dev/nvme0n1p2
-
-sudo mount /dev/nvme0n1p2 /mnt
-sudo mkdir -p /mnt/boot
-sudo mount /dev/nvme0n1p1 /mnt/boot
-```
-
-Check that `/mnt` is mounted:
-
-```bash
-findmnt /mnt
-```
-
-### 4. Get this repo and install
-
-With `/mnt` already partitioned and mounted, run:
+On the live desktop, open a terminal as the normal live user and run:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
 
-The one-liner clones the repo into the live environment first. If you prefer to
-inspect the repo before installing, clone it manually:
+The one-liner clones the repo into the live environment and starts the wizard.
+At every prompt you can type:
+
+- `b` to go back one step
+- `r` to restart the choices
+- `q` to cancel without changing anything
+
+The wizard asks for:
+
+1. Target disk (model, serial, size shown; live boot media excluded)
+2. Root filesystem: `ext4` default, plain `btrfs`, `xfs`, or `f2fs`
+3. EFI partition size in MiB
+4. Swap partition size in GiB (`0` = none)
+5. Username
+6. Hostname
+
+It then shows a summary and **does not touch the disk until you type `ERASE`**.
+After confirmation it creates a GPT layout, formats and mounts the partitions,
+activates swap if chosen, generates hardware configuration, runs
+`nixos-install`, asks you to set the login password, copies the repo to the new
+user’s home, and cleans up the mounts.
+
+To inspect the prompts and summary without modifying any disk:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --dry-run
+```
+
+If you prefer to clone manually first:
 
 ```bash
 nix-shell -p git
@@ -141,25 +138,11 @@ cd ~/nixos-btw
 bash install.sh --fresh
 ```
 
-Edit `local.nix` if your timezone or Git identity differs from the defaults.
-The installer prompts for the username and hostname below.
-
-If GitHub asks for a password, use a **personal access token**, not your
-account password.
-
-The installer:
-
-1. Detects your CPU/GPU.
-2. Asks for the username and hostname you want on the new system.
-3. Generates the hardware file for `/mnt`.
-4. Runs `nixos-install`.
-5. Asks you to set the new user's login password.
-6. Copies the repo into the new user's home.
-
 The hostname is stored in `hosts/<name>/default.nix`; it is not taken from
-`local.nix`.
+`local.nix`. Edit `local.nix` after installing if your Git identity or other
+personal defaults differ.
 
-### 5. Reboot
+### 4. Reboot
 
 ```bash
 sudo reboot
@@ -167,7 +150,7 @@ sudo reboot
 
 Remove the USB when the screen goes black. Log in as the user you chose.
 
-### 6. Finish
+### 5. Finish
 
 Open a terminal and run the everyday command from now on:
 
@@ -186,7 +169,8 @@ Reboot once more if the kernel or GPU driver changed. After this, use
 | Script | When to run it | What it does |
 | --- | --- | --- |
 | `install.sh` | **once**, on an existing NixOS | Installs the OpenCode skills, then calls `activate.sh`. |
-| `install.sh --fresh` | **once**, from the ISO with `/mnt` mounted | Generates the hardware file, `nixos-install`s, sets the password, copies the repo. Does not partition. |
+| `install.sh --fresh` | **once**, from the live ISO | Interactive disk/filesystem/swap/usernames prompts; partitions GPT, formats, mounts, generates hardware config, runs `nixos-install`, sets the password, copies the repo. Nothing changes before `ERASE`. |
+| `install.sh --fresh --dry-run` | to preview | Runs the prompts and summary without touching any disk. |
 | `activate.sh` | **every rebuild** after setup | Detects hardware, creates/reuses `hosts/<profile>`, runs `nixos-rebuild switch`. |
 | `scripts/system/clean-bootloaders.sh` | automatically from Limine's install hook | Removes GRUB/systemd-boot so Limine is the only bootloader. See [Bootloader](hosts.md#bootloader). |
 | `scripts/repo/opencode-skills.sh` | rarely, to update skills | Installs/updates the OpenCode skills and Ponytail. |
@@ -201,19 +185,27 @@ the last two matter once the machine is installed.
 
 **`git: command not found`**
 
-```bash
-nix-shell -p git
-```
+The one-line bootstrap supplies Git through `nix-shell -p git` when needed. If
+you are cloning manually, run `nix-shell -p git` first.
 
 **GitHub asks for a password and rejects it**
 
 Create a personal access token: GitHub → Settings → Developer settings →
 Personal access tokens. Use the token as the password.
 
-**`/mnt is not a mounted NixOS root`**
+**`this installer needs the live ISO booted in UEFI mode`**
 
-You skipped the partitioning step, or the mount failed. Run `findmnt /mnt` and
-go back to step 3.
+Reboot the USB and choose its UEFI boot entry.
+
+**`/mnt is already a mountpoint`**
+
+Unmount the old target before rerunning the wizard, for example
+`sudo umount -R /mnt`.
+
+**A target disk is rejected for mounted partitions**
+
+Unmount those partitions first, or select another disk. Never select the live
+USB or a disk whose data you want to keep.
 
 **The script says not to run as root**
 
