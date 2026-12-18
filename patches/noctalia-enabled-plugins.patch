@@ -1,0 +1,16 @@
+--- a/src/shell/settings/settings_content_plugins.cpp
++++ b/src/shell/settings/settings_content_plugins.cpp
+@@ -863,11 +863,11 @@
+     std::vector<scripting::PluginStatus> plugins;
+     plugins.reserve(ctx.plugins.size());
+     for (const auto& plugin : ctx.plugins) {
+-      if (plugin.materialized || plugin.enabled) {
++      if (plugin.enabled) {
+         plugins.push_back(plugin);
+       }
+     }
+-    // The update action covers every installed plugin, so count the badge before filtering.
++    // The update action covers every enabled plugin, so count the badge before filtering.
+     const int updatesAvailable =
+         static_cast<int>(std::ranges::count_if(plugins, &scripting::PluginStatus::updateAvailable));
+     const bool hasInstalledPlugins = !plugins.empty();

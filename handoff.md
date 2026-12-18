@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 Repo: ~/nixos-btw
-HEAD at writing: c686f27
+HEAD at writing: 8ac3c95
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -220,6 +220,9 @@ This is the fast path for a fresh session. Read `README.md`,
   (`noctalia-official-plugins`, `noctalia-community-plugins`) as `kind = "path"`
   sources in `home/noctalia.nix`; nothing is cloned or copied at runtime, so
   `nix flake update` plus a rebuild is what updates them.
+- `patches/noctalia-enabled-plugins.patch` is applied to the built-in Noctalia
+  package via `modules/desktop/noctalia.nix`: Settings → Plugins lists only
+  enabled plugins, while Browse Plugin Store still exposes every pinned plugin.
 
 ### Power management
 
