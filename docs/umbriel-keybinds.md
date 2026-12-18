@@ -67,7 +67,7 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Q` | Close window |
 | `Mod+Alt+Q` | Force-kill window |
 | `Mod+Shift+F` | Toggle fullscreen |
-| `Mod+Ctrl+V` | Toggle floating |
+| `Mod+Shift+V` | Toggle floating |
 | `Mod+Alt+P` | Pin above others |
 | `Mod+Alt+C` | Center floating window |
 | `Mod+F` | Maximize column |

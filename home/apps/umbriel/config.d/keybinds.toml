@@ -32,7 +32,7 @@
 "Mod+Down" = "window-focus-down"
 "Mod+grave" = "window-focus-last"
 "Mod+Shift+F" = "window-toggle-fullscreen"
-"Mod+Ctrl+V" = "window-toggle-floating"
+"Mod+Shift+V" = "window-toggle-floating"
 "Mod+Ctrl+Up" = "window-move-up"
 "Mod+Ctrl+Down" = "window-move-down"
 
