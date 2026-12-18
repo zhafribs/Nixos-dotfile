@@ -3,6 +3,8 @@
 #
 #   bash install.sh              # existing NixOS: install skills + switch
 #   bash install.sh --fresh      # from the ISO: install onto a mounted /mnt
+#   bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 #
 # Run as your normal user, not root. The script uses sudo when needed.
 set -euo pipefail
@@ -10,6 +12,38 @@ set -euo pipefail
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [ "$SCRIPT_DIR" = "${BASH_SOURCE[0]}" ] && SCRIPT_DIR="."
 REPO="$(cd "$SCRIPT_DIR" && pwd)"
+
+# When piped/process-substituted, clone the repo and re-run the local script.
+if [ ! -f "$REPO/flake.nix" ] || [ ! -f "$REPO/scripts/lib.sh" ]; then
+  [ "$(id -u)" -ne 0 ] || {
+    echo "error: Run this as your normal user, not root. The script uses sudo when needed." >&2
+    exit 1
+  }
+  REPO_URL="https://github.com/zhafribs/Nixos-dotfile.git"
+  REPO="${NIXOS_DOTFILES_DIR:-$HOME/nixos-btw}"
+  if [ ! -f "$REPO/flake.nix" ] || [ ! -f "$REPO/install.sh" ]; then
+    if [ -e "$REPO" ] && [ -n "$(ls -A "$REPO" 2>/dev/null || true)" ]; then
+      echo "error: '$REPO' exists but is not the Nixos-dotfile repo; move it aside or set NIXOS_DOTFILES_DIR." >&2
+      exit 1
+    fi
+    echo "Cloning Nixos-dotfile into $REPO ..."
+    if command -v git >/dev/null 2>&1; then
+      git clone "$REPO_URL" "$REPO"
+    elif command -v nix-shell >/dev/null 2>&1; then
+      printf -v quoted_repo '%q' "$REPO"
+      nix-shell -p git --run "git clone $REPO_URL $quoted_repo"
+    else
+      echo "error: git is missing and nix-shell is unavailable; install git first." >&2
+      exit 1
+    fi
+  fi
+  [ -f "$REPO/install.sh" ] || {
+    echo "error: '$REPO/install.sh' was not found after clone." >&2
+    exit 1
+  }
+  exec bash "$REPO/install.sh" "$@"
+fi
+
 # shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 

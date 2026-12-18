@@ -22,11 +22,25 @@ sudo rm /etc/nixos && sudo mv /etc/nixos.bak /etc/nixos
 
 ## Quick start
 
+One-line install on an existing NixOS (run as your normal user):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
+```
+
+It clones the repo to `~/nixos-btw`, supplies Git temporarily via `nix-shell` if needed, creates the host for this machine, and activates it. From the live ISO with `/mnt` already partitioned and mounted, add `--fresh`:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
+```
+
 | Situation | Command |
 | --- | --- |
-| First time on an existing NixOS | `bash install.sh` |
-| Installing NixOS onto a mounted `/mnt` from the ISO | `bash install.sh --fresh` |
+| First time on an existing NixOS | one-liner above, or `bash install.sh` after cloning |
+| Installing NixOS onto a mounted `/mnt` from the ISO | one-liner with `--fresh`, or `bash install.sh --fresh` after cloning |
 | Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
+
+Manual clone alternative:
 
 ```bash
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw

@@ -16,8 +16,17 @@ that.** `install.sh` only installs the OpenCode skills and then calls
 
 ## A. Existing NixOS
 
-Open a terminal and copy-paste these three commands. If `git` is missing, run
-`nix-shell -p git` first.
+Open a terminal as your normal user and run:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
+```
+
+This clones the repo to `~/nixos-btw` (using `nix-shell -p git` if `git` is
+missing), then runs the installer below. Set `NIXOS_DOTFILES_DIR=/path` to
+clone somewhere else.
+
+Or clone manually first:
 
 ```bash
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
@@ -114,11 +123,22 @@ Check that `/mnt` is mounted:
 findmnt /mnt
 ```
 
-### 4. Get this repo
+### 4. Get this repo and install
+
+With `/mnt` already partitioned and mounted, run:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
+```
+
+The one-liner clones the repo into the live environment first. If you prefer to
+inspect the repo before installing, clone it manually:
 
 ```bash
 nix-shell -p git
 git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+cd ~/nixos-btw
+bash install.sh --fresh
 ```
 
 Edit `local.nix` if your timezone or Git identity differs from the defaults.
@@ -127,14 +147,7 @@ The installer prompts for the username and hostname below.
 If GitHub asks for a password, use a **personal access token**, not your
 account password.
 
-### 5. Install
-
-```bash
-cd ~/nixos-btw
-bash install.sh --fresh
-```
-
-The script:
+The installer:
 
 1. Detects your CPU/GPU.
 2. Asks for the username and hostname you want on the new system.
@@ -146,7 +159,7 @@ The script:
 The hostname is stored in `hosts/<name>/default.nix`; it is not taken from
 `local.nix`.
 
-### 6. Reboot
+### 5. Reboot
 
 ```bash
 sudo reboot
@@ -154,7 +167,7 @@ sudo reboot
 
 Remove the USB when the screen goes black. Log in as the user you chose.
 
-### 7. Finish
+### 6. Finish
 
 Open a terminal and run the everyday command from now on:
 

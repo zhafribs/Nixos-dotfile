@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 Repo: ~/nixos-btw
-HEAD at writing: c686f27
+HEAD at writing: 36c845f
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
@@ -14,6 +14,10 @@ This is the fast path for a fresh session. Read `README.md`,
 
 - NixOS 26.11, Umbriel + Niri + built-in Noctalia 5.6.0 (no Noctalia flake
   input). Flake at `~/nixos-btw`.
+- First install can bootstrap from the public repo with
+  `bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)`;
+  `install.sh` clones to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`) and uses
+  `nix-shell -p git` when Git is missing; append `--fresh` on the live ISO.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
