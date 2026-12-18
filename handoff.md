@@ -64,12 +64,9 @@ This is the fast path for a fresh session. Read `README.md`,
   `|| true` so they cannot block a switch. The old per-host
   `cleanStaleSystemdBootEntries` activation script was removed. `efibootmgr` is in `modules/system/packages.nix` for inspection.
 - Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
-  F.24), NVIDIA proprietary taint (laptop Pascal needs `open = false`; the
-  open modules refuse GP107 with `does not include the required GPU`, so keep
-  them off; desktop Ada now uses `open = false` while testing whether the
-  proprietary module avoids NVIDIA/open-gpu-kernel-modules#1691, an open
-  620.73.04 panic in `mapIterRange_IMPL` via `_semsurfEventCallback`; LTS and
-  Stable kernels also hung, so keep Zen), CPU mitigations, CUPS
+  F.24), NVIDIA proprietary taint on Pascal (`open = false`; the open modules
+  were tested and refuse GP107 with `does not include the required GPU`, so
+  keep them off; desktop Ada uses open modules), CPU mitigations, CUPS
   policy/Colord, keyring daemon
   duplicate-start, accounts/systemd-homed, NetworkManager. `systemctl --failed`
   is empty.
