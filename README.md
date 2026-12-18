@@ -79,9 +79,24 @@ the first reboot, log in and run `bash ~/nixos-btw/activate.sh`.
 ## Everyday rebuild
 
 <details markdown="1">
-<summary>Show rebuild commands and options</summary>
+<summary>Show fish commands, rebuild options, and logging</summary>
 
-After setup, every change is one command:
+Fish shell commands from `home/cli.nix`:
+
+| Command | What it does |
+| --- | --- |
+| `rebuild` | Rebuild and switch this machine using `activate.sh` |
+| `update` | Update pinned PhoneBox/MailCraft packages and flake inputs, then rebuild |
+| `pull` | `git status`, `git pull --ff-only`, then rebuild |
+| `push` | Commit all repo changes with `git-sync.sh` and push |
+| `fix [prompt]` | Maintenance agent: uses prompt, else `last-failure.log`, else repo verification; never switches or pushes |
+| `clean` | `nh clean all --keep-since 7d --keep 3` |
+
+`rebuild`, `update`, `pull`, and `push` log to `~/.cache/nixos-btw/last.log`;
+a failed run is copied to `last-failure.log`. Shell aliases: `cat` → `bat`,
+`top` → `btop`.
+
+The underlying command works outside fish too:
 
 ```bash
 bash ~/nixos-btw/activate.sh

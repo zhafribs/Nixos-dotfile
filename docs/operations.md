@@ -43,7 +43,22 @@ including the simple UEFI layouts supported by the wizard.
 
 ### Everyday rebuild
 
-After the first install, every change is one command:
+Fish shell commands from `home/cli.nix`:
+
+| Command | What it does |
+| --- | --- |
+| `rebuild` | Rebuild and switch this machine through `activate.sh` |
+| `update` | Update pinned PhoneBox/MailCraft packages and flake inputs, then rebuild |
+| `pull` | Run `git status`, `git pull --ff-only`, then rebuild |
+| `push` | Commit all repo changes with `scripts/repo/git-sync.sh` and push |
+| `fix [prompt]` | Maintenance agent: prompt, else `last-failure.log`, else repo verification; does not switch or push |
+| `clean` | `nh clean all --keep-since 7d --keep 3` |
+
+`rebuild`, `update`, `pull`, and `push` write to
+`~/.cache/nixos-btw/last.log`; a failed run is copied to `last-failure.log`.
+Shell aliases: `cat` → `bat`, `top` → `btop`.
+
+The underlying rebuild command works outside fish too:
 
 ```bash
 bash ~/nixos-btw/activate.sh
@@ -73,12 +88,12 @@ laptop config on the desktop cannot reformat or misconfigure anything.
 update
 ```
 
-That checks the latest stable PhoneBox PC agent release, updates the pinned
-package if needed, refreshes the flake inputs, and rebuilds. The manual
-equivalent is:
+That updates the pinned PhoneBox agent and MailCraft packages when needed,
+refreshes the flake inputs, and rebuilds. The manual equivalent is:
 
 ```bash
 bash ~/nixos-btw/scripts/repo/update-phonebox.sh
+bash ~/nixos-btw/scripts/repo/update-mailcraft.sh
 nix flake update --flake ~/nixos-btw
 bash ~/nixos-btw/activate.sh
 ```

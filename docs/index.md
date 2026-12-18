@@ -81,7 +81,24 @@ bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/
 ## Everyday rebuild
 
 <details markdown="1">
-<summary>Show rebuild command</summary>
+<summary>Show fish commands, rebuild options, and logging</summary>
+
+Fish shell commands from `home/cli.nix`:
+
+| Command | What it does |
+| --- | --- |
+| `rebuild` | Rebuild and switch this machine |
+| `update` | Update PhoneBox/MailCraft pins and flake inputs, then rebuild |
+| `pull` | Fast-forward pull, then rebuild |
+| `push` | Commit all repo changes and push |
+| `fix [prompt]` | Maintenance agent using prompt, last failure log, or repo verification |
+| `clean` | `nh clean all --keep-since 7d --keep 3` |
+
+`rebuild`, `update`, `pull`, and `push` log to
+`~/.cache/nixos-btw/last.log`; failures are copied to `last-failure.log`.
+Aliases: `cat` → `bat`, `top` → `btop`.
+
+Outside fish:
 
 ```bash
 bash ~/nixos-btw/activate.sh
