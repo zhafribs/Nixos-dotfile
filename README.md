@@ -3,80 +3,83 @@
 [![check](https://github.com/zhafribs/Nixos-dotfile/actions/workflows/check.yml/badge.svg)](https://github.com/zhafribs/Nixos-dotfile/actions/workflows/check.yml)
 [Documentation](https://zhafribs.github.io/Nixos-dotfile/)
 
-Portable, per-machine NixOS configuration. A **profile** describes the CPU,
-GPU and form factor; `activate.sh` detects the current machine, writes the
-matching profile into a host folder, and builds it. Only the hardware that is
-actually present is enabled.
+Portable, per-machine NixOS configuration. A profile describes the CPU, GPU,
+and form factor; `activate.sh` detects this machine, writes the matching host,
+and builds only what is present.
 
-> **First time here?** Read **[docs/install.md](docs/install.md)**. It is
-> written for a normal user: copy-paste steps for an existing NixOS install or
-> a fresh ISO install, with no Nix knowledge assumed.
+> This folder (`~/nixos-btw`) is the single source of truth. `/etc/nixos` is
+> not used.
 
-This folder (`~/nixos-btw`) is the single source of truth. It is a normal flake
-workflow: `/etc/nixos` is **not used** and can stay untouched. If an earlier
-version of this setup symlinked `/etc/nixos` here, restore it once:
+**Contents:** [Existing NixOS](#existing-nixos) · [Fresh NixOS from the live USB](#fresh-nixos-from-the-live-usb) · [Everyday rebuild](#everyday-rebuild) · [Machines and desktop](#machines-and-desktop) · [Repository map](#repository-map) · [Documentation](#documentation) · [Verification](#verification)
 
-```bash
-sudo rm /etc/nixos && sudo mv /etc/nixos.bak /etc/nixos
-```
+## Existing NixOS
 
-## Install
+<details markdown="1">
+<summary>Show the one-line install</summary>
 
-Run these commands as your normal user, not root. The scripts call `sudo` when
-needed.
-
-### Existing NixOS
+Run as your normal user, not root:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 ```
 
-This clones the repo to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`), temporarily
-provides Git through `nix-shell` if it is missing, detects the CPU/GPU, creates
-the matching host directory, installs the OpenCode skills, and runs
-`nixos-rebuild switch`.
+Clones the repo to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`), temporarily provides
+Git through `nix-shell` if missing, detects CPU/GPU, creates the host directory,
+installs the OpenCode skills, and runs `nixos-rebuild switch`.
 
-### Fresh NixOS from the live USB
+Manual clone alternative:
 
-Boot the NixOS 26.11 ISO in **UEFI mode**, connect to the internet, and open a
-terminal on the live desktop:
+```bash
+git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
+cd ~/nixos-btw
+bash install.sh
+```
+
+</details>
+
+## Fresh NixOS from the live USB
+
+<details markdown="1">
+<summary>Show the fresh-install wizard</summary>
+
+> **Warning:** this erases the disk you select. Nothing is written until you
+> type `ERASE` at the final summary.
+
+Boot the NixOS 26.11 ISO in **UEFI mode**, connect to the internet, and run:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
 
-> **Warning:** `--fresh` erases the disk you select. Back up anything important
-> first. Nothing is written until you type `ERASE` at the final summary.
+The wizard asks for:
 
-No GParted or manual partitioning/mounting is needed. The wizard asks for:
-
-1. Target disk (model, serial, and size shown; live boot media excluded)
+1. Target disk (model, serial, size shown; live media excluded)
 2. Root filesystem: `ext4` (default), plain `btrfs`, `xfs`, or `f2fs`
 3. EFI partition size in MiB
 4. Swap partition size in GiB (`0` = none)
 5. Username and hostname
 
-At every prompt, `b` goes back, `r` restarts the choices, and `q` cancels
-without changing anything. After `ERASE` it creates a GPT layout, formats and
-mounts the partitions, activates swap if chosen, generates the hardware config,
-runs `nixos-install`, lets you set the login password, copies the repo to the
-new user's home, and cleans up the mounts.
+At every prompt, `b` goes back, `r` restarts, and `q` cancels safely. After
+confirmation it creates GPT partitions, formats and mounts them, activates
+swap if chosen, generates hardware config, runs `nixos-install`, sets the login
+password, copies the repo into the new home, and cleans up mounts.
 
-Preview the wizard and summary without touching a disk:
+No GParted or manual partitioning/mounting is needed. Preview without touching
+a disk:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --dry-run
 ```
 
-The fresh wizard is intended for simple UEFI layouts. Btrfs subvolumes, LUKS,
-LVM, RAID, and ZFS still need a manual install. After the first reboot, log in
-and run:
+Btrfs subvolumes, LUKS, LVM, RAID, and ZFS still need a manual install. After
+the first reboot, log in and run `bash ~/nixos-btw/activate.sh`.
 
-```bash
-bash ~/nixos-btw/activate.sh
-```
+</details>
 
-### Everyday rebuild
+## Everyday rebuild
+
+<details markdown="1">
+<summary>Show rebuild commands and options</summary>
 
 After setup, every change is one command:
 
@@ -86,10 +89,7 @@ bash ~/nixos-btw/activate.sh
 
 It detects this machine, reuses or creates the matching host, and runs
 `nixos-rebuild switch`. It refuses to switch a host whose disk UUIDs do not
-match the current machine, so building the laptop config on the desktop cannot
-reformat or misconfigure anything.
-
-Useful options:
+match the current machine.
 
 ```bash
 bash ~/nixos-btw/activate.sh --list        # profiles + hosts + disk match
@@ -97,17 +97,12 @@ bash ~/nixos-btw/activate.sh --detect      # show detected CPU/GPU/profile
 bash ~/nixos-btw/activate.sh --regenerate  # re-run nixos-generate-config
 ```
 
-Manual clone alternative:
+</details>
 
-```bash
-git clone https://github.com/zhafribs/Nixos-dotfile.git ~/nixos-btw
-cd ~/nixos-btw
-bash install.sh          # existing NixOS, first machine only
-bash install.sh --fresh  # from the live ISO
-bash activate.sh         # every rebuild after that
-```
+## Machines and desktop
 
-## Current machines
+<details markdown="1">
+<summary>Show current machines and desktop stack</summary>
 
 | Host / config | Hostname | CPU | GPU | Form |
 | --- | --- | --- | --- | --- |
@@ -117,55 +112,64 @@ bash activate.sh         # every rebuild after that
 The laptop uses PRIME render offload; games render on the dGPU. Details and
 tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 
-## Desktop
-
-- **Compositors:** Umbriel (Wayland) is the default greeter session; Niri is
-  also enabled on both hosts via `my.compositors.niri.enable`. Noctalia
-  provides the bar, launcher, notifications, lock screen, and OSD.
-- **Settings GUIs:** `umbriel-settings` (`zhafribs/umbriel-settings`) and
-  `niri-settings` (`zhafribs/niri-settings`, the C++ Noctalia UI 5.6 Niri
-  settings app covering the full Niri 26.04 config schema plus displays and
-  KDL lists).
-  `Mod+Shift+Z` opens the matching settings window in each session.
+- **Compositors:** Umbriel is the default greeter session; Niri is also
+  enabled. Noctalia provides the bar, launcher, notifications, lock screen, and
+  OSD.
+- **Settings GUIs:** `umbriel-settings` and `niri-settings` (Noctalia UI 5.6).
+  `Mod+Shift+Z` opens the matching settings window.
 - **File manager:** Luciole, themed from Noctalia's palette.
-- **Session entry:** `home/apps/umbriel/` and `home/apps/noctalia/`.
-- **Niri:** configured in `modules/compositors/niri.nix` and `home/niri/`; its
-  keymap mirrors Umbriel where Niri has equivalent actions.
+- **Session config:** `home/apps/umbriel/`, `home/apps/noctalia/`, and
+  `modules/compositors/niri.nix` plus `home/niri/`.
+
+</details>
 
 ## Repository map
+
+<details markdown="1">
+<summary>Show repository layout</summary>
 
 | Path | What it is |
 | --- | --- |
 | `flake.nix`, `flake.lock` | Inputs, host discovery, Home Manager wiring |
 | `activate.sh`, `install.sh` | Machine bootstrap and everyday rebuild |
-| `scripts/repo/fresh-install.sh` | Interactive `--fresh` whole-disk wizard (disk, filesystem, EFI, swap, install) |
+| `scripts/repo/fresh-install.sh` | Interactive `--fresh` whole-disk wizard |
 | `hosts/<name>/` | Per-machine settings, generated profile, disk config |
 | `profiles/` | CPU/GPU/form-factor profile definitions |
-| `modules/` | NixOS modules grouped by domain (`system/`, `hardware/`, `desktop/`, `gaming/`) |
+| `modules/` | NixOS modules grouped by domain |
 | `home/` | Home Manager modules and app dotfiles (`home/apps/`) |
 | `pkgs/` | Locally packaged or patched applications |
-| `scripts/` | Maintenance, system, and user CLI scripts (see `scripts/README.md`) |
+| `scripts/` | Maintenance, system, and user CLI scripts |
 | `assets/` | Wallpapers and theme data |
-| `docs/` | Architecture, operations, desktop, and reference docs |
-| `handoff.md` | Live state for the next session: known issues, pending checks |
-| `AGENTS.md`, `CONTRIBUTING.md` | Rules for agent contributors and new developers |
+| `docs/` | Guides and reference docs |
+| `handoff.md` | Live state for the next session |
+| `AGENTS.md`, `CONTRIBUTING.md` | Rules for agent contributors |
+
+</details>
 
 ## Documentation
 
-- [Install guide](docs/install.md) — first install or reinstall step by step.
-- [Architecture](docs/ARCHITECTURE.md) — module map and import hubs.
-- [Where to edit](docs/where-to-edit.md) — task-to-file lookup.
-- [Hosts and boot](docs/hosts.md) — profiles, hardware, Limine, tailnet, secrets.
-- [Operations](docs/operations.md) — rebuild, update, troubleshooting, migration.
-- [Desktop, theming, apps, gaming](docs/desktop.md) — dotfiles, Umbriel/Noctalia, gaming, printing.
-- [OpenCode](docs/opencode.md) — skills and maintenance-agent commands.
-- [Umbriel keybinds](docs/umbriel-keybinds.md) — keybind formula and current map.
-- [RustDesk unattended](docs/rustdesk.md) — DRM/KMS capture, uinput, sudo shim.
-- [Printing notes](docs/printing.md) — Brother MFC-J3540DW driver and 600 dpi test.
-- [Inspiration](docs/inspiration.md) — reference NixOS, Niri, and Noctalia setups.
-- [Contributing](CONTRIBUTING.md) — verification commands and workflow.
+<details markdown="1">
+<summary>Show documentation links</summary>
+
+- [Install guide](docs/install.md) — first install, fresh ISO, troubleshooting
+- [Architecture](docs/ARCHITECTURE.md) — module map and import hubs
+- [Where to edit](docs/where-to-edit.md) — task-to-file lookup
+- [Hosts and boot](docs/hosts.md) — profiles, Limine, tailnet, secrets
+- [Operations](docs/operations.md) — rebuild, update, troubleshooting
+- [Desktop, theming, apps, gaming](docs/desktop.md) — dotfiles, Umbriel, Noctalia
+- [OpenCode](docs/opencode.md) — skills and maintenance-agent commands
+- [Umbriel keybinds](docs/umbriel-keybinds.md) — keybind formula and map
+- [RustDesk](docs/rustdesk.md) — DRM/KMS capture, uinput, sudo shim
+- [Printing](docs/printing.md) — Brother MFC-J3540DW notes
+- [Inspiration](docs/inspiration.md) — reference NixOS, Niri, Noctalia setups
+- [Contributing](CONTRIBUTING.md) — verification and workflow
+
+</details>
 
 ## Verification
+
+<details markdown="1">
+<summary>Show verification commands</summary>
 
 ```bash
 nix fmt
@@ -176,3 +180,5 @@ nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full checklist and commit rules.
+
+</details>
