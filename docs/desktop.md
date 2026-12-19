@@ -130,8 +130,8 @@ local-state file). The Displays page also has an **Auto max**
 button for the highest refresh at the current resolution. With no mode,
 Umbriel uses the monitor's preferred one and the greeter leaves the refresh
 alone; after a pick in `umbriel-settings` or Noctalia's monitor widget, run
-`rebuild` to update the greeter and Niri output files (Umbriel itself reloads
-the mode immediately).
+`rebuild` to update the Niri output file (Umbriel itself reloads the mode
+immediately, and the greeter picks the new rate at its next start).
 
 Niri uses the Noctalia **Niri Displays** plugin (`raycursive/niri-displays`) in
 the bar and panel; its bar widget shows the output's refresh rate (for example
@@ -150,10 +150,15 @@ That file is local state and is gitignored, so widget picks never dirty the
 flake source tree or cause nix-direnv narHash mismatches. On a fresh clone,
 Home Manager activation seeds `outputs.local.toml` from the tracked
 `outputs.toml` default; edit the local file directly for machine-specific
-changes. The Noctalia greeter reads the tracked `outputs.toml` at build time,
-not the local state; hosts that pick a non-preferred local refresh rate can set
-`services.displayManager.noctalia-greeter.settings.output.refresh_rate`
-(`intel-nvidia` pins `HDMI-A-1:75.003`).
+changes. The Noctalia Greeter matches the session without a per-host setting:
+before greetd starts, `scripts/system/greeter-config.py` (as
+`systemd.services.greetd.preStart`) renders
+`/var/lib/noctalia-greeter/greeter.toml` from the Nix base settings plus the
+per-output refresh rates in `outputs.local.toml` (read through
+`~/.config/umbriel/umbriel-outputs.toml`), so every host's login screen uses
+the refresh rate its session picked. A host can still pin one explicitly with
+`services.displayManager.noctalia-greeter.settings.output.refresh_rate`, which
+wins over the session mode.
 
 Focus follows the mouse, which may scroll the view up to 30% of the screen
 width to bring a partially visible window into focus

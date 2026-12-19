@@ -108,6 +108,16 @@ This is the fast path for a fresh session. Read `README.md`,
   measured per boot, gates nothing); store optimisation is a weekly
   `nix.optimise` pass instead of `auto-optimise-store` on every rebuild;
   `nix.settings.download-buffer-size` is 256 MiB.
+- Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
+  tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
+  `scripts/system/greeter-config.py`, writing
+  `/var/lib/noctalia-greeter/greeter.toml` from the Nix base settings
+  (`greeter-base.toml`) plus the per-output refresh rates in
+  `outputs.local.toml` (via `~/.config/umbriel/umbriel-outputs.toml`). No
+  per-host pin: the login screen follows the session's picked modes and keeps
+  the EDID preferred mode when none is pinned. An explicit
+  `services.displayManager.noctalia-greeter.settings.output.refresh_rate` still
+  wins.
 - Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
   F.24), NVIDIA proprietary taint on Pascal (`open = false`; the open modules
   were tested and refuse GP107 with `does not include the required GPU`, so
@@ -481,8 +491,7 @@ bash -n activate.sh scripts/*.sh
   OpenCode is primary.
 - Hostnames stay `nixos-home`/`nixos-work`; hardware UUIDs are per host.
 - `fresh-install.sh` regenerates the host's `default.nix`; re-apply hand-added
-  per-host settings after a reinstall (desktop: `compositors.niri.enable = true`,
-  greeter `output.refresh_rate = "HDMI-A-1:75.003"` for the login screen's 75 Hz).
+  per-host settings after a reinstall (desktop: `compositors.niri.enable = true`).
 - PhoneBox UI page/setting/shortcut edits revert on the next rebuild.
 - Changing wallpaper is manual: run `scripts/system/sync-wallpaper.sh` to capture it,
   then `rebuild` to regenerate the Stylix palette, then `push`; on the laptop

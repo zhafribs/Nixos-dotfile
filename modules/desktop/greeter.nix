@@ -5,43 +5,46 @@
   pkgs,
   ...
 }: let
-  # The Noctalia "monitor" widget writes the picked mode into the Umbriel
-  # outputs include, so the greeter can start in the same refresh rate instead
-  # of changing it at login. With no [output.*] mode in that file, the greeter
-  # keeps the monitor's preferred mode.
-  umbrielOutputs =
-    (builtins.fromTOML (builtins.readFile ../../home/apps/umbriel/config.d/outputs.toml)).output
-    or {};
-  refreshRate = mode: let
-    m = builtins.match "([0-9]+)x([0-9]+)@([0-9]+(\\.[0-9]+)?)" mode;
+  greeterUser = config.services.greetd.settings.default_session.user;
+  greeterGroup = let
+    g = config.users.users.${greeterUser}.group or "";
   in
-    if m == null
-    then null
-    else builtins.elemAt m 2;
-  refreshRates = builtins.concatStringsSep "; " (builtins.concatLists (
-    lib.mapAttrsToList (name: output: let
-      hz = refreshRate (output.mode or "");
-    in
-      lib.optional (hz != null) "${name}:${hz}")
-    umbrielOutputs
-  ));
+    if g != ""
+    then g
+    else "greeter";
+
+  # Base declarative settings (keyboard, cursor, default session). The refresh
+  # rate is not baked in: the greeter-config hook layers the session's own
+  # per-output modes from the machine-local outputs state before greetd starts,
+  # so any host follows whatever the monitor widget / Umbriel Settings / Niri
+  # Displays picked and keeps the EDID preferred mode when nothing is pinned.
+  baseToml = (pkgs.formats.toml {}).generate "greeter-base.toml" config.services.displayManager.noctalia-greeter.settings;
 in {
   services.displayManager.noctalia-greeter = {
     enable = true;
-    settings =
-      {
-        keyboard.layout = config.my.keyboardLayout;
-        keyboard.numlock = true;
-        session.default = "umbriel";
-      }
-      // lib.optionalAttrs (refreshRates != "") {
-        output.refresh_rate = refreshRates;
-      };
+    settings = {
+      keyboard.layout = config.my.keyboardLayout;
+      keyboard.numlock = true;
+      session.default = "umbriel";
+    };
     cursorTheme = {
       package = pkgs.bibata-cursors;
       name = "Bibata-Modern-Ice";
     };
   };
+
+  # The stock module materializes greeter.toml as a build-time tmpfiles L+
+  # symlink. Replace that with the regular file the preStart hook rewrites from
+  # base settings plus the current session refresh rates.
+  systemd.tmpfiles.settings."10-noctalia-greeter"."/var/lib/noctalia-greeter/greeter.toml" = lib.mkForce {};
+
+  systemd.services.greetd.preStart = ''
+    ${pkgs.python3}/bin/python3 ${../../scripts/system/greeter-config.py} \
+      ${baseToml} \
+      /var/lib/noctalia-greeter/greeter.toml \
+      ${greeterUser} ${greeterGroup} \
+      ${config.users.users.${config.my.username}.home}/.config/umbriel/umbriel-outputs.toml
+  '';
 
   # The Umbriel compositor, session package, systemd units, and portal backend
   # are installed by modules/compositors/umbriel.nix via programs.umbriel.

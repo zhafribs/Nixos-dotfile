@@ -19,9 +19,4 @@
     # rebuilds only re-sign.
     boot.secureBoot = true;
   };
-
-  # Match the machine-local HDMI mode so the greeter and Umbriel use the same
-  # 75 Hz refresh rate instead of switching at login. The tracked outputs.toml
-  # has no mode, so the greeter would otherwise keep the panel's preferred 60 Hz.
-  services.displayManager.noctalia-greeter.settings.output.refresh_rate = "HDMI-A-1:75.003";
 }
