@@ -82,9 +82,11 @@ This is the fast path for a fresh session. Read `README.md`,
   nixpkgs still ships the Python Limine installer; `enableNg` (Rust) lands
   after our pin (nixpkgs#493017), switch when the flake bump brings it.
   `my.boot.secureBoot` (default false) signs Limine with sbctl keys and
-  enrolls them while the firmware is in Setup Mode; the other-OS entry scan
-  is then skipped by design (the config checksum is enrolled into the
-  signed binary, so nothing may append to limine.conf after signing).
+  enrolls them while the firmware is in Setup Mode; the desktop host enables
+  it, the laptop stays unsigned until the desktop boot is proven. The
+  other-OS entry scan is then skipped by design (the config checksum is
+  enrolled into the signed binary, so nothing may append to limine.conf
+  after signing).
   `scripts/system/clean-bootloaders.sh` runs from
   `boot.loader.limine.extraInstallCommands` with `--apply --remove-systemd-boot
   --quiet`: it backs up and replaces the fallback `\EFI\BOOT\BOOTX64.EFI` with
@@ -488,6 +490,16 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- Secure Boot on the desktop is config-ready but not applied yet:
+  1. firmware setup → Security → **Reset to Setup Mode** (erase SB keys),
+  2. `bash activate.sh` — generates `/var/lib/sbctl` keys, enrolls them
+     (`--microsoft --firmware-builtin`), signs Limine and its fallback,
+  3. reboot; if the firmware has an explicit Secure Boot toggle, turn it on,
+  4. verify: `bootctl status` shows Secure Boot enabled and the board boots
+     the signed fallback `\EFI\BOOT\BOOTX64.EFI`.
+  A failed enroll aborts the switch harmlessly while still in Setup Mode;
+  revert `hosts/intel-nvidia/default.nix` and disable SB in the firmware.
+  The laptop stays unsigned until the desktop boot is proven.
 - After `rebuild` + reboot on both hosts: `systemd-analyze` should drop by
   ~9 s (wait-online 6.1 s + 3 s of Limine menu), the menu shows a 2 s
   countdown, and `systemctl status NetworkManager-wait-online` is inactive.
