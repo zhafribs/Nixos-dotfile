@@ -36,10 +36,13 @@ photo of each screen before changing anything:
 - [ ] **Advanced DRAM Configuration → Command Rate / CPC** (`Auto`, `1T`/`1N`, `2T`/`2N`)
 - [ ] **DRAM Voltage** (and VDDQ / VCCSA if present)
 - [ ] **Memory-Z** (module speed and XMP profile)
+- [ ] Any error/message shown on screen (quote exact wording)
 
-“CPC” means **Command Per Clock / Command Rate**, a timing setting — not an
-error code. If BIOS displays an actual “CPC error” message, quote the exact
-wording.
+**Command Rate / CPC** means Command Per Clock; it is a timing setting, not an
+error code. A **CRC error** is different: Cyclic Redundancy Check means data
+failed an integrity check, often from unstable RAM/timings, a bad module, or
+the CPU memory controller. If you see a CRC message, note the exact wording and
+where it appeared (BIOS, MemTest86+, Windows, or Linux logs).
 
 ## Step 1 — safe baseline
 
