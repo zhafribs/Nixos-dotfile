@@ -1,6 +1,7 @@
 [Added Associations]
 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop;ai.storyteller.gridcraft.desktop
 application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffice-desktopeditors.desktop;ai.storyteller.wordcraft.desktop
+text/plain=org.gnome.TextEditor.desktop;
 
 [Default Applications]
 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop
@@ -14,7 +15,7 @@ image/jxl=com.interversehq.qView.desktop
 image/png=com.interversehq.qView.desktop
 image/webp=com.interversehq.qView.desktop
 inode/directory=dev.noctalia.luciole.desktop
-text/plain=onlyoffice-desktopeditors.desktop
+text/plain=org.gnome.TextEditor.desktop
 video/mp4=mpv.desktop
 video/quicktime=mpv.desktop
 video/webm=mpv.desktop
