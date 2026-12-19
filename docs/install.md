@@ -113,9 +113,12 @@ The wizard asks for:
 1. Target disk (model, serial, size shown; live boot media excluded)
 2. Root filesystem: `ext4` default, plain `btrfs`, `xfs`, or `f2fs`
 3. EFI partition size in MiB
-4. Swap partition size in GiB (`0` = none)
+4. Swap partition size in GiB (the suggested value matches your RAM so
+   hibernation works; `0` = none)
 5. Username
 6. Hostname
+7. Secure Boot (only offered when the firmware is in Setup Mode): answer `y`
+   to sign Limine and boot with Secure Boot enabled
 
 It then shows a summary and **does not touch the disk until you type `ERASE`**.
 After confirmation it creates a GPT layout, formats and mounts the partitions,
@@ -236,6 +239,36 @@ In the Limine menu, pick the previous generation. Then check:
 ```bash
 journalctl -b -1 -u display-manager
 ```
+
+**Limine is not detected after reboot**
+
+The install finished but the firmware finds no bootloader. First try the
+firmware boot menu (`F11`/`F12`/`Esc`) and pick the new disk (`UEFI OS`): the
+fallback `\EFI\BOOT\BOOTX64.EFI` is Limine too, and some boards boot it by
+default. If that is missing as well, from the live ISO:
+
+```bash
+sudo mount /dev/disk/by-label/NIXOS-ROOT /mnt
+sudo mount /dev/disk/by-label/NIXOS-ESP /mnt/boot
+sudo nixos-enter --root /mnt
+NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot
+exit
+```
+
+The wizard runs this check itself after `nixos-install` and prints the rescue
+steps before you reboot.
+
+**Secure Boot**
+
+The wizard refuses to install while Secure Boot is *enforcing*: unsigned
+Limine cannot boot. To install with Secure Boot enabled, put the firmware in
+**Setup Mode** first (firmware menu › Security › "Reset to Setup Mode" /
+"Erase all Secure Boot keys"), then rerun the wizard and answer `y` when it
+offers to sign Limine. Keys are generated and enrolled during the install, so
+the first boot has Secure Boot on. With Secure Boot signed on, the
+other-OS boot entry scan is skipped by design: the config checksum is
+enrolled into the signed bootloader, so nothing may append to `limine.conf`
+after signing.
 
 **Update later**
 

@@ -72,22 +72,23 @@ The chat backup (`opencode-session.json`) sits next to it.
 
 `my.boot.loader` defaults to **Limine**, and this machine uses **Limine only**.
 On every rebuild, Limine installs to the ESP at `/boot`, adds a `Limine` UEFI
-entry, and puts it first in the firmware boot order.
+entry, and puts it first in the firmware boot order. This board's firmware
+prefers its own fallback entry (`BootCurrent` is `UEFI OS`); both paths load
+the same Limine.
 
 ### What the firmware entries mean
 
 Your firmware boot menu (`F11`/`F12`/`Esc` at power-on) may still list old
-entries. Only one of them runs this system:
+entries:
 
 | Entry | What it is | Use it? |
 | --- | --- | --- |
-| `Limine` | the NixOS boot menu from this repo | **yes, this is the one** |
+| `Limine` | the NixOS boot menu from this repo | yes |
 | `Linux Boot Manager` | old systemd-boot, no longer updated | no |
-| `UEFI OS` / `UEFI: <disk>` | fallback file `\EFI\BOOT\BOOTX64.EFI` | only if Limine is broken |
+| `UEFI OS` / `UEFI: <disk>` | fallback file `\EFI\BOOT\BOOTX64.EFI` | **yes — it is the same Limine, and this firmware boots it by default** |
 
-The two old entries are why the machine sometimes boots a different menu: if
-you pick `Linux Boot Manager` or `UEFI OS` instead of `Limine`, you leave the
-NixOS menu. The repo removes them automatically.
+Only `Linux Boot Manager` leaves the NixOS menu, and the repo removes it
+automatically. Picking `UEFI OS` boots the same Limine menu.
 
 ### Automatic cleanup (Limine only)
 
@@ -128,7 +129,10 @@ my.boot.loader = "systemd-boot"; # or "grub"
 ### Other operating systems (auto-detected)
 
 `scripts/system/detect-boot-entries.py` runs during every `activate.sh` /
-`nixos-rebuild switch` from `boot.loader.limine.extraInstallCommands`. It:
+`nixos-rebuild switch` from `boot.loader.limine.extraInstallCommands`. It is
+skipped when `my.boot.secureBoot` is on: the installer enrolls `limine.conf`'s
+checksum into the signed binary, so nothing may append to the file after
+signing. It:
 
 - scans every EFI System Partition on every attached disk
 - mounts each one read-only

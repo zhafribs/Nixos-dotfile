@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-18
+Last updated: 2026-12-20
 Repo: ~/nixos-btw
-HEAD at writing: e3e667d
+HEAD at writing: 653836b
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -20,8 +20,16 @@ This is the fast path for a fresh session. Read `README.md`,
   `install.sh` clones to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`) and uses
   `nix-shell -p git` when Git is missing; append `--fresh` on the live ISO for
   the interactive whole-disk wizard in `scripts/repo/fresh-install.sh`
-  (disk, ext4/btrfs/xfs/f2fs, EFI, optional swap, username/hostname, automatic
-  partition/format/mount, ERASE confirmation; `--fresh --dry-run` previews).
+  (disk, ext4/btrfs/xfs/f2fs, EFI, swap sized to RAM for hibernation,
+  username/hostname, signed Secure Boot when the firmware is in Setup Mode,
+  automatic partition/format/mount, ERASE confirmation; `--fresh --dry-run`
+  previews). After `nixos-install` the wizard verifies the ESP: Limine
+  present, the fallback `\EFI\BOOT\BOOTX64.EFI` installed (this desktop's
+  firmware boots the fallback, not the `Limine` NVRAM entry), and a `Limine`
+  entry pointing at the new ESP; on failure it prints live-ISO rescue steps
+  instead of "reboot now". It also appends the two Cachix substituters to the
+  live `/etc/nix/nix.conf` so the install downloads instead of compiling
+  umbriel/noctalia/... and refuses to install while Secure Boot is enforcing.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package
@@ -70,7 +78,14 @@ This is the fast path for a fresh session. Read `README.md`,
 - Laptop mDNS: `hosts/intel-nvidia-laptop` sets
   `services.resolved.settings.Resolve.MulticastDNS = false`; Avahi is the
   mDNS responder. The desktop keeps both stacks.
-- Boot is **Limine only**. `scripts/system/clean-bootloaders.sh` runs from
+- Boot is **Limine only**. `boot.loader.timeout = 2` (was 5). The pinned
+  nixpkgs still ships the Python Limine installer; `enableNg` (Rust) lands
+  after our pin (nixpkgs#493017), switch when the flake bump brings it.
+  `my.boot.secureBoot` (default false) signs Limine with sbctl keys and
+  enrolls them while the firmware is in Setup Mode; the other-OS entry scan
+  is then skipped by design (the config checksum is enrolled into the
+  signed binary, so nothing may append to limine.conf after signing).
+  `scripts/system/clean-bootloaders.sh` runs from
   `boot.loader.limine.extraInstallCommands` with `--apply --remove-systemd-boot
   --quiet`: it backs up and replaces the fallback `\EFI\BOOT\BOOTX64.EFI` with
   Limine, removes GRUB files/entries, removes systemd-boot
@@ -81,6 +96,10 @@ This is the fast path for a fresh session. Read `README.md`,
   nothing unless Limine is already installed; failures are swallowed with
   `|| true` so they cannot block a switch. The old per-host
   `cleanStaleSystemdBootEntries` activation script was removed. `efibootmgr` is in `modules/system/packages.nix` for inspection.
+- Boot/system speed: `NetworkManager-wait-online` is disabled (6.1 s
+  measured per boot, gates nothing); store optimisation is a weekly
+  `nix.optimise` pass instead of `auto-optimise-store` on every rebuild;
+  `nix.settings.download-buffer-size` is 256 MiB.
 - Remaining warnings are firmware/hardware or defaults: HP ACPI/TPM (BIOS
   F.24), NVIDIA proprietary taint on Pascal (`open = false`; the open modules
   were tested and refuse GP107 with `does not include the required GPU`, so
@@ -469,6 +488,12 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- After `rebuild` + reboot on both hosts: `systemd-analyze` should drop by
+  ~9 s (wait-online 6.1 s + 3 s of Limine menu), the menu shows a 2 s
+  countdown, and `systemctl status NetworkManager-wait-online` is inactive.
+- The wizard's signed Secure Boot path (`--fresh` with the firmware in Setup
+  Mode) still needs one real fresh install to be proven end-to-end; the
+  unsigned path is what both hosts run today.
 - Laptop warning cleanup: after `rebuild` + reboot, expect `Version string` 0,
   mDNS 0, `Permission denied` 0, `gcr-prompter` 0, `gkr-pam` 1 (expected),
   and no failed units. The boot-entry cleanup removes the old NixOS
