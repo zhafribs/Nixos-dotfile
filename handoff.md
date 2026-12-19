@@ -18,7 +18,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - First install can bootstrap from the public repo with
   `bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)`;
   `install.sh` clones to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`) and uses
-  `nix-shell -p git` when Git is missing; append `--fresh` on the live ISO for
+  `nix-shell -p git` when Git is missing; an existing clone is refreshed with
+  `git pull --ff-only` before the local script runs, so re-running the
+  one-liner after a crash picks up pushed installer fixes; append `--fresh` on the live ISO for
   the interactive whole-disk wizard in `scripts/repo/fresh-install.sh`
   (disk, ext4/btrfs/xfs/f2fs, EFI, swap sized to RAM for hibernation,
   username/hostname, signed Secure Boot when the firmware is in Setup Mode,
@@ -29,7 +31,11 @@ This is the fast path for a fresh session. Read `README.md`,
   entry pointing at the new ESP; on failure it prints live-ISO rescue steps
   instead of "reboot now". It also appends the two Cachix substituters to the
   live `/etc/nix/nix.conf` so the install downloads instead of compiling
-  umbriel/noctalia/... and refuses to install while Secure Boot is enforcing.
+  umbriel/noctalia/... (ISOs that symlink nix.conf into the read-only store
+  get the caches via `NIX_CONFIG` instead) and refuses to install while
+  Secure Boot is enforcing. `new-host.sh` prints its "Apply it with
+  activate.sh" hint only outside the fresh flow (`NIXOS_ROOT` unset); the
+  live ISO must not run activate.sh, it rebuilds the ISO itself.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
 - Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package

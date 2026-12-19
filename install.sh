@@ -41,6 +41,10 @@ if [ ! -f "$REPO/flake.nix" ] || [ ! -f "$REPO/scripts/lib.sh" ]; then
     echo "error: '$REPO/install.sh' was not found after clone." >&2
     exit 1
   }
+  # A previous one-liner run may have left an older clone behind; bring it to
+  # the pushed tip so re-running the curl command picks up installer fixes.
+  git -C "$REPO" pull --ff-only --quiet ||
+    echo "note: could not update the existing clone; continuing with it as-is." >&2
   exec bash "$REPO/install.sh" "$@"
 fi
 
