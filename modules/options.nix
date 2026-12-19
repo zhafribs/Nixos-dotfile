@@ -72,6 +72,15 @@ in {
         default = null;
         description = "Disk for GRUB/Limine when booting in BIOS mode, e.g. /dev/sda.";
       };
+      secureBoot = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Sign Limine with sbctl keys and enroll them while the firmware is
+          in Setup Mode, so the system boots with Secure Boot enabled.
+          Requires the Limine loader.
+        '';
+      };
     };
   };
 }

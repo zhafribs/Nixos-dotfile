@@ -12,6 +12,8 @@
 
     boot.loader.limine = lib.mkIf (config.my.boot.loader == "limine") {
       enable = true;
+      # shortcut: python installer; enableNg lands in nixpkgs after our pin
+      # (nixpkgs#493017), fresh-install.sh verifies the ESP meanwhile.
       efiSupport = config.my.boot.efi;
       biosSupport = !config.my.boot.efi;
       biosDevice = lib.mkIf (!config.my.boot.efi && config.my.boot.device != null) config.my.boot.device;
@@ -19,6 +21,15 @@
 
       # Editing a boot entry would allow init=/bin/sh; keep it off.
       enableEditor = false;
+
+      # Sign Limine with sbctl keys; while the firmware is in Setup Mode the
+      # installer enrolls them, so a fresh install boots with Secure Boot on.
+      # Keys are generated once; later rebuilds only re-sign.
+      secureBoot = {
+        enable = config.my.boot.secureBoot;
+        autoGenerateKeys = config.my.boot.secureBoot;
+        autoEnrollKeys.enable = config.my.boot.secureBoot;
+      };
 
       # Catppuccin Mocha theme: NixOS wallpaper, matching palette, blue title.
       style = {
@@ -44,11 +55,15 @@
       # Scan every ESP on every attached disk and append entries for other
       # OSes (Windows, CachyOS/other Limine, systemd-boot, GRUB, rEFInd, UKIs).
       # Runs as root during the rebuild, so it uses the same sudo prompt.
+      # Skipped with Secure Boot: the installer enrolls limine.conf's
+      # checksum into the signed binary, so appending afterwards would make
+      # every boot panic on the checksum mismatch.
       extraInstallCommands = ''
-        PATH=${pkgs.util-linux}/bin:${pkgs.python3}/bin:$PATH \
-          ${pkgs.python3}/bin/python3 ${../../scripts/system/detect-boot-entries.py} \
-          /boot/limine/limine.conf || true
-
+        ${lib.optionalString (!config.my.boot.secureBoot) ''
+          PATH=${pkgs.util-linux}/bin:${pkgs.python3}/bin:$PATH \
+            ${pkgs.python3}/bin/python3 ${../../scripts/system/detect-boot-entries.py} \
+            /boot/limine/limine.conf || true
+        ''}
         # Drop the pre-Limine loaders so the fallback file and the firmware
         # menu cannot boot anything else. Backs up the fallback first and
         # does nothing if Limine is missing.
@@ -58,6 +73,9 @@
           --apply --remove-systemd-boot --quiet || true
       '';
     };
+
+    # 2 s menu wait instead of the 5 s default; press a key to hold the menu.
+    boot.loader.timeout = 2;
 
     boot.loader.grub.enable = config.my.boot.loader == "grub";
     boot.loader.grub.efiSupport = config.my.boot.efi;
