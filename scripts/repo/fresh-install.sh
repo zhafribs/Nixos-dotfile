@@ -601,9 +601,18 @@ inject_live_nix_caches() {
   if sudo grep -q "zhafribs.cachix.org" /etc/nix/nix.conf 2>/dev/null; then
     return 0
   fi
-  printf '\n# Added by fresh-install.sh for cached binary downloads\nextra-substituters = https://noctalia.cachix.org https://zhafribs.cachix.org\nextra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY=\n' |
-    sudo tee -a /etc/nix/nix.conf >/dev/null
-  sudo systemctl restart nix-daemon 2>/dev/null || true
+  local caches
+  caches="extra-substituters = https://noctalia.cachix.org https://zhafribs.cachix.org
+extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY="
+  if printf '\n# Added by fresh-install.sh for cached binary downloads\n%s\n' "$caches" |
+    sudo tee -a /etc/nix/nix.conf >/dev/null 2>&1; then
+    sudo systemctl restart nix-daemon 2>/dev/null || true
+  else
+    # ISOs that symlink /etc/nix/nix.conf into the read-only store cannot be
+    # appended to; the caches then reach nixos-install through NIX_CONFIG.
+    NIX_INSTALL_CONFIG="$caches"
+    echo "note: /etc/nix/nix.conf is not writable; passing caches via NIX_CONFIG." >&2
+  fi
 }
 
 print_boot_rescue() {
@@ -672,7 +681,9 @@ install_target() {
 
   echo
   echo "Installing NixOS to /mnt ..."
-  sudo nixos-install --flake "path:$REPO#$host"
+  # NIX_CONFIG carries the Cachix caches when /etc/nix/nix.conf is read-only.
+  sudo env NIX_CONFIG="${NIX_INSTALL_CONFIG:-}" \
+    nixos-install --flake "path:$REPO#$host"
 
   verify_boot_install
 

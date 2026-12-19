@@ -67,5 +67,9 @@ echo "Created/updated: $dir"
 echo "  profile: $profile"
 echo "  hardware: $dir/hardware-configuration.nix"
 echo
-echo "Apply it with:"
-echo "  bash $REPO/activate.sh $name"
+if [ -z "${NIXOS_ROOT:-}" ]; then
+  # Fresh installs (NIXOS_ROOT set) continue into nixos-install instead;
+  # activate.sh would rebuild the live ISO itself, not the target disk.
+  echo "Apply it with:"
+  echo "  bash $REPO/activate.sh $name"
+fi
