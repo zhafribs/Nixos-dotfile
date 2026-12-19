@@ -141,7 +141,6 @@ enabled = [
 ]
 
 [shell]
-telemetry_enabled = false
 umbriel_audio_provider_enabled = true
 
     [shell.greeter_sync]
