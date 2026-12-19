@@ -438,11 +438,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1797653393,
-        "narHash": "sha256-S5qF0CVZ4XqfIjFRa2ggX7jGLkiTDzBDnJzDTNdTu/Q=",
+        "lastModified": 1797705448,
+        "narHash": "sha256-DxSABGt4FZWKwztiHxJIBsl1h8aRc7Suj1GM7dUIeqo=",
         "owner": "zhafribs",
         "repo": "Proton-Drive-Linux-Cli",
-        "rev": "0d9dd88ac4a70e1e274d953ca6151ad56d104e67",
+        "rev": "eb52dab73a9827f97e847f046ac5f9c8b3ad50c3",
         "type": "github"
       },
       "original": {
