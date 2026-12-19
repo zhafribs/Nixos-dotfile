@@ -490,16 +490,29 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
-- Secure Boot on the desktop is config-ready but not applied yet:
-  1. firmware setup → Security → **Reset to Setup Mode** (erase SB keys),
-  2. `bash activate.sh` — generates `/var/lib/sbctl` keys, enrolls them
-     (`--microsoft --firmware-builtin`), signs Limine and its fallback,
-  3. reboot; if the firmware has an explicit Secure Boot toggle, turn it on,
-  4. verify: `bootctl status` shows Secure Boot enabled and the board boots
-     the signed fallback `\EFI\BOOT\BOOTX64.EFI`.
-  A failed enroll aborts the switch harmlessly while still in Setup Mode;
-  revert `hosts/intel-nvidia/default.nix` and disable SB in the firmware.
-  The laptop stays unsigned until the desktop boot is proven.
+- Secure Boot on the desktop: keys are generated (`/var/lib/sbctl`) and
+  Limine is signed, but enrollment has not happened. The first `rebuild`
+  ran while the firmware still had its vendor PK installed (SetupMode 0) -
+  the board's "Reset Secure Boot" did not clear the keys. And a later
+  `rebuild` will not retry: the installer enrolls only while
+  `/var/lib/sbctl/keys` is absent. Remaining steps:
+  1. firmware setup: delete the Secure Boot keys for real (Key Management /
+     Erase all keys / Delete PK, often under "Custom" mode), then Save & Exit,
+  2. verify Setup Mode from NixOS:
+     `od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c`
+     must print 1,
+  3. enroll manually once (later rebuilds only re-sign):
+     `sudo "$(nix build --no-link --print-out-paths
+     .#nixosConfigurations.intel-nvidia.config.boot.loader.limine.secureBoot.sbctl)/bin/sbctl"
+     enroll-keys --microsoft --firmware-builtin`,
+  4. `bootctl status` should show Secure Boot enabled; reboot and confirm
+     the signed fallback `\EFI\BOOT\BOOTX64.EFI` boots. Keep the firmware's
+     master Secure Boot toggle on if it has one.
+  sbctl reports firmware quirk FQ0001 (executes on policy violation), so
+  this board may not truly enforce; treat `bootctl status` as the source of
+  truth. If enrollment fails, revert `hosts/intel-nvidia/default.nix` and
+  disable SB in the firmware. The laptop stays unsigned until the desktop
+  boot is proven.
 - After `rebuild` + reboot on both hosts: `systemd-analyze` should drop by
   ~9 s (wait-online 6.1 s + 3 s of Limine menu), the menu shows a 2 s
   countdown, and `systemctl status NetworkManager-wait-online` is inactive.
