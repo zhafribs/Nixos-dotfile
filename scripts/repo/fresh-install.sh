@@ -63,6 +63,8 @@ ESP_MIB=""
 SWAP_GIB=""
 NEW_USER=""
 NEW_HOST=""
+SECURE_BOOT=0
+BOOT_VERIFY_FAILED=0
 ROOT_PART=""
 ESP_PART=""
 SWAP_PART=""
@@ -123,6 +125,13 @@ prefetch_tool() {
 
 secure_boot_enabled() {
   local file=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+  [ -r "$file" ] && [ "$(od -An -tu1 -j4 -N1 "$file" 2>/dev/null | tr -d ' ')" = 1 ]
+}
+
+# In Setup Mode the firmware accepts new Secure Boot keys, so the install can
+# sign Limine and enroll its own keys.
+setup_mode_active() {
+  local file=/sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c
   [ -r "$file" ] && [ "$(od -An -tu1 -j4 -N1 "$file" 2>/dev/null | tr -d ' ')" = 1 ]
 }
 
@@ -191,8 +200,8 @@ preflight() {
   for cmd in sudo lsblk blkid findmnt mountpoint nixos-install nixos-generate-config nixos-enter awk tr od; do
     command -v "$cmd" >/dev/null 2>&1 || die "required command '$cmd' is missing"
   done
-  if secure_boot_enabled; then
-    echo "warning: Secure Boot appears enabled; the installed Limine bootloader may not boot until Secure Boot is disabled or signed." >&2
+  if secure_boot_enabled && ! setup_mode_active; then
+    die "Secure Boot is enforcing; unsigned Limine cannot boot. Disable it in the firmware, or put the firmware in Setup Mode to sign this install."
   fi
   if mountpoint -q /mnt; then
     die "/mnt is already a mountpoint; unmount it before running this installer"
@@ -323,11 +332,21 @@ disk_root_mib() {
   echo $((disk_mib - 1 - ESP_MIB - SWAP_GIB * 1024))
 }
 
+# Swap >= RAM enables hibernation, matching the wizard's own warning.
+suggested_swap_gib() {
+  local mem_kb
+  mem_kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
+  echo $(((mem_kb + 1024 * 1024 - 1) / 1024 / 1024))
+}
+
 choose_swap_gib() {
-  echo "  (0 = no swap; b=back, r=restart, q=quit)"
+  local suggested
+  suggested=$(suggested_swap_gib)
+  echo "  (suggested ${suggested} GiB = RAM size, enables hibernation;"
+  echo "   0 = no swap; b=back, r=restart, q=quit)"
   while :; do
     local answer rc
-    read_answer "Swap partition size in GiB" answer 8
+    read_answer "Swap partition size in GiB" answer "$suggested"
     rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
     if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -gt 4096 ]; then
@@ -378,6 +397,30 @@ choose_hostname() {
   done
 }
 
+choose_secure_boot() {
+  echo
+  if ! setup_mode_active; then
+    SECURE_BOOT=0
+    echo "Secure Boot: off (firmware not in Setup Mode; see docs/install.md"
+    echo "to sign a future install)."
+    return 0
+  fi
+  echo "The firmware is in Setup Mode: this install can sign Limine and"
+  echo "enroll its keys, so the system boots with Secure Boot enabled."
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Enable Secure Boot? [Y/n]" answer y
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    case "$answer" in
+      y | Y | yes | YES) SECURE_BOOT=1; return 0 ;;
+      n | N | no | NO) SECURE_BOOT=0; return 0 ;;
+      *) echo "Answer y or n." ;;
+    esac
+  done
+}
+
 print_summary() {
   local size model serial
   size=$(lsblk -dnpo SIZE "$SELECTED_DISK" | xargs)
@@ -398,6 +441,11 @@ print_summary() {
   echo "Username:     $NEW_USER"
   echo "Hostname:     $NEW_HOST"
   echo "Hardware:     $DETECTED_PROFILE"
+  if [ "$SECURE_BOOT" = 1 ]; then
+    echo "Secure Boot:  signed Limine, keys enrolled during install"
+  else
+    echo "Secure Boot:  off"
+  fi
   local mem_kb ram_gib
   mem_kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
   ram_gib=$(((mem_kb + 1024 * 1024 - 1) / 1024 / 1024))
@@ -546,6 +594,68 @@ mount_target() {
   fi
 }
 
+# The live ISO's nix only knows cache.nixos.org; teach it the two Cachix
+# caches (same lines as modules/system/nix.nix) so nixos-install downloads
+# umbriel/noctalia/... instead of compiling them locally.
+inject_live_nix_caches() {
+  if sudo grep -q "zhafribs.cachix.org" /etc/nix/nix.conf 2>/dev/null; then
+    return 0
+  fi
+  printf '\n# Added by fresh-install.sh for cached binary downloads\nextra-substituters = https://noctalia.cachix.org https://zhafribs.cachix.org\nextra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY=\n' |
+    sudo tee -a /etc/nix/nix.conf >/dev/null
+  sudo systemctl restart nix-daemon 2>/dev/null || true
+}
+
+print_boot_rescue() {
+  cat >&2 <<EOF
+
+Boot verification failed. NixOS is installed but may not boot.
+From the live ISO, reinstall the bootloader before rebooting:
+
+  sudo mount "$ROOT_PART" /mnt
+  sudo mount "$ESP_PART" /mnt/boot
+  sudo nixos-enter --root /mnt
+  NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot
+  exit
+
+If the firmware still ignores the new entry, pick the new disk ("UEFI OS")
+in the firmware boot menu: the fallback \\EFI\\BOOT\\BOOTX64.EFI boots Limine
+too, and this wizard installs it.
+EOF
+}
+
+# Some boards (this desktop's firmware among them) boot the fallback
+# \\EFI\\BOOT\\BOOTX64.EFI instead of the Limine NVRAM entry; guarantee both.
+verify_boot_install() {
+  prefetch_tool efibootmgr efibootmgr
+  local limine="" p partuuid
+  for p in /mnt/boot/EFI/limine/BOOTX64.EFI /mnt/boot/efi/limine/BOOTX64.EFI; do
+    if [ -f "$p" ]; then
+      limine="$p"
+      break
+    fi
+  done
+  if [ -z "$limine" ]; then
+    BOOT_VERIFY_FAILED=1
+    print_boot_rescue
+    return 0
+  fi
+  if [ ! -f /mnt/boot/EFI/BOOT/BOOTX64.EFI ]; then
+    sudo mkdir -p /mnt/boot/EFI/BOOT
+    sudo cp "$limine" /mnt/boot/EFI/BOOT/BOOTX64.EFI
+    echo "Installed Limine as the firmware fallback: /mnt/boot/EFI/BOOT/BOOTX64.EFI"
+  fi
+  partuuid=$(lsblk -no PARTUUID "$ESP_PART" | head -1 | tr '[:upper:]' '[:lower:]')
+  if [ -z "$partuuid" ] ||
+    ! sudo efibootmgr -v 2>/dev/null | grep -i limine | grep -qi "gpt,$partuuid"; then
+    BOOT_VERIFY_FAILED=1
+    print_boot_rescue
+    return 0
+  fi
+  echo "Boot verification ok: Limine on the ESP, fallback present, firmware entry points at it."
+  sudo efibootmgr | grep -E '^(BootOrder|BootCurrent)' || true
+}
+
 install_target() {
   detect_hardware
   local profile host
@@ -555,12 +665,16 @@ install_target() {
     host="$profile-$(date +%Y%m%d-%H%M%S)"
   fi
 
-  NIXOS_ROOT=/mnt MY_USERNAME="$NEW_USER" MY_HOSTNAME="$NEW_HOST" \
+  NIXOS_ROOT=/mnt MY_USERNAME="$NEW_USER" MY_HOSTNAME="$NEW_HOST" MY_SECURE_BOOT="$SECURE_BOOT" \
     bash "$REPO/scripts/repo/new-host.sh" "$host" "$profile"
+
+  inject_live_nix_caches
 
   echo
   echo "Installing NixOS to /mnt ..."
   sudo nixos-install --flake "path:$REPO#$host"
+
+  verify_boot_install
 
   echo
   echo "Set the login password for '$NEW_USER':"
@@ -584,7 +698,12 @@ install_target() {
   cleanup_fresh
 
   echo
-  echo "NixOS is installed."
+  if [ "$BOOT_VERIFY_FAILED" = 1 ]; then
+    echo "NixOS is installed, but the boot setup is incomplete."
+    echo "Run the rescue steps printed above before rebooting."
+  else
+    echo "NixOS is installed."
+  fi
   echo "1. Reboot and remove the USB."
   echo "2. Log in as '$NEW_USER'."
   echo "3. Run: bash ~/nixos-btw/activate.sh"
@@ -599,7 +718,7 @@ perform_install() {
 main() {
   preflight
   local step=1 rc
-  while [ "$step" -le 7 ]; do
+  while [ "$step" -le 8 ]; do
     set +e
     case "$step" in
       1) choose_disk; rc=$? ;;
@@ -608,7 +727,8 @@ main() {
       4) choose_swap_gib; rc=$? ;;
       5) choose_username; rc=$? ;;
       6) choose_hostname; rc=$? ;;
-      7) confirm_summary; rc=$? ;;
+      7) choose_secure_boot; rc=$? ;;
+      8) confirm_summary; rc=$? ;;
     esac
     set -e
     case "$rc" in
@@ -628,6 +748,7 @@ main() {
         SWAP_GIB=""
         NEW_USER=""
         NEW_HOST=""
+        SECURE_BOOT=0
         ;;
       *) exit "$rc" ;;
     esac

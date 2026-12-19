@@ -393,6 +393,7 @@ write_host_default() {
     userDescription = "";
     timeZone = "Asia/Kuala_Lumpur";
     gaming.enable = $gaming;
+    boot.secureBoot = $(nix_bool "${MY_SECURE_BOOT:-0}");
   };
 }
 EOF
