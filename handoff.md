@@ -266,11 +266,10 @@ This is the fast path for a fresh session. Read `README.md`,
   shared `outputs.local.toml` via `niri-output-save`.
 - Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
   the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
-  CI-tested branch), not from nixpkgs 26.11. `inputs.nixpkgs.follows =
-  "nixpkgs"` keeps it on our 26.11 nixpkgs; that misses the Noctalia binary
-  cache, so Umbriel compiles locally on each `nix flake update` (CI's weekly
-  update workflow bumps it too). `modules/compositors/umbriel.nix` only sets
-  `programs.umbriel.package` and `portalPackage` from the input.
+  CI-tested branch), not from nixpkgs 26.11. It keeps its upstream nixpkgs (no
+  `inputs.nixpkgs.follows`) so both package paths match the Noctalia binary
+  cache and do not compile locally. `modules/compositors/umbriel.nix` only
+  sets `programs.umbriel.package` and `portalPackage` from the input.
 - Config: `home/apps/umbriel/config.toml` plus its included tables in
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray

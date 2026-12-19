@@ -8,10 +8,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Luciole file manager (Noctalia family).
+    # Luciole file manager (Noctalia family). Keep its own nixpkgs so the
+    # Noctalia binary cache matches; the cachix branch tracks cached commits.
     luciole = {
-      url = "github:noctalia-dev/luciole";
-      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:noctalia-dev/luciole/cachix";
     };
 
     nix-index-database = {
@@ -54,12 +54,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Umbriel compositor + portal, tracking upstream's CI-tested branch.
-    # nixpkgs follows ours (26.11) so there is no second package set; that
-    # misses the Noctalia binary cache, so Umbriel compiles locally on update.
+    # Umbriel compositor + portal, tracking upstream's cached branch. Keep its
+    # own nixpkgs so the Noctalia binary cache matches for both packages.
     umbriel = {
       url = "github:noctalia-dev/umbriel/cachix";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Niri Settings GUI (GTK4; full Niri config schema).
@@ -110,7 +108,11 @@
           ./hosts/${name}
           ./modules
           {
-            nixpkgs.overlays = [luciole.overlays.default];
+            nixpkgs.overlays = [
+              (final: _prev: {
+                luciole = luciole.packages.${final.stdenv.hostPlatform.system}.default;
+              })
+            ];
           }
           nix-index-database.nixosModules.default
           stylix.nixosModules.stylix

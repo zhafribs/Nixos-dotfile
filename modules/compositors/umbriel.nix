@@ -14,7 +14,7 @@
 
   config = lib.mkIf config.my.compositors.umbriel.enable {
     programs.umbriel.enable = true;
-    # Flake input: newer than nixpkgs 26.11, built against our nixpkgs.
+    # Flake input: uses its upstream nixpkgs so the Noctalia cache matches.
     programs.umbriel.package =
       umbriel.packages.${pkgs.stdenv.hostPlatform.system}.default;
     programs.umbriel.portalPackage =
