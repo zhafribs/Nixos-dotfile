@@ -114,7 +114,7 @@ It detects this machine, reuses or creates its host, and runs
 <details markdown="1">
 <summary>Show guide links</summary>
 
-[Install guide](install.md) · [Architecture](ARCHITECTURE.md) · [Where to edit](where-to-edit.md) · [Hosts and boot](hosts.md) · [Operations](operations.md) · [Desktop](desktop.md) · [OpenCode](opencode.md) · [Umbriel keybinds](umbriel-keybinds.md) · [RustDesk](rustdesk.md) · [Printing](printing.md) · [Inspiration](inspiration.md) · [Contributing](https://github.com/zhafribs/Nixos-dotfile/blob/main/CONTRIBUTING.md)
+[Install guide](install.md) · [Architecture](ARCHITECTURE.md) · [Where to edit](where-to-edit.md) · [Hosts and boot](hosts.md) · [Operations](operations.md) · [RAM and BIOS stability](ram-bios-stability.md) · [Desktop](desktop.md) · [OpenCode](opencode.md) · [Umbriel keybinds](umbriel-keybinds.md) · [RustDesk](rustdesk.md) · [Printing](printing.md) · [Inspiration](inspiration.md) · [Contributing](https://github.com/zhafribs/Nixos-dotfile/blob/main/CONTRIBUTING.md)
 
 </details>
 
