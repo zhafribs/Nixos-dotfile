@@ -8,27 +8,21 @@
   kernelPackages = {
     lts = pkgs.linuxPackages;
     stable = pkgs.linuxPackages_latest;
-    zen = pkgs.linuxPackages_zen;
   };
 
   kernelLabels = {
     lts = "LTS";
     stable = "Stable";
-    zen = "Zen";
   };
 
   kernelPolicies = {
-    legacy = {
-      default = "lts";
-      fallbacks = [];
-    };
-    balanced = {
+    normal = {
       default = "stable";
       fallbacks = ["lts"];
     };
-    performance = {
-      default = "zen";
-      fallbacks = ["stable" "lts"];
+    old = {
+      default = "lts";
+      fallbacks = [];
     };
   };
 

@@ -12,7 +12,7 @@ Find the file for a task. If your task is not here, check
 | Disk layout / UUIDs | `hosts/<name>/hardware-configuration.nix` (do not regenerate blindly) |
 | CPU/GPU profile selection | `hosts/<name>/profile.nix` → `profiles/` |
 | Generic NixOS options | `modules/system/` |
-| Kernel policy (performance/legacy) | `modules/system/kernel.nix`, `modules/hardware/` |
+| Kernel policy (normal/old) | `modules/system/kernel.nix`, `modules/hardware/` |
 | Bootloader, Limine cleanup, boot entries | `modules/system/boot.nix`, `scripts/system/clean-bootloaders.sh`, `scripts/system/detect-boot-entries.py` |
 | Hardware detection / profiles | `scripts/system/detect-hardware.sh`, `profiles/` |
 | New host scaffolding | `scripts/repo/new-host.sh` |

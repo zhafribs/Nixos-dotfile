@@ -135,6 +135,12 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 - **File manager:** Luciole, themed from Noctalia's palette.
 - **Session config:** `home/apps/umbriel/`, `home/apps/noctalia/`, and
   `modules/compositors/niri.nix` plus `home/niri/`.
+- **Kernel policy:** two modes, `normal` and `old`. `normal` boots the stable
+  kernel with an LTS fallback; `old` boots LTS only. Hosts are picked
+  automatically from the hardware profile: legacy NVIDIA (Fermi–Volta) gets
+  `old`, everything else gets `normal` (so `intel-nvidia` uses Stable + LTS and
+  `intel-nvidia-laptop` uses LTS). Override a host by setting
+  `my.kernelPolicy = "normal";` or `"old";` in `hosts/<name>/default.nix`.
 
 </details>
 

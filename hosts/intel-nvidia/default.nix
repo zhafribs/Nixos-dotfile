@@ -13,7 +13,7 @@
   networking.hostName = "nixos-home";
   system.stateVersion = "26.11";
 
-  # Kernel policy is automatic: desktop + Ada -> performance (Zen/Stable/LTS).
+  # Kernel policy is automatic: desktop + Ada -> normal (Stable with LTS fallback).
   my = {
     gaming.enable = true;
     compositors.niri.enable = true;

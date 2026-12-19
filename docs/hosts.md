@@ -23,8 +23,8 @@ The laptop uses **PRIME render offload**: Umbriel and Noctalia run on the Intel 
 games render on the GTX 1050, and the Pascal branch (`legacy_580`, closed
 modules) is selected automatically.
 
-Kernel policy is also automatic: the desktop gets `performance`
-(Zen/Stable/LTS), the laptop gets `legacy` (LTS only).
+Kernel policy is also automatic: the desktop gets `normal`
+(Stable with an LTS fallback), the laptop gets `old` (LTS only).
 
 ### Tailscale
 
@@ -199,13 +199,10 @@ Everything hardware-specific is conditional, so unrelated pieces stay off:
 
 The kernel set is chosen from the profile's hardware, not hand-picked per host:
 
-- `performance` — desktop with a known modern GPU: Zen default, Stable and LTS
-  fallbacks.
-- `balanced` — laptop, or brand-new/unknown hardware: Stable default, LTS
-  fallback.
-- `legacy` — Pascal/Maxwell/Volta NVIDIA: LTS only.
+- `normal` — everything else: Stable default, LTS fallback.
+- `old` — Fermi/Kepler/Maxwell/Pascal/Volta NVIDIA: LTS only.
 
-Override a host with `my.kernelPolicy = "balanced";` in its `default.nix` when
+Override a host with `my.kernelPolicy = "normal";` in its `default.nix` when
 the automatic choice is not what you want.
 
 ## How a host is put together

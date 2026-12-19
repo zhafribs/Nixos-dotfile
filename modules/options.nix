@@ -7,19 +7,13 @@
 }: let
   hardware = config.my.hardware;
 
-  # Kernel policy follows the detected hardware: legacy NVIDIA gets LTS only,
-  # laptops and brand-new/unknown hardware get Stable, mature desktops get Zen.
+  # Kernel policy follows the detected hardware: legacy NVIDIA gets the old
+  # LTS-only set, everything else gets normal (Stable with an LTS fallback).
   legacyNvidiaGenerations = ["fermi" "kepler" "maxwell" "pascal" "volta"];
   defaultKernelPolicy =
     if builtins.elem hardware.nvidia.generation legacyNvidiaGenerations
-    then "legacy"
-    else if
-      hardware.formFactor
-      == "laptop"
-      || hardware.gpu == "none"
-      || (hardware.gpu == "nvidia" && (hardware.nvidia.generation == "auto" || hardware.nvidia.generation == "blackwell"))
-    then "balanced"
-    else "performance";
+    then "old"
+    else "normal";
 in {
   options.my = {
     username = lib.mkOption {
@@ -46,15 +40,13 @@ in {
 
     kernelPolicy = lib.mkOption {
       type = lib.types.enum [
-        "legacy"
-        "balanced"
-        "performance"
+        "normal"
+        "old"
       ];
       default = defaultKernelPolicy;
       description = ''
-        Kernel set chosen from the hardware profile. "performance" uses Zen
-        with Stable and LTS fallbacks, "balanced" uses Stable with an LTS
-        fallback, and "legacy" uses LTS only.
+        Kernel set chosen from the hardware profile. "normal" uses Stable
+        with an LTS fallback, and "old" uses LTS only.
       '';
     };
 
