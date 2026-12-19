@@ -229,20 +229,26 @@ else
 fi
 
 # ------------------------------------------------------------ vendor repos ----
+# Abort stalled HTTPS transfers after 20 s: git has no default timeout, so a
+# dead connection otherwise hangs the update forever.
+git_net() {
+  git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 "$@"
+}
+
 for line in "${REPO_LINES[@]}"; do
   name="${line%%$'\t'*}"
   url="${line#*$'\t'}"
   dest="$VENDOR/$name"
   if [ -d "$dest/.git" ]; then
     echo "Updating $name"
-    if ! git -C "$dest" pull --ff-only --depth 1 >/dev/null 2>&1; then
+    if ! git_net -C "$dest" pull --ff-only --depth 1 >/dev/null 2>&1; then
       branch="$(git -C "$dest" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
       # Upstream occasionally force-pushes, which makes a shallow clone
       # "diverge". Vendor checkouts are read-only, so if the worktree is clean
       # reset it to the remote branch. Dirty checkouts are left untouched.
       if [ -n "$branch" ] && [ "$branch" != "HEAD" ] \
         && [ -z "$(git -C "$dest" status --porcelain 2>/dev/null)" ] \
-        && git -C "$dest" fetch --depth 1 origin "$branch" >/dev/null 2>&1; then
+        && git_net -C "$dest" fetch --depth 1 origin "$branch" >/dev/null 2>&1; then
         echo "  upstream diverged; resetting clean checkout to origin/$branch"
         git -C "$dest" reset --hard "origin/$branch" >/dev/null 2>&1 || \
           echo "  warning: could not update $name; keeping the existing checkout" >&2
@@ -254,7 +260,7 @@ for line in "${REPO_LINES[@]}"; do
     echo "Keeping existing $dest (not a git checkout)"
   else
     echo "Cloning $name"
-    git clone --depth 1 --quiet "$url" "$dest"
+    git_net clone --depth 1 --quiet "$url" "$dest"
   fi
 done
 
