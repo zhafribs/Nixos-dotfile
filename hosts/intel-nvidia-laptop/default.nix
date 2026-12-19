@@ -16,6 +16,11 @@
     gaming.enable = true;
     compositors.niri.enable = true;
 
+    # Sign Limine for Secure Boot. The first rebuild on the laptop enrolls
+    # keys only while the firmware is in Setup Mode (clear the Secure Boot
+    # keys first); later rebuilds only re-sign.
+    boot.secureBoot = true;
+
     # Kaby Lake: Intel's legacy OpenCL runtime.
     hardware.intelComputeRuntime = "legacy";
 

@@ -82,11 +82,17 @@ This is the fast path for a fresh session. Read `README.md`,
   nixpkgs still ships the Python Limine installer; `enableNg` (Rust) lands
   after our pin (nixpkgs#493017), switch when the flake bump brings it.
   `my.boot.secureBoot` (default false) signs Limine with sbctl keys and
-  enrolls them while the firmware is in Setup Mode; the desktop host enables
-  it, the laptop stays unsigned until the desktop boot is proven. The
-  other-OS entry scan is then skipped by design (the config checksum is
-  enrolled into the signed binary, so nothing may append to limine.conf
-  after signing).
+  enrolls them while the firmware is in Setup Mode; both hosts enable it.
+  The desktop is verified end-to-end: SetupMode 0 / SecureBoot 1, `bootctl
+  status` reports `Secure Boot: enabled (user)`, PK is our generated key
+  (Owner GUID b67623db-2852-4955-a0e0-bdbe88ff4456), and it boots the signed
+  fallback `\EFI\BOOT\BOOTX64.EFI` via `UEFI OS`. Firmware gotcha on this
+  AMI/Aptio board: **Provision Factory Default keys [Enabled]** re-provisions
+  the factory PK, so Setup Mode never sticks; set it Disabled, Delete all
+  Secure Boot variables, Save & Exit. Keep Secure Boot Mode Custom and
+  Provision Disabled after enrolling. The other-OS entry scan is then
+  skipped by design (the config checksum is enrolled into the signed binary,
+  so nothing may append to limine.conf after signing).
   `scripts/system/clean-bootloaders.sh` runs from
   `boot.loader.limine.extraInstallCommands` with `--apply --remove-systemd-boot
   --quiet`: it backs up and replaces the fallback `\EFI\BOOT\BOOTX64.EFI` with
@@ -494,29 +500,22 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
-- Secure Boot on the desktop: keys are generated (`/var/lib/sbctl`) and
-  Limine is signed, but enrollment has not happened. The first `rebuild`
-  ran while the firmware still had its vendor PK installed (SetupMode 0) -
-  the board's "Reset Secure Boot" did not clear the keys. And a later
-  `rebuild` will not retry: the installer enrolls only while
-  `/var/lib/sbctl/keys` is absent. Remaining steps:
-  1. firmware setup: delete the Secure Boot keys for real (Key Management /
-     Erase all keys / Delete PK, often under "Custom" mode), then Save & Exit,
-  2. verify Setup Mode from NixOS:
-     `od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c`
-     must print 1,
-  3. enroll manually once (later rebuilds only re-sign):
-     `sudo "$(nix build --no-link --print-out-paths
-     .#nixosConfigurations.intel-nvidia.config.boot.loader.limine.secureBoot.sbctl)/bin/sbctl"
-     enroll-keys --microsoft --firmware-builtin`,
-  4. `bootctl status` should show Secure Boot enabled; reboot and confirm
-     the signed fallback `\EFI\BOOT\BOOTX64.EFI` boots. Keep the firmware's
-     master Secure Boot toggle on if it has one.
-  sbctl reports firmware quirk FQ0001 (executes on policy violation), so
-  this board may not truly enforce; treat `bootctl status` as the source of
-  truth. If enrollment fails, revert `hosts/intel-nvidia/default.nix` and
-  disable SB in the firmware. The laptop stays unsigned until the desktop
-  boot is proven.
+- Desktop Secure Boot is done and verified (SetupMode 0 / SecureBoot 1,
+  bootctl `enabled (user)`, boots the signed fallback as `UEFI OS`). The
+  board reports sbctl quirk FQ0001 (executes on policy violation); treat
+  `bootctl status` as the source of truth. Enrollment is one-shot: the
+  installer only enrolls while `/var/lib/sbctl/keys` is absent and does not
+  abort when it prints "not in Setup Mode" — if a first rebuild misses Setup
+  Mode, enroll manually with
+  `sudo .../sbctl enroll-keys --microsoft --firmware-builtin`.
+- Laptop Secure Boot: `hosts/intel-nvidia-laptop` now sets
+  `my.boot.secureBoot`. On the laptop: firmware Security → Secure Boot →
+  clear/reset the Secure Boot keys (no "provision factory/default keys"
+  option may re-add them), Save & Exit; verify
+  `od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '`
+  prints 1, then `bash activate.sh` — keys don't exist there yet, so the
+  installer auto-enrolls in one go. Enable the Secure Boot toggle, reboot,
+  and confirm `bootctl status | grep -i secure` shows enabled (user).
 - After `rebuild` + reboot on both hosts: `systemd-analyze` should drop by
   ~9 s (wait-online 6.1 s + 3 s of Limine menu), the menu shows a 2 s
   countdown, and `systemctl status NetworkManager-wait-online` is inactive.

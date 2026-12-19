@@ -263,12 +263,15 @@ steps before you reboot.
 The wizard refuses to install while Secure Boot is *enforcing*: unsigned
 Limine cannot boot. To install with Secure Boot enabled, put the firmware in
 **Setup Mode** first (firmware menu › Security › "Reset to Setup Mode" /
-"Erase all Secure Boot keys"), then rerun the wizard and answer `y` when it
-offers to sign Limine. Keys are generated and enrolled during the install, so
-the first boot has Secure Boot on. With Secure Boot signed on, the
-other-OS boot entry scan is skipped by design: the config checksum is
-enrolled into the signed bootloader, so nothing may append to `limine.conf`
-after signing.
+"Erase all Secure Boot keys"). On some AMI/Aptio boards also set
+**Provision Factory Default keys → Disabled** first: while it is Enabled the
+firmware re-provisions the factory platform key and Setup Mode never sticks.
+Then rerun the wizard and answer `y` when it offers to sign Limine. Keys are
+generated and enrolled during the install, so the first boot has Secure Boot
+on; keep Secure Boot Mode Custom and Provision Disabled afterwards. With
+Secure Boot signed on, the other-OS boot entry scan is skipped by design: the
+config checksum is enrolled into the signed bootloader, so nothing may append
+to `limine.conf` after signing.
 
 **Update later**
 
