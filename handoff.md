@@ -4,8 +4,9 @@ Last updated: 2026-12-18
 Repo: ~/nixos-btw
 HEAD at writing: e3e667d
 Hosts:
-- desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060, current machine)
 - laptop: intel-nvidia-laptop -> hostname nixos-work (i7-7700HQ + GTX 1050)
+- desktop host removed from the repo for the fresh install on the new disk;
+  `install.sh --fresh` recreates `hosts/intel-nvidia` from the `intel-nvidia` profile
 
 This is the fast path for a fresh session. Read `README.md`,
 `docs/ARCHITECTURE.md` and `AGENTS.md` too; this file is the live state.
