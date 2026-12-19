@@ -480,6 +480,9 @@ bash -n activate.sh scripts/*.sh
 - GPU power limit never above 115 W. No CachyOS/lantian, no NUR, no VS Code;
   OpenCode is primary.
 - Hostnames stay `nixos-home`/`nixos-work`; hardware UUIDs are per host.
+- `fresh-install.sh` regenerates the host's `default.nix`; re-apply hand-added
+  per-host settings after a reinstall (desktop: `compositors.niri.enable = true`,
+  greeter `output.refresh_rate = "HDMI-A-1:75.003"` for the login screen's 75 Hz).
 - PhoneBox UI page/setting/shortcut edits revert on the next rebuild.
 - Changing wallpaper is manual: run `scripts/system/sync-wallpaper.sh` to capture it,
   then `rebuild` to regenerate the Stylix palette, then `push`; on the laptop
