@@ -533,9 +533,11 @@ mount_target() {
   if mountpoint -q /mnt/boot; then
     die "/mnt/boot is already a mountpoint"
   fi
-  sudo mkdir -p /mnt/boot
+  sudo mkdir -p /mnt
   run_tool util-linux mount -t "$ROOT_FS" "$ROOT_PART" /mnt
   FRESH_MOUNTED_ROOT=1
+  # Create /mnt/boot on the new root, not on the live ISO's /mnt.
+  sudo mkdir -p /mnt/boot
   run_tool util-linux mount -t vfat "$ESP_PART" /mnt/boot
   FRESH_MOUNTED_BOOT=1
   if [ "$SWAP_GIB" -gt 0 ]; then
