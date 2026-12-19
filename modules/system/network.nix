@@ -3,6 +3,10 @@
   config = {
     networking.networkmanager.enable = true;
 
+    # Measured at ~6 s per boot and gates nothing: the greeter and session
+    # come up fine while the network connects in the background.
+    systemd.services.NetworkManager-wait-online.enable = false;
+
     # BBR + fq for lower latency and better throughput.
     boot.kernelModules = ["tcp_bbr"];
     boot.kernel.sysctl = {

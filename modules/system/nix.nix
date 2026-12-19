@@ -41,11 +41,13 @@
         "nix-command"
         "flakes"
       ];
-      auto-optimise-store = true;
       trusted-users = [
         "root"
         config.my.username
       ];
+
+      # Nix's 64 MiB default underfills fast links.
+      download-buffer-size = 268435456;
 
       # Noctalia shell binaries and the personal cache for locally compiled
       # packages (see flake.nix and .github/workflows/cachix.yml).
@@ -57,6 +59,13 @@
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         "zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY="
       ];
+    };
+
+    # Store optimisation once a week instead of after every rebuild
+    # transaction; same disk savings, faster switches.
+    nix.optimise = {
+      automatic = true;
+      dates = "weekly";
     };
 
     programs.nh = {
