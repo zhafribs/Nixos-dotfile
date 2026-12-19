@@ -183,16 +183,14 @@
     },
     "lifting-plan-calculator": {
       "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796681823,
-        "narHash": "sha256-AkUyhygLuQPUmWfW1raRMhdatYZeICxFAfI7SmTx5ug=",
+        "lastModified": 1797653390,
+        "narHash": "sha256-JbIVhSgwuSuIR4NtgtDQ8/QyBWMCJIGJshpBthO+mig=",
         "owner": "zhafribs",
         "repo": "lifting-plan-calculator",
-        "rev": "41a190f5876ad8e63d228c8ef06c22151b87aa2f",
+        "rev": "aceee6a9e532429f750211ccac4a01d0889356f8",
         "type": "github"
       },
       "original": {
@@ -203,7 +201,7 @@
     },
     "luciole": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs_2"
       },
       "locked": {
         "lastModified": 1797613079,
@@ -222,16 +220,14 @@
     },
     "niri-settings": {
       "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1797595411,
-        "narHash": "sha256-O9uFXXdldFYI5oDkMrKqN/wXObbnLxI6Chh+EIFCD8Y=",
+        "lastModified": 1797653388,
+        "narHash": "sha256-mXgdZzbjMhMY9AR056cMb8wTJkgIWQPs7kQ/2FeKy8U=",
         "owner": "zhafribs",
         "repo": "niri-settings",
-        "rev": "a0986e74bd8d6136ad07e014ec8d716043a67df9",
+        "rev": "801c8d3bb697be829355fb99e1ec9975806e9c9c",
         "type": "github"
       },
       "original": {
@@ -282,6 +278,22 @@
     },
     "nixpkgs": {
       "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
         "lastModified": 1796840808,
         "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
         "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
@@ -293,7 +305,20 @@
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
       }
     },
-    "nixpkgs_2": {
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1797333387,
+        "narHash": "sha256-Tc0WyYoS6/KxHqm+f/ooxVXN+gkCKskTbI52wMeiFdI=",
+        "rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143173.0e38b80e8995/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+      }
+    },
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1797538450,
         "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
@@ -309,7 +334,23 @@
         "type": "github"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_5": {
+      "locked": {
+        "lastModified": 1795911899,
+        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_6": {
       "locked": {
         "lastModified": 1796840808,
         "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
@@ -320,6 +361,19 @@
       "original": {
         "type": "tarball",
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
+      }
+    },
+    "nixpkgs_7": {
+      "locked": {
+        "lastModified": 1794386569,
+        "narHash": "sha256-W60urNAgQVS8bhNWH0bQsYoiagds8m38oTDUjEOM9FE=",
+        "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1117658.d4f25a3e5620/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
       }
     },
     "noctalia-community-plugins": {
@@ -381,16 +435,14 @@
     },
     "proton-drive": {
       "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796885477,
-        "narHash": "sha256-NYLbolJfoNqYLCeneiUYSWJLr1d6vnb431dWnEVzVBs=",
+        "lastModified": 1797653393,
+        "narHash": "sha256-S5qF0CVZ4XqfIjFRa2ggX7jGLkiTDzBDnJzDTNdTu/Q=",
         "owner": "zhafribs",
         "repo": "Proton-Drive-Linux-Cli",
-        "rev": "86ee545f97520f5876b22c372bd40dcbe11cf518",
+        "rev": "0d9dd88ac4a70e1e274d953ca6151ad56d104e67",
         "type": "github"
       },
       "original": {
@@ -408,7 +460,7 @@
         "niri-settings": "niri-settings",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": "nixpkgs_4",
         "noctalia-community-plugins": "noctalia-community-plugins",
         "noctalia-official-plugins": "noctalia-official-plugins",
         "proton-drive": "proton-drive",
@@ -532,7 +584,7 @@
     },
     "umbriel": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_6",
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
       },
       "locked": {
@@ -552,16 +604,14 @@
     },
     "umbriel-settings": {
       "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_7"
       },
       "locked": {
-        "lastModified": 1797604229,
-        "narHash": "sha256-EmlkznqvLQ4GUZeWgCIQu6lSpoE1tOwA9jlO2GXrdUU=",
+        "lastModified": 1797653386,
+        "narHash": "sha256-tHgtgVgvHypvLU4HLqMpn76qaZNIYqodqYAs/TI+Z1o=",
         "owner": "zhafribs",
         "repo": "umbriel-settings",
-        "rev": "869be7a2f21a6c0fec48fa8e55fd0c5386a17255",
+        "rev": "3b422808ebf274e3e002a5b9cef0f937d822c994",
         "type": "github"
       },
       "original": {

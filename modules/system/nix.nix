@@ -16,9 +16,11 @@
 
     nixpkgs.overlays = [
       artcraft.overlays.default
-      proton-drive.overlays.default
 
       (final: prev: {
+        # Match the package pushed by proton-drive's own Cachix workflow.
+        proton-drive = proton-drive.packages.${final.stdenv.hostPlatform.system}.default;
+
         # localsend 1.18.0: the generated wrapper quotes the zlib path inside
         # LD_LIBRARY_PATH, so libz.so.1 is not found and the app never starts.
         # Wrap the wrapper with a correct library path in front.

@@ -36,22 +36,22 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Proton Drive desktop (GUI + sync engine), your own flake.
+    # Proton Drive desktop (GUI + sync engine), your own flake. Keeps its own
+    # nixpkgs so its repo Cachix workflow matches.
     proton-drive = {
       url = "github:zhafribs/Proton-Drive-Linux-Cli";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Lifting Plan Calculator (Tauri app), packaged by its own repo.
+    # Lifting Plan Calculator (Tauri app), packaged by its own repo. Keeps its
+    # own nixpkgs so its repo Cachix workflow matches.
     lifting-plan-calculator = {
       url = "github:zhafribs/lifting-plan-calculator";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Umbriel Settings GUI (zhafribs fork: per-machine display overrides).
+    # Keeps its own nixpkgs so its repo Cachix workflow matches.
     umbriel-settings = {
       url = "github:zhafribs/umbriel-settings";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Umbriel compositor + portal, tracking upstream's cached branch. Keep its
@@ -60,10 +60,10 @@
       url = "github:noctalia-dev/umbriel/cachix";
     };
 
-    # Niri Settings GUI (GTK4; full Niri config schema).
+    # Niri Settings GUI (GTK4; full Niri config schema). Keeps its own nixpkgs
+    # so its repo Cachix workflow matches.
     niri-settings = {
       url = "github:zhafribs/niri-settings";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Pinned Noctalia plugin repositories (flake = false: plain source trees).
