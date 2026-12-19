@@ -23,6 +23,12 @@ This is the fast path for a fresh session. Read `README.md`,
   partition/format/mount, ERASE confirmation; `--fresh --dry-run` previews).
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
 - CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
+- Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package
+  outputs; `modules/system/nix.nix` trusts it. `.github/workflows/cachix.yml`
+  builds and pushes `umbriel-settings`, `niri-settings`,
+  `lifting-plan-calculator`, and `proton-drive` on main pushes using the
+  `CACHIX_AUTH_TOKEN` secret. Local push token lives at
+  `~/.config/secrets/cachix_token` (not in git; copy to Ventoy when mounted).
 - Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
   100.67.239.74; MagicDNS `nixos-home.taila806d4.ts.net`.
 - The running system may lag the repo; run `rebuild` to apply.

@@ -1,0 +1,35 @@
+name: cachix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/cachix.yml
+      - flake.lock
+      - flake.nix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v18
+        with:
+          name: zhafribs
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build and push packages
+        run: |
+          nix build --no-link \
+            .#packages.x86_64-linux.umbriel-settings \
+            .#packages.x86_64-linux.niri-settings \
+            .#packages.x86_64-linux.lifting-plan-calculator \
+            .#packages.x86_64-linux.proton-drive

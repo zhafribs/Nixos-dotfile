@@ -129,6 +129,16 @@
   in {
     nixosConfigurations = lib.mapAttrs' (name: _: lib.nameValuePair name (mkHost name)) hostDirs;
 
+    # Locally compiled packages built and pushed by .github/workflows/cachix.yml.
+    packages.x86_64-linux = let
+      system = "x86_64-linux";
+    in {
+      umbriel-settings = inputs.umbriel-settings.packages.${system}.default;
+      niri-settings = inputs.niri-settings.packages.${system}.default;
+      lifting-plan-calculator = lpc.packages.${system}.default;
+      proton-drive = inputs.proton-drive.packages.${system}.default;
+    };
+
     formatter.x86_64-linux = let
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
     in

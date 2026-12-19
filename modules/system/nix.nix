@@ -45,12 +45,15 @@
         config.my.username
       ];
 
-      # Prebuilt Noctalia shell binaries (see flake.nix).
+      # Noctalia shell binaries and the personal cache for locally compiled
+      # packages (see flake.nix and .github/workflows/cachix.yml).
       extra-substituters = [
         "https://noctalia.cachix.org"
+        "https://zhafribs.cachix.org"
       ];
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+        "zhafribs.cachix.org-1:+F+tSZIUyRiT0Voa/nRTTpDE357As8soTg5GEQ9alGY="
       ];
     };
 
