@@ -21,9 +21,21 @@
       patch -d $out -p1 < ${../patches/noctalia-niri-displays.patch}
     '';
 
+  # Upstream keybind cheatsheet, plus Niri `include ... optional=true` support
+  # so a missing optional include is not reported as an unreadable config.
+  keybindCheatsheet =
+    pkgs.runCommand "noctalia-plugin-keybind-cheatsheet" {
+      nativeBuildInputs = [pkgs.patch];
+    } ''
+      cp -a ${noctalia-community-plugins}/keybind-cheatsheet $out
+      chmod -R u+w $out
+      patch -d $out -p1 < ${../patches/noctalia-keybind-cheatsheet-optional.patch}
+    '';
+
   localPlugins = pkgs.runCommand "noctalia-local-plugins" {} ''
     mkdir -p $out
     cp -a ${niriDisplays} $out/niri-displays
+    cp -a ${keybindCheatsheet} $out/keybind-cheatsheet
   '';
 in {
   # Noctalia hand-written config. Keep it as a single file so extra generated

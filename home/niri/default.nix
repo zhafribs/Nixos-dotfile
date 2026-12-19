@@ -34,10 +34,11 @@ in {
   xdg.configFile."niri/noctalia.kdl".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/home/apps/niri/noctalia.kdl";
 
-  # Seed the writable keybind file once; Niri Settings edits it in place.
+  # Seed the writable keybind file if missing or empty; Niri Settings edits it
+  # in place.
   home.activation.niriBinds = lib.hm.dag.entryBefore ["writeBoundary"] ''
     target="${config.home.homeDirectory}/.config/niri/binds.kdl"
-    if [ ! -e "$target" ]; then
+    if [ ! -s "$target" ]; then
       install -D -m 0644 ${pkgs.writeText "niri-binds-default.kdl" binds} "$target"
     fi
   '';
