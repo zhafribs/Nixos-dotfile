@@ -22,7 +22,8 @@
     '';
 
   # Upstream keybind cheatsheet, plus Niri `include ... optional=true` support
-  # so a missing optional include is not reported as an unreadable config.
+  # and cached groups/staged snapshot loading with smaller render chunks so the
+  # panel stays inside the 25 ms Luau CPU budget on PTI CPUs.
   keybindCheatsheet =
     pkgs.runCommand "noctalia-plugin-keybind-cheatsheet" {
       nativeBuildInputs = [pkgs.patch];
@@ -30,6 +31,7 @@
       cp -a ${noctalia-community-plugins}/keybind-cheatsheet $out
       chmod -R u+w $out
       patch -d $out -p1 < ${../patches/noctalia-keybind-cheatsheet-optional.patch}
+      patch -d $out -p1 < ${../patches/noctalia-keybind-cheatsheet-budget.patch}
     '';
 
   localPlugins = pkgs.runCommand "noctalia-local-plugins" {} ''

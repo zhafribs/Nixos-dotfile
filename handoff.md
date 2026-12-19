@@ -339,8 +339,12 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia's `kenn/keybind-cheatsheet` plugin is overridden locally in
   `home/noctalia.nix` with `patches/noctalia-keybind-cheatsheet-optional.patch`
   so Niri `include "niri-settings.kdl" optional=true` does not warn when that
-  optional file is absent. `~/.config/niri/binds.kdl` is reseeded if missing or
-  empty.
+  optional file is absent, and
+  `patches/noctalia-keybind-cheatsheet-budget.patch` (cached groups, staged
+  snapshot load, 8/16-row render chunks) so the 125-bind panel stays under
+  Noctalia's 25 ms Luau CPU budget on PTI CPUs (laptop i7-7700HQ). The metering syscall itself is the
+  root cause; see Noctalia PR #5618. `~/.config/niri/binds.kdl` is reseeded if
+  missing or empty.
 - Validate with `umbriel config validate -c home/apps/umbriel/config.toml`;
   reload normal rules with `umbriel msg config-reload`; autostart and
   `[[workspace]]` changes need a session restart.
