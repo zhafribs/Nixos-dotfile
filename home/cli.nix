@@ -111,16 +111,30 @@ in {
           end
           return $rc
         '';
-        # Restore the saved OpenCode credentials and chat once per machine.
-        # The marker makes each import a no-op after the first success.
+        # Restore the saved OpenCode credentials and chat once per machine,
+        # and import missing integrations whenever the auth file changes.
         opencode = ''
           set -l auth ~/.config/secrets/opencode-auth.json
           set -l auth_marker ~/.local/state/opencode/ventoy-auth-imported
-          if test -f $auth; and not test -e $auth_marker
-            command opencode auth import $auth >/dev/null 2>&1
-            and begin
-              mkdir -p (dirname $auth_marker)
-              touch $auth_marker
+          if test -f $auth
+            set -l auth_hash (sha256sum $auth | string split -f1 ' ')
+            set -l auth_seen ""
+            if test -f $auth_marker
+              set auth_seen (string trim < $auth_marker)
+            end
+            if test "$auth_seen" != "$auth_hash"
+              set -l missing (command opencode auth list --format json 2>/dev/null | python3 -c 'import json, sys; have = {item.get("id") for item in json.load(sys.stdin)}; creds = json.load(open(sys.argv[1])); json.dump([c for c in creds if c.get("integrationID") not in have], sys.stdout)' $auth)
+              if test $status -eq 0
+                set -l import_ok 1
+                if test "$missing" != "[]"
+                  printf '%s\n' $missing | command opencode auth import >/dev/null 2>&1
+                  or set import_ok 0
+                end
+                if test $import_ok -eq 1
+                  mkdir -p (dirname $auth_marker)
+                  printf '%s' $auth_hash > $auth_marker
+                end
+              end
             end
           end
           set -l backup "/run/media/$USER/Ventoy/Nixos Files/opencode-session.json"

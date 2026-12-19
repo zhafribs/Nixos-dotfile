@@ -153,13 +153,15 @@ This is the fast path for a fresh session. Read `README.md`,
 - This repo is public: never commit a token. Portable tokens live on the
   Ventoy stick at `Nixos Files/secrets/`: `github_token`,
   `tailscale_authkey`, `opencode-auth.json` and `opencode-go-usage`.
-- `activate.sh` copies missing files to `~/.config/secrets/` (mode 600);
+- `activate.sh` copies missing files to `~/.config/secrets/` (mode 600) and
+  refreshes `opencode-auth.json` when the stick copy changes;
   `install.sh --fresh` copies them into the new home before the first boot.
-  Tokens that already exist are never overwritten.
+  Other existing tokens are never overwritten.
 - `github_token` feeds `GH_TOKEN` in fish and the git credential helper, so
   `git push` works without `gh auth login`. `tailscale_authkey` feeds
-  `services.tailscale.authKeyFile`. OpenCode imports `opencode-auth.json` once
-  per machine (DeepSeek provider key), like the chat import.
+  `services.tailscale.authKeyFile`. When `opencode-auth.json` changes, the
+  fish OpenCode wrapper imports only integrations missing from OpenCode's
+  credential store (DeepSeek, OpenCode Go, etc.), like the chat import.
   `opencode-go-usage` is rendered by Home Manager activation into
   `~/.config/noctalia/99-opencode-go-usage-secret.toml`; keep the plugin's
   `api_key` out of tracked `home/apps/noctalia/state/settings.toml` and do not

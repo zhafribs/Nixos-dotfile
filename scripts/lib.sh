@@ -484,16 +484,21 @@ ventoy_dir() {
 }
 
 # restore_secrets [DEST] (default: ~/.config/secrets)
-# Copy the stick's secrets into place when they are missing; never overwrite.
+# Copy the stick's secrets into place when they are missing; never overwrite
+# existing tokens, except opencode-auth.json which refreshes when it changes.
 restore_secrets() {
   local dest="${1:-$HOME/.config/secrets}"
-  local src_dir name
+  local src_dir name src
   src_dir=$(ventoy_dir) || return 0
   for name in github_token tailscale_authkey opencode-auth.json opencode-go-usage; do
-    [ -f "$src_dir/secrets/$name" ] || continue
-    [ -e "$dest/$name" ] && continue
+    src="$src_dir/secrets/$name"
+    [ -f "$src" ] || continue
+    if [ -e "$dest/$name" ]; then
+      [ "$name" = opencode-auth.json ] || continue
+      cmp -s "$src" "$dest/$name" && continue
+    fi
     install -d -m700 "$dest"
-    install -m600 "$src_dir/secrets/$name" "$dest/$name"
+    install -m600 "$src" "$dest/$name"
     echo "Restored $name from $src_dir/secrets"
   done
 }

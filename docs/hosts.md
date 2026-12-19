@@ -56,10 +56,12 @@ Ventoy stick, outside the repo, in `Nixos Files/secrets/`:
 | `opencode-auth.json` | `opencode auth import` (DeepSeek and other providers) |
 | `opencode-go-usage` | Local Noctalia plugin fragment `99-opencode-go-usage-secret.toml` (kept out of tracked state) |
 
-`activate.sh` copies them to `~/.config/secrets/` when they are missing, and
-`install.sh --fresh` puts them in the new home before the first boot, so a
-fresh install needs no manual step while the stick is mounted. Never edit the
-OpenCode Go API key in Noctalia Settings; that writes it into tracked state.
+`activate.sh` copies them to `~/.config/secrets/` when they are missing and
+refreshes `opencode-auth.json` when its stick copy changes; the fish OpenCode
+wrapper imports only integrations OpenCode does not already have. `install.sh
+--fresh` puts them in the new home before the first boot, so a fresh install
+needs no manual step while the stick is mounted. Never edit the OpenCode Go
+API key in Noctalia Settings; that writes it into tracked state.
 If the stick is lost, revoke the tokens.
 
 Refresh the OpenCode credentials with
