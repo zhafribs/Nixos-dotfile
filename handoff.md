@@ -37,7 +37,7 @@ This is the fast path for a fresh session. Read `README.md`,
   activate.sh" hint only outside the fresh flow (`NIXOS_ROOT` unset); the
   live ISO must not run activate.sh, it rebuilds the ISO itself.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
-- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 0231863.
+- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 58ce04e.
 - Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package
   outputs; `modules/system/nix.nix` trusts it. Each package repo
   (`umbriel-settings`, `niri-settings`, `lifting-plan-calculator`,
