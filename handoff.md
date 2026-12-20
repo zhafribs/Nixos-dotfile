@@ -136,6 +136,14 @@ This is the fast path for a fresh session. Read `README.md`,
   duplicate-start, accounts/systemd-homed, NetworkManager. `systemctl --failed`
   is empty.
 
+### Game library drive
+
+- `modules/gaming/steam.nix` mounts any partition labelled `games` at
+  `/run/media/<username>/games` with `nofail` and `x-systemd.automount`.
+  No disk UUID is hardcoded, so the public config works with any user's drive;
+  machines without the partition still boot. The desktop's `sda1` is labelled
+  `games` and its Steam library is `/run/media/zhafrisbs/games/SteamLibrary`.
+
 ### PhoneBox
 
 - Agent 0.11.4 pinned in `pkgs/phonebox-agent`; `update` runs

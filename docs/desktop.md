@@ -309,6 +309,12 @@ On hybrid laptops Steam is wrapped with the PRIME offload variables, so the
 client and every game it launches use the discrete GPU. On machines without
 PRIME the wrapper is a no-op.
 
+A game library partition labelled `games` (any filesystem, no UUID needed) is
+auto-mounted at `/run/media/<username>/games` where Steam expects it. The
+mount is `nofail` and `x-systemd.automount`, so hosts without the drive still
+boot and other users only need to label their own partition `games` and add
+`SteamLibrary` in Steam.
+
 HDR is auto-detected at login by `hdr-env`: it checks the monitor EDID on
 AMD/Intel, or the NVIDIA HDR static metadata property when sysfs EDID is
 empty, and exports `DXVK_HDR`, `PROTON_ENABLE_HDR` and `ENABLE_HDR_WSI` only
