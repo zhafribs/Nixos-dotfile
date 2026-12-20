@@ -14,6 +14,9 @@
     userDescription = "";
     timeZone = "Asia/Kuala_Lumpur";
     gaming.enable = true;
-    boot.secureBoot = false;
+    compositors.niri.enable = true;
+    # Firmware must be in Setup Mode for the first enroll-keys; afterwards
+    # rebuilds only re-sign.
+    boot.secureBoot = true;
   };
 }
