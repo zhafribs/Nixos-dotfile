@@ -47,6 +47,21 @@ in {
     fi
   '';
 
+  # Noctalia's Steam theme template writes ~/.steam/steam/steamui before
+  # Steam first creates its data link. That leaves ~/.steam/steam a real
+  # directory, so bin_steam.sh cannot replace it and Steam fails with
+  # "Couldn't set up Steam data". Link it to the data dir before templates run.
+  home.activation.steamDataLink = lib.hm.dag.entryBefore ["writeBoundary"] ''
+    mkdir -p "$HOME/.local/share/Steam" "$HOME/.steam"
+    if [ -d "$HOME/.steam/steam" ] && [ ! -L "$HOME/.steam/steam" ]; then
+      if [ -d "$HOME/.steam/steam/steamui" ] && [ ! -e "$HOME/.local/share/Steam/steamui" ]; then
+        cp -a "$HOME/.steam/steam/steamui" "$HOME/.local/share/Steam/"
+      fi
+      rm -rf "$HOME/.steam/steam"
+    fi
+    ln -sfn "$HOME/.local/share/Steam" "$HOME/.steam/steam"
+  '';
+
   # Default apps are owned by umbriel-settings; keep the file in the repo.
   xdg.configFile."mimeapps.list".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/mimeapps.list";
