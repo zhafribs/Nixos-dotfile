@@ -74,7 +74,7 @@ in {
       };
       secureBoot = lib.mkOption {
         type = lib.types.bool;
-        default = false;
+        default = true;
         description = ''
           Sign Limine with sbctl keys and enroll them while the firmware is
           in Setup Mode, so the system boots with Secure Boot enabled.

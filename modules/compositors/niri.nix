@@ -30,11 +30,14 @@
       done
     '';
 in {
-  options.my.compositors.niri.enable =
-    lib.mkEnableOption "the Niri Wayland compositor session";
+  options.my.compositors.niri.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Enable the Niri Wayland compositor session.";
+  };
 
-  # Session disabled by default; set my.compositors.niri.enable = true in a host
-  # to restore the Niri greeter entry. The home-manager config stays in place.
+  # Enabled by default for every host; set my.compositors.niri.enable = false
+  # to hide the Niri greeter entry. The home-manager config stays in place.
   config = lib.mkIf cfg.enable {
     programs.niri = {
       enable = true;
