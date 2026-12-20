@@ -1,9 +1,10 @@
 // Fastfetch layout: System / Software / Hardware sections; ANSI colors follow the kitty palette.
+// Machine identifiers are masked so the output is safe to share publicly.
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
         "padding": {
-            "top": 4,
+            "top": 5,
             "left": 2
         }
     },
@@ -20,7 +21,7 @@
         "break",
         {
             "type": "title",
-            "format": "\u001b[1;32m{user-name}\u001b[0m\u001b[90m@\u001b[0m\u001b[1;35m{host-name}\u001b[0m"
+            "format": "\u001b[1;32mnixos\u001b[0m\u001b[90m@\u001b[0m\u001b[1;35mlocalhost\u001b[0m"
         },
         "break",
         {
@@ -35,13 +36,13 @@
         {
             "type": "command",
             "key": "  age    ",
-            "text": "birth=$(stat -c %W / 2>/dev/null); [ -n \"$birth\" ] && [ \"$birth\" -gt 0 ] || birth=$(stat -c %W /etc/machine-id 2>/dev/null); [ -n \"$birth\" ] && [ \"$birth\" -gt 0 ] || { printf 'unknown'; exit 0; }; now=$(date +%s); days=$(( (now - birth) / 86400 )); if [ \"$days\" -ge 365 ]; then age=\"$((days / 365))y $((days % 365))d\"; elif [ \"$days\" -ge 30 ]; then age=\"$((days / 30))mo $((days % 30))d\"; elif [ \"$days\" -eq 1 ]; then age=\"1 day\"; else age=\"${days} days\"; fi; printf '%s (since %s)' \"$age\" \"$(date -d @\"$birth\" +%Y-%m-%d)\"",
+            "text": "printf 'hidden'",
             "useOutput": "stdout"
         },
         {
             "type": "command",
             "key": "  gen    ",
-            "text": "link=$(readlink /nix/var/nix/profiles/system 2>/dev/null); gen=${link#system-}; gen=${gen%-link}; case \"$gen\" in ''|*[!0-9]*) gen=;; esac; built=$(stat -c %y /nix/var/nix/profiles/system 2>/dev/null | cut -d. -f1 | cut -d' ' -f1); if [ -n \"$gen\" ] && [ -n \"$built\" ]; then printf '#%s \u00b7 %s' \"$gen\" \"$built\"; elif [ -n \"$gen\" ]; then printf '#%s' \"$gen\"; else printf 'unknown'; fi",
+            "text": "printf 'hidden'",
             "useOutput": "stdout"
         },
         {
@@ -53,12 +54,10 @@
             "key": "  uptime "
         },
         {
-            "type": "localip",
+            "type": "command",
             "key": "  ip     ",
-            "defaultRouteOnly": true,
-            "showIpv6": false,
-            "showMac": false,
-            "showPrefixLen": false
+            "text": "printf '192.168.x.x'",
+            "useOutput": "stdout"
         },
         "break",
         {
