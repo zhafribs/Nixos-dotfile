@@ -16,6 +16,13 @@
       openFirewall = true;
     };
 
+    # Keep previous-boot logs across a freeze/reboot, and flush often enough
+    # that the last few seconds survive a hard lockup.
+    services.journald.settings.Journal = {
+      Storage = "persistent";
+      SyncIntervalSec = "30s";
+    };
+
     # App secrets / libsecret (Chromium, Electron, SSH askpass).
     services.gnome.gnome-keyring.enable = true;
     programs.seahorse.enable = true;

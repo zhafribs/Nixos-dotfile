@@ -114,6 +114,10 @@ This is the fast path for a fresh session. Read `README.md`,
   measured per boot, gates nothing); store optimisation is a weekly
   `nix.optimise` pass instead of `auto-optimise-store` on every rebuild;
   `nix.settings.download-buffer-size` is 256 MiB.
+- Freeze diagnostics: `modules/system/kernel.nix` enables panic/lockup
+  backtraces and 15 s panic reboot; `journald` keeps persistent logs with 30 s
+  sync; `freeze-report` (`scripts/system/freeze-report.sh`, wrapped in
+  `home/cli.nix`) collects the previous boot's logs.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing

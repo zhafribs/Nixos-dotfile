@@ -272,6 +272,12 @@ in {
       pkgs.systemd
       pkgs.coreutils
     ])
+    (wrapScript "freeze-report" ../scripts/system/freeze-report.sh [
+      pkgs.systemd
+      pkgs.util-linux
+      pkgs.coreutils
+      pkgs.gnugrep
+    ])
     (pkgs.writeShellScriptBin "phonebox-save" ''
       exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/desktop/phonebox-save "$@"
     '')
