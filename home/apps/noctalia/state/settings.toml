@@ -112,12 +112,6 @@ widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-login-box@HDMI-A-1" ]
 [osd]
 hide_delay_ms = 700
 
-[plugin_settings."muhammadessam/umbriel-monitor-control"]
-config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.local.toml"
-
-[plugin_settings."zumik3-del/opencode-go-usage"]
-refresh_interval_sec = 60
-
 [plugins]
 enabled = [
     "avivbintangaringga/nix-monitor",

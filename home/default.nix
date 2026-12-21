@@ -23,6 +23,7 @@
   # home/apps), so keep Stylix away from them.
   stylix.targets = {
     noctalia.enable = false;
+    gnome.enable = false;
     gtk.enable = false;
     qt.enable = false;
     kitty.enable = false;

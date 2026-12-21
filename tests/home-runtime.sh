@@ -131,14 +131,31 @@ test_noctalia_reset() {
   mkdir -p "$fixture/state/noctalia" "$bin"
   settings="$fixture/state/noctalia/settings.toml"
   log="$fixture/calls"
-  printf 'old\n' >"$settings"
+  cat >"$settings" <<'EOF'
+config_version = 20
+
+[bar.default]
+center = [ "clock" ]
+
+[plugin_settings."avivbintangaringga/nix-monitor"]
+update_command = "old"
+
+[shell]
+umbriel_audio_provider_enabled = true
+
+    [shell.greeter_sync]
+    auto_sync = true
+
+[wallpaper.default]
+path = "/tmp/old-wallpaper.jpg"
+
+[widget.clock]
+format = "%H:%M"
+EOF
   cat >"$bin/systemctl" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >>"$MOCK_LOG"
-case "$*" in
-  *"stop noctalia.service") [ -f "$MOCK_SETTINGS" ] || exit 3 ;;
-  *"start noctalia.service") [ ! -f "$MOCK_SETTINGS" ] || exit 4 ;;
-esac
+[ -f "$MOCK_SETTINGS" ] || exit 3
 EOF
   chmod +x "$bin/systemctl"
 
@@ -147,9 +164,40 @@ EOF
   printf '%s\n' '--user stop noctalia.service' '--user start noctalia.service' >"$fixture/expected"
   cmp -s "$log" "$fixture/expected" ||
     fail "noctalia-reset did not stop and start the systemd service in order"
-  [ ! -e "$settings" ] || fail "noctalia-reset left settings.toml in place"
+  [ -f "$settings" ] || fail "noctalia-reset removed settings.toml instead of pruning it"
+  grep -q '^\[bar.default\]' "$settings" || fail "noctalia-reset dropped bar state"
+  grep -q '^\[widget.clock\]' "$settings" || fail "noctalia-reset dropped widget state"
+  grep -q '^umbriel_audio_provider_enabled = true$' "$settings" || fail "noctalia-reset dropped shell state"
+  ! grep -q '^\[plugin_settings\.' "$settings" || fail "noctalia-reset kept plugin_settings"
+  ! grep -q '^\[wallpaper\.' "$settings" || fail "noctalia-reset kept wallpaper overrides"
+  ! grep -q '^\[shell\.greeter_sync\]' "$settings" || fail "noctalia-reset kept greeter_sync override"
   find "$fixture/state/noctalia" -maxdepth 1 -name 'settings.toml.bak-*' -print -quit | grep -q . ||
     fail "noctalia-reset did not back up settings.toml"
+}
+
+test_noctalia_export() {
+  local fixture="$TMP/noctalia-export" bin="$TMP/noctalia-export-bin"
+  mkdir -p "$fixture" "$bin"
+  cat >"$bin/noctalia" <<'EOF'
+#!/bin/sh
+if [ "$1" = config ] && [ "$2" = export ]; then
+  printf '[shell]\nfoo = 1\n'
+  if [ -z "${NOCTALIA_STATE_HOME:-}" ]; then
+    printf '\n[plugin_settings."zumik3-del/opencode-go-usage"]\napi_key = "secret"\nrefresh_interval_sec = 60\n'
+  fi
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$bin/noctalia"
+
+  PATH="$bin:$PATH" bash "$ROOT/scripts/system/noctalia-export" >"$fixture/export"
+  grep -q 'refresh_interval_sec = 60' "$fixture/export" || fail "noctalia-export dropped normal settings"
+  ! grep -q 'api_key' "$fixture/export" || fail "noctalia-export leaked api_key"
+
+  PATH="$bin:$PATH" bash "$ROOT/scripts/system/noctalia-diff" >"$fixture/diff" || true
+  grep -q 'refresh_interval_sec = 60' "$fixture/diff" || fail "noctalia-diff missed runtime overrides"
+  ! grep -q 'api_key' "$fixture/diff" || fail "noctalia-diff leaked api_key"
 }
 
 test_host_names() {
@@ -176,7 +224,7 @@ test_host_names() {
 }
 
 if [ "$#" -eq 0 ]; then
-  set -- steam noctalia-secret stale-links localsend-alias noctalia-reset host-names
+  set -- steam noctalia-secret stale-links localsend-alias noctalia-reset noctalia-export host-names
 fi
 for test_name in "$@"; do
   "test_${test_name//-/_}"

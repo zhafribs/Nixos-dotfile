@@ -253,12 +253,18 @@ templates are ported from `CachyOS/cachyos-hypr-noctalia`. Kitty, btop, GTK,
 Qt, Dolphin/KDE and MIME defaults live under `home/apps/` and `home/config/`.
 
 Noctalia's runtime Settings state overrides `home/apps/noctalia/config.toml`;
-rebuild after changing the declared config, and run this once to drop stale
-runtime overrides (it backs up the state and restarts the shell):
+rebuild after changing the declared config, and run this once to prune stale
+wallpaper/greeter/plugin-setting overrides while keeping bar, widget, and
+lockscreen state (it backs up the state and restarts the shell):
 
 ```bash
 bash ~/nixos-btw/scripts/system/noctalia-reset.sh
 ```
+
+`noctalia-export` prints the effective config with credential-like keys
+removed (including the opencode-go-usage `api_key`, which `--credentials omit`
+does not hide); `noctalia-diff` shows runtime overrides on top of the
+declarative config.
 
 Then rebuild and reload niri for new window rules/keybinds:
 

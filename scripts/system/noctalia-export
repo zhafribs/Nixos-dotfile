@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Print the effective Noctalia config with credential-like keys removed.
+# `--credentials omit` alone does not hide plugins that omit `secret = true`,
+# such as opencode-go-usage's api_key, so drop those keys here too.
+set -euo pipefail
+
+noctalia config export --credentials omit \
+  | grep -vE '^[[:space:]]*(api_key|password|token|secret|client_secret|server_url)[[:space:]]*='

@@ -267,6 +267,16 @@ in {
     ])
     (wrapPython "mic-toggle" ../scripts/desktop/mic-toggle [pkgs.pulseaudio])
     (wrapPython "niri-output-save" ../scripts/desktop/niri-output-save [pkgs.niri pkgs.coreutils])
+    (wrapScript "noctalia-export" ../scripts/system/noctalia-export [
+      pkgs.gnugrep
+      config.programs.noctalia.package
+    ])
+    (wrapScript "noctalia-diff" ../scripts/system/noctalia-diff [
+      pkgs.coreutils
+      pkgs.diffutils
+      pkgs.gnugrep
+      config.programs.noctalia.package
+    ])
     (wrapScript "fsck-offline" ../scripts/system/fsck-offline.sh [
       pkgs.kexec-tools
       pkgs.systemd

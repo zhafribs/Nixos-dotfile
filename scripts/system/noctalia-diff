@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Show only the runtime GUI overrides layered on top of the declarative config.
+set -euo pipefail
+
+scrub() {
+  grep -vE '^[[:space:]]*(api_key|password|token|secret|client_secret|server_url)[[:space:]]*='
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+NOCTALIA_STATE_HOME="$tmp" noctalia config export --credentials omit | scrub >"$tmp/declarative.toml"
+noctalia config export --credentials omit | scrub >"$tmp/effective.toml"
+diff -u "$tmp/declarative.toml" "$tmp/effective.toml"

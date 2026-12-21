@@ -38,8 +38,10 @@ scale = 0.9
 start = [ "summary", "spacer_1", "bar", "active_window" ]
 
 [shell]
-# niri is started by niri-session, not as a systemd service.
-launch_apps_as_systemd_services = false
+# Noctalia runs as a systemd user service; launch apps in transient units so
+# they survive shell restarts.
+launch_apps_as_systemd_services = true
+setup_wizard_enabled = false
 polkit_agent = true
 settings_show_advanced = true
 
@@ -122,7 +124,11 @@ pre_action_fade_seconds = 2.0
     timeout = 1800
 
 [lockscreen]
+dnd = true
 lock_before_suspend = true
+
+[notification]
+history_retention_hours = 48
 
 [system.monitor]
 gpu_poll_seconds = 2
@@ -162,6 +168,9 @@ fill_mode = "crop"
 
     [wallpaper.default]
     path = "/etc/wallpapers/current.jpg"
+
+[plugin_settings."zumik3-del/opencode-go-usage"]
+refresh_interval_sec = 60
 
 [widget.bar]
 type = "noctalia/umbriel-companion:bar"
