@@ -34,6 +34,7 @@ def render_script(source_root, key_file, params):
         + (optional.group("body") if params else "")
         + script[optional.end() :]
     )
+    script = script.replace("''${", "${")
     script = script.replace(
         "${lib.escapeShellArg cfg.authKeyFile}", shlex.quote(str(key_file))
     )
@@ -164,6 +165,8 @@ class TailscaleRegressionTests(unittest.TestCase):
             "unitConfig.ConditionPathExists = config.services.tailscale.authKeyFile;",
             text,
         )
+        self.assertIn("''${authKeyFileWithParams:-}", text)
+        self.assertNotIn('[ -z "${authKeyFileWithParams:-}" ]', text)
         self.assertIn('tailscale up --auth-key "file:$authKeyFile"', text)
         self.assertNotIn('tailscale up --auth-key "$(cat ${cfg.authKeyFile})', text)
         self.assertIn('Restart = "on-failure";', text)

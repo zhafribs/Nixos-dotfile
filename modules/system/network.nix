@@ -94,7 +94,7 @@
                   echo "Server needs authentication, sending auth key"
                   authKeyFile=${lib.escapeShellArg cfg.authKeyFile}
                   ${lib.optionalString (params != "") ''
-            [ -z "${authKeyFileWithParams:-}" ] || rm -f "$authKeyFileWithParams"
+            [ -z "''${authKeyFileWithParams:-}" ] || rm -f "$authKeyFileWithParams"
             authKeyFileWithParams="$(mktemp)"
             trap 'rm -f "$authKeyFileWithParams"' EXIT
             printf '%s' "$(cat "$authKeyFile")${params}" >"$authKeyFileWithParams"
