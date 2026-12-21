@@ -1,12 +1,9 @@
-# Noctalia desktop shell.
-{lib, ...}: {
+# Noctalia desktop shell system integration. The user service and package
+# wrapper live in the upstream Home Manager module (home/noctalia.nix).
+{...}: {
   programs.noctalia = {
     enable = true;
-    systemd.enable = true;
+    systemd.enable = false;
     recommendedServices.enable = true; # NetworkManager, Bluetooth, UPower, PPD
   };
-
-  # A Wayland ECONNRESET exits Noctalia cleanly, so on-failure would leave a
-  # gray session without the shell; restart while the graphical session lives.
-  systemd.user.services.noctalia.serviceConfig.Restart = lib.mkForce "always";
 }

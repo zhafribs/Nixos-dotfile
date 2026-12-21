@@ -132,7 +132,8 @@
           home-manager.nixosModules.home-manager
           ({config, ...}: {
             home-manager.extraSpecialArgs = {
-              inherit local noctalia-official-plugins noctalia-community-plugins;
+              inherit local noctalia noctalia-official-plugins noctalia-community-plugins;
+              inherit (inputs) umbriel;
               hostName = config.networking.hostName;
             };
           })

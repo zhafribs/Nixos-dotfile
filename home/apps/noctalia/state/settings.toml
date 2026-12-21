@@ -112,18 +112,6 @@ widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-login-box@HDMI-A-1" ]
 [osd]
 hide_delay_ms = 700
 
-[plugin_settings."avivbintangaringga/nix-monitor"]
-branch = "nixos-26.11"
-update_command = "cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh"
-
-[plugin_settings."kenn/keybind-cheatsheet"]
-columns = 2
-compositor = "niri"
-merge_sequential = true
-niri_config = "/home/zhafrisbs/.config/niri/config.kdl"
-show_actions = true
-show_undescribed = true
-
 [plugin_settings."muhammadessam/umbriel-monitor-control"]
 config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.local.toml"
 
@@ -144,23 +132,8 @@ enabled = [
 [shell]
 umbriel_audio_provider_enabled = true
 
-    [shell.greeter_sync]
-    auto_sync = true
-
 [theme.templates]
 community_ids = [ "steam", "pywalfox", "papirus-icons" ]
-
-[wallpaper.default]
-path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
-
-[wallpaper.last]
-path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
-
-[wallpaper.monitors.HDMI-A-1]
-path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
-
-[wallpaper.monitors.eDP-1]
-path = "/home/zhafrisbs/Pictures/Wallpapers/tree_stones_light_1359768_3840x2400.jpg"
 
 [widget.bar]
 type = "noctalia/umbriel-companion:bar"

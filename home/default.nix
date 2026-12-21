@@ -22,6 +22,7 @@
   # Noctalia templates own these app configs (they are symlinked from
   # home/apps), so keep Stylix away from them.
   stylix.targets = {
+    noctalia.enable = false;
     gtk.enable = false;
     qt.enable = false;
     kitty.enable = false;

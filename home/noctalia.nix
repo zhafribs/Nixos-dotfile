@@ -3,6 +3,8 @@
   config,
   lib,
   pkgs,
+  noctalia,
+  umbriel,
   noctalia-official-plugins,
   noctalia-community-plugins,
   ...
@@ -40,10 +42,32 @@
     cp -a ${keybindCheatsheet} $out/keybind-cheatsheet
   '';
 in {
-  # Noctalia hand-written config. Keep it as a single file so extra generated
-  # fragments (plugin sources) can live next to it.
-  xdg.configFile."noctalia/config.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/config.toml";
+  imports = [noctalia.homeModules.default];
+
+  programs.noctalia = {
+    enable = true;
+    systemd.enable = true;
+    checkConfig = true;
+    settings = ./apps/noctalia/config.toml;
+    extraPackages = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.niri
+      pkgs.nix
+      pkgs.nixos-rebuild-ng
+      pkgs.procps
+      umbriel.packages.${pkgs.stdenv.hostPlatform.system}.default
+    ];
+  };
+
+  # A Wayland ECONNRESET exits Noctalia cleanly, so on-failure would leave a
+  # gray session without the shell; restart while the graphical session lives.
+  systemd.user.services.noctalia.Service.Restart = lib.mkForce "always";
+
+  # The upstream Home Manager module validates the declarative config at build
+  # time and installs the validated copy into ~/.config/noctalia/config.toml.
 
   xdg.configFile."noctalia/umbriel-settings-palette.json".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/umbriel-settings-palette.json";
@@ -57,8 +81,9 @@ in {
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/state/settings.toml";
 
   # Keep the OpenCode Go API key out of the tracked runtime state. Noctalia
-  # merges this fragment before settings.toml, so editing the key in its GUI
-  # would write the secret back into the repo; change only the secret source.
+  # merges this fragment before settings.toml and before config.toml
+  # alphabetically (99- < config.toml), so never add an api_key to config.toml;
+  # change only the secret source.
   home.activation.noctaliaOpencodeGoUsageSecret = lib.hm.dag.entryAfter ["writeBoundary"] ''
     secret="$HOME/.config/secrets/opencode-go-usage"
     target="$HOME/.config/noctalia/99-opencode-go-usage-secret.toml"
@@ -121,7 +146,7 @@ in {
     # instead of doing nothing (update_command defaults to empty).
     [plugin_settings."avivbintangaringga/nix-monitor"]
     branch = "nixos-26.11"
-    update_command = 'cd ~/nixos-btw && nix flake update nixpkgs && bash ~/nixos-btw/activate.sh'
+    update_command = 'cd ~/nixos-btw && nix flake update --flake ~/nixos-btw && direnv export fish >/dev/null 2>&1 && bash ~/nixos-btw/activate.sh'
 
     # Keybind cheatsheet: force the niri parser and show what each key does.
     [plugin_settings."kenn/keybind-cheatsheet"]

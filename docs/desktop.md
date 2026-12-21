@@ -44,6 +44,10 @@ If `~/.config/<app>` already exists, home-manager keeps it as
 
 Exception: niri is generated from `home/niri/*.nix`; only its live pieces
 (`noctalia.kdl`, `scripts/`) stay symlinked from `home/apps/niri/`.
+Noctalia's `config.toml` is rendered and validated by the upstream Home
+Manager module, so edit `home/apps/noctalia/config.toml` and rebuild; its
+runtime state (`home/apps/noctalia/state/settings.toml`) and palette templates
+remain live-symlinked.
 
 ## Desktop: Niri, Umbriel + Noctalia
 
@@ -93,8 +97,10 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   colors use the separate `niri_settings` Noctalia user template rendered to
   `~/.config/niri/noctalia-palette.json`; Displays
   writes `~/.config/niri/outputs.kdl`.
-- **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
-  started as a systemd user service by both sessions and restarted on exit.
+- **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch)
+  managed by the upstream Home Manager module, which validates `config.toml`
+  and wraps the package with plugin PATH deps. Started as a systemd user
+  service by both sessions and restarted on exit.
   Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
   (`services.displayManager.noctalia-greeter`). SDDM and KDE Plasma are gone.
@@ -246,9 +252,9 @@ The Noctalia bar layout, wallpaper/palette, session actions, and theme
 templates are ported from `CachyOS/cachyos-hypr-noctalia`. Kitty, btop, GTK,
 Qt, Dolphin/KDE and MIME defaults live under `home/apps/` and `home/config/`.
 
-Noctalia's runtime Settings state overrides `home/apps/noctalia/config.toml`,
-so after changing the declared config run this once (it backs up the state and
-restarts the shell):
+Noctalia's runtime Settings state overrides `home/apps/noctalia/config.toml`;
+rebuild after changing the declared config, and run this once to drop stale
+runtime overrides (it backs up the state and restarts the shell):
 
 ```bash
 bash ~/nixos-btw/scripts/system/noctalia-reset.sh
