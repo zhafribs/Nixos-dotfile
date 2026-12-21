@@ -31,6 +31,13 @@ HEAD; no further edit is needed before testing the driverless queue below.
   to the DEB we already package. Nothing new.
 - Gutenprint 5.3.5: no Brother MFC-J support (only PCL lasers).
 
+## Scan to Network and Samba
+
+The printer's Scan to Network profile uses the laptop's hostname, so NetBIOS
+(`nmbd`) stays enabled. Its readiness notification adds about 4.4 seconds to
+the boot critical chain; do not disable it for speed unless the printer profile
+is changed to use the laptop's IP address and scanning is retested.
+
 ## Test: driverless IPP queue at 600 dpi
 
 The printer is on the laptop's LAN (`192.168.1.206`). It is unreachable from
@@ -39,7 +46,7 @@ the desktop (`192.168.0.227`), so this test must run on the laptop.
 1. Confirm discovery:
 
    ```bash
-   ippfind --timeout 5
+   ippfind -T 5
    lpinfo -v | grep -i -E 'brother|ipps'
    ping -c1 -W2 192.168.1.206
    ```

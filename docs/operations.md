@@ -37,7 +37,9 @@ The `--fresh` wizard detects disks and prompts for the target disk, filesystem,
 EFI size, optional swap, username, and hostname. It partitions, formats,
 mounts, runs `nixos-install`, and cleans up automatically; nothing changes
 until `ERASE` is typed at the summary. No GParted or manual mounting is needed.
-Add `--dry-run` to preview the prompts and summary safely. See the
+Add `--dry-run` to preview the prompts and summary safely. Before partitioning,
+the wizard holds an installer lock and rechecks the selected disk's stable
+identity, size, mounted descendants, and `/mnt`. See the
 [install guide](install.md#b-fresh-install-from-the-nixos-iso) for details,
 including the simple UEFI layouts supported by the wizard.
 
@@ -156,8 +158,8 @@ is needed; the next normal reboot uses the usual Limine entry.
 - **The machine still boots the old menu**: you picked `Linux Boot Manager` or
   `UEFI OS` in the firmware menu, or the cleanup has not run yet. Run
   `sudo bash ~/nixos-btw/scripts/system/clean-bootloaders.sh` (dry run), then
-  `--apply`, or run `bash activate.sh` and reboot. After that only `Limine`
-  should be listed by `sudo efibootmgr -v`.
+  `--apply`, or run `bash activate.sh` and reboot. After that the NixOS ESP's
+  old entries are gone; firmware entries belonging to other disks are preserved.
 - **`systemd-logind … Version string … is not a valid version`**: stale
   systemd-boot entries. The boot cleanup removes systemd-boot and those entries;
   until the next rebuild the warnings are harmless.

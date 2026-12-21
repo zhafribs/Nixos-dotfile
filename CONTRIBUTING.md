@@ -39,7 +39,8 @@ nix eval .#nixosConfigurations.intel-nvidia.config.system.build.toplevel.drvPath
 nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
 ```
 
-Run `bash -n` on changed shell scripts. To build the full system without
+Run `bash -n` on changed shell scripts and `bash tests/run.sh` for the
+installer/boot/runtime regressions. To build the full system without
 switching:
 
 ```bash

@@ -212,7 +212,7 @@ nixos-btw/
 │   ├── rustdesk-unattended/
 │   ├── libdrmtap/
 │   └── cups-brother-mfcj3540dw/
-└── scripts/
+├── scripts/
     ├── README.md
     ├── lib.sh                # detection + host helpers
     ├── repo/
@@ -233,6 +233,7 @@ nixos-btw/
         ├── phonebox-save
         ├── ocr-grab
         └── ...
+└── tests/                    # installer, bootloader, and runtime regressions
 ```
 
 </details>
@@ -263,6 +264,7 @@ nixos-btw/
 <summary>Show verification commands</summary>
 
 ```bash
+bash tests/run.sh
 nix fmt
 nix run nixpkgs#statix -- check .
 nix flake check --no-build

@@ -70,6 +70,7 @@ easier to trace and debug for two machines.
 After a change:
 
 ```bash
+bash tests/run.sh
 nix fmt
 nix run nixpkgs#statix -- check .
 nix flake check --no-build

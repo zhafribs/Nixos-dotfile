@@ -30,7 +30,8 @@ Kernel policy is also automatic: the desktop gets `normal`
 
 `services.tailscale` is enabled with `openFirewall = true`, and Tailscale SSH
 (`tailscale up --ssh`) is the only remote shell: the OpenSSH server is disabled
-and the `ssh` client stays installed. `nixos-home` is on the tailnet; PhoneBox
+and the `ssh` client stays installed. The current desktop node is
+`nixos-home-3.taila806d4.ts.net`; PhoneBox
 works over Tailscale on port 8766, and the firewall allows 8766 only on
 `tailscale0`. LocalSend keeps LAN discovery/transfer ports TCP/UDP 53317.
 systemd-resolved uses Cloudflare DNS (`1.1.1.1`, `1.0.0.1`) as default and
@@ -42,7 +43,9 @@ HTTPS certificates are enabled in the tailnet, but no
 `tailscale serve` is configured: the `*.ts.net` name has no web server until
 `tailscale serve --bg 8765`. Do not use Funnel unless you intend to publish a
 service. The laptop joins with `sudo tailscale up --ssh`; non-interactive
-login can use a Tailscale auth key restored from the Ventoy stick.
+login can use a Tailscale auth key restored from the Ventoy stick. Autoconnect
+is skipped cleanly when that file is absent and reads it with Tailscale's
+`file:` form so the key never appears in process arguments.
 
 ### Secrets
 
@@ -74,7 +77,9 @@ The chat backup (`opencode-session.json`) sits next to it.
 On every rebuild, Limine installs to the ESP at `/boot`, adds a `Limine` UEFI
 entry, and puts it first in the firmware boot order. This board's firmware
 prefers its own fallback entry (`BootCurrent` is `UEFI OS`); both paths load
-the same Limine.
+the same Limine. Secure Boot installs verify the enrolled config hash and
+signature before cleanup; a verification failure aborts the rebuild instead of
+replacing the known-good fallback.
 
 ### What the firmware entries mean
 
@@ -97,13 +102,14 @@ Limine's install hook runs `scripts/system/clean-bootloaders.sh` on every rebuil
 - refuses to do anything unless Limine is already installed;
 - backs up the fallback file, then copies Limine over `\EFI\BOOT\BOOTX64.EFI`,
   so even the firmware fallback boots Limine;
-- removes `/boot/grub`, GRUB EFI files, and any GRUB firmware entry;
+- removes `/boot/grub`, GRUB EFI files, and GRUB firmware entries only on the
+  NixOS ESP;
 - removes systemd-boot (`/boot/EFI/systemd`, `/boot/loader`) and its
-  `Linux Boot Manager` entry;
-- keeps `Limine` first in `BootOrder`.
+  `Linux Boot Manager` entry only on the NixOS ESP;
+- keeps `Limine` first in `BootOrder` and preserves other disks' entries.
 
 So the first `bash activate.sh` after this change plus a reboot leaves Limine as
-the only bootloader. Check it yourself with:
+the only bootloader on the NixOS ESP. Check it yourself with:
 
 ```bash
 sudo efibootmgr -v      # should list Limine, then only USB devices
@@ -137,6 +143,7 @@ signing. It:
 - scans every EFI System Partition on every attached disk
 - mounts each one read-only
 - appends entries to `/boot/limine/limine.conf`
+- aborts without replacing the existing config if any ESP cannot be scanned
 
 Detected bootloaders:
 

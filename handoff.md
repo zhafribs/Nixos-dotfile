@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 Repo: ~/nixos-btw
-HEAD at writing: 653836b
+HEAD at writing: 527aa14 + audit hardening changes
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -37,7 +37,10 @@ This is the fast path for a fresh session. Read `README.md`,
   activate.sh" hint only outside the fresh flow (`NIXOS_ROOT` unset); the
   live ISO must not run activate.sh, it rebuilds the ISO itself.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
-- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 58ce04e.
+- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 527aa14 before
+  the audit fixes. The update workflow now builds the Stylix
+  palette first, fixing the two scheduled failures caused by a missing
+  `palette.json.drv`; shell syntax checks and `tests/run.sh` now run in CI.
 - Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package
   outputs; `modules/system/nix.nix` trusts it. Each package repo
   (`umbriel-settings`, `niri-settings`, `lifting-plan-calculator`,
@@ -47,8 +50,11 @@ This is the fast path for a fresh session. Read `README.md`,
   inputs keep their own nixpkgs (no `follows`) so the cached outputs match.
   Local push token lives at `~/.config/secrets/cachix_token` (not in git;
   copy to Ventoy when mounted).
-- Tailscale: `nixos-home` 100.115.72.7; phone `oppo-reno4-pro`
-  100.67.239.74; MagicDNS `nixos-home.taila806d4.ts.net`.
+- Tailscale: current desktop node `nixos-home-3` 100.117.135.102; phone
+  `oppo-reno4-pro` 100.67.239.74; MagicDNS
+  `nixos-home-3.taila806d4.ts.net`. The old `nixos-home`, `nixos-home-1` and
+  `nixos-home-2` records were removed in the Tailscale admin console on
+  2026-12-21.
 - The running system may lag the repo; run `rebuild` to apply.
 - If a switch changes a critical service (e.g. the D-Bus implementation),
   `activate.sh`/`install.sh` installs the generation with `nixos-rebuild boot`
@@ -57,6 +63,19 @@ This is the fast path for a fresh session. Read `README.md`,
   (`github:zhafribs/lifting-plan-calculator`), installed in
   `modules/desktop/apps.nix`.
 - Project policy: Ponytail, verify before claiming done, no secrets in git.
+- 2026-12-21 audit hardening (activated and verified on the laptop): Steam migration refuses
+  real data directories; stale-config cleanup uses a managed allowlist; host
+  names are validated; Noctalia/PhoneBox credential writes are atomic. The fresh
+  wizard locks concurrent installs, revalidates disk identity before erasing,
+  parses decimal input correctly, checks cleanup/ownership, and verifies signed
+  Limine/fallback files. Rebuilds check Secure Boot enrollment/signatures,
+  preserve other disks' firmware entries, and keep old OS entries on scan
+  failure. Tailscale uses file-based auth keys and skips cleanly when absent;
+  GVFS carries the GNOME#878 crash fix. Run `bash tests/run.sh` for the new
+  regressions. After a normal reboot the laptop's current and booted closures
+  match (`xx9kb25mgxs62jqpaji4mn8r5x11q36s`), Secure Boot is enabled (user),
+  and there are no failed system/user units. Patched GVFS has produced no new
+  core dump; its early proxy error now recovers and the FUSE mount stays up.
 
 ## Current setup
 
@@ -80,6 +99,9 @@ This is the fast path for a fresh session. Read `README.md`,
   `BRResolution=Normal` (300 dpi) with `BRMonoColor=FullColor`. The vendor
   filter is hard-capped at A4 300 dpi (a 600 dpi raster crashes it, and
   `Fine` is slow), so the 600 dpi driverless test is in `docs/printing.md`.
+  The Scan to Network profile uses the laptop hostname, so keep `nmbd` despite
+  its 4.4 s readiness delay. Print job 49 and an SMB scan both passed on
+  2026-12-21; the scan arrived in `~/Scan`.
 - Login keyring: greetd includes `login`'s PAM stack, so the keyring unlocks
   at login. The line `gkr-pam: unable to locate daemon control file` is
   harmless; the next lines show the stashed password and successful unlock.
@@ -91,12 +113,13 @@ This is the fast path for a fresh session. Read `README.md`,
 - Boot is **Limine only**. `boot.loader.timeout = 2` (was 5). The pinned
   nixpkgs still ships the Python Limine installer; `enableNg` (Rust) lands
   after our pin (nixpkgs#493017), switch when the flake bump brings it.
-  `my.boot.secureBoot` (default false) signs Limine with sbctl keys and
+  `my.boot.secureBoot` (default true) signs Limine with sbctl keys and
   enrolls them while the firmware is in Setup Mode; both hosts enable it.
   The desktop is verified end-to-end: SetupMode 0 / SecureBoot 1, `bootctl
   status` reports `Secure Boot: enabled (user)`, PK is our generated key
   (Owner GUID b67623db-2852-4955-a0e0-bdbe88ff4456), and it boots the signed
-  fallback `\EFI\BOOT\BOOTX64.EFI` via `UEFI OS`. Firmware gotcha on this
+  fallback `\EFI\BOOT\BOOTX64.EFI` via `UEFI OS`. The laptop also reports
+  `Secure Boot: enabled (user)` with SetupMode 0. Firmware gotcha on this
   AMI/Aptio board: **Provision Factory Default keys [Enabled]** re-provisions
   the factory PK, so Setup Mode never sticks; set it Disabled, Delete all
   Secure Boot variables, Save & Exit. Keep Secure Boot Mode Custom and
@@ -111,8 +134,8 @@ This is the fast path for a fresh session. Read `README.md`,
   puts the `Limine` entry that points at `/boot`'s own partition first in
   `BootOrder`. Entries on other disks (CachyOS keeps its own Limine on a second
   ESP) stay behind it, so the firmware cannot hand the boot to them. It does
-  nothing unless Limine is already installed; failures are swallowed with
-  `|| true` so they cannot block a switch. The old per-host
+  nothing unless Limine is already installed; cleanup or Secure Boot
+  verification failures now abort the rebuild. The old per-host
   `cleanStaleSystemdBootEntries` activation script was removed. `efibootmgr` is in `modules/system/packages.nix` for inspection.
 - Boot/system speed: `NetworkManager-wait-online` is disabled (6.1 s
   measured per boot, gates nothing); store optimisation is a weekly
@@ -150,7 +173,7 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### PhoneBox
 
-- Agent 0.11.4 pinned in `pkgs/phonebox-agent`; `update` runs
+- Agent 0.11.8 pinned in `pkgs/phonebox-agent`; `update` runs
   `scripts/repo/update-phonebox.sh`.
 - Service `phonebox.service` from `home/phonebox.nix`; its PATH includes the
   Home Manager profile (fzf/opencode fix) and its `ExecStart` loads `GH_TOKEN`
@@ -206,7 +229,7 @@ This is the fast path for a fresh session. Read `README.md`,
   MagicDNS keeps its more specific domains and plain resolver. LLMNR is
   disabled; Avahi stays for the printer and LocalSend discovery.
 - On the host, the short name `nixos-home` resolves through `/etc/hosts` to
-  `127.0.0.2`. Use `nixos-home.taila806d4.ts.net` or `100.115.72.7` for SSH.
+  `127.0.0.2`. Use `nixos-home-3.taila806d4.ts.net` or `100.117.135.102` for SSH.
 - HTTPS certificates are enabled in the tailnet, but `tailscale serve` has no
   config. The `*.ts.net` name has no web server until
   `tailscale serve --bg 8765`; the PhoneBox app does not use it. Avoid
@@ -321,7 +344,8 @@ This is the fast path for a fresh session. Read `README.md`,
   exit restarts. On 2026-12-21 03:10 the Umbriel-autostarted Noctalia lost its
   Wayland connection (`display_error=104`, `failed to read client connection`)
   and exited 0, leaving a gray session until Ctrl+Alt+Delete `session-quit`.
-  Rebuild and re-login to activate. Caution: `home/apps/umbriel/config.d/` is
+  The laptop service is active with `Restart=always` under Umbriel; Niri still
+  needs a re-login check. Caution: `home/apps/umbriel/config.d/` is
   live-symlinked, so removing the `noctalia` autostart takes effect on the next
   login immediately while `noctalia.service` only exists after `rebuild`;
   never remove the autostart without switching.
@@ -500,6 +524,7 @@ bash ~/nixos-btw/activate.sh [host]
 Verify before saying done:
 
 ```bash
+bash tests/run.sh
 nix fmt
 nix eval .#nixosConfigurations.intel-nvidia.config.system.build.toplevel.drvPath
 nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
@@ -546,10 +571,9 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
-- After `rebuild` + re-login: `systemctl --user is-active noctalia.service` is
+- After a Niri re-login: `systemctl --user is-active noctalia.service` is
   active and `systemctl --user cat noctalia.service` shows `Restart=always`;
-  Umbriel/Niri no longer list `noctalia` in autostart. Then confirm the forced
-  service path works under both sessions.
+  Niri no longer lists `noctalia` in autostart. Umbriel is already verified.
 - Desktop Secure Boot is done and verified (SetupMode 0 / SecureBoot 1,
   bootctl `enabled (user)`, boots the signed fallback as `UEFI OS`). The
   board reports sbctl quirk FQ0001 (executes on policy violation); treat
@@ -558,20 +582,12 @@ bash -n activate.sh scripts/*.sh
   abort when it prints "not in Setup Mode" — if a first rebuild misses Setup
   Mode, enroll manually with
   `sudo .../sbctl enroll-keys --microsoft --firmware-builtin`.
-- Laptop Secure Boot: `hosts/intel-nvidia-laptop` now sets
-  `my.boot.secureBoot`. On the laptop: firmware Security → Secure Boot →
-  clear/reset the Secure Boot keys (no "provision factory/default keys"
-  option may re-add them), Save & Exit; verify
-  `od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '`
-  prints 1, then `bash activate.sh` — keys don't exist there yet, so the
-  installer auto-enrolls in one go. Enable the Secure Boot toggle, reboot,
-  and confirm `bootctl status | grep -i secure` shows enabled (user).
 - After `rebuild` + reboot on both hosts: `systemd-analyze` should drop by
   ~9 s (wait-online 6.1 s + 3 s of Limine menu), the menu shows a 2 s
   countdown, and `systemctl status NetworkManager-wait-online` is inactive.
 - The wizard's signed Secure Boot path (`--fresh` with the firmware in Setup
-  Mode) still needs one real fresh install to be proven end-to-end; the
-  unsigned path is what both hosts run today.
+  Mode) still needs one real fresh install to be proven end-to-end. Both
+  current hosts boot signed Limine, but that does not prove the live-ISO flow.
 - Laptop warning cleanup: after `rebuild` + reboot, expect `Version string` 0,
   mDNS 0, `Permission denied` 0, `gcr-prompter` 0, `gkr-pam` 1 (expected),
   and no failed units. The boot-entry cleanup removes the old NixOS
@@ -587,10 +603,12 @@ bash -n activate.sh scripts/*.sh
   enter the per-machine Discord credentials.
 - Test `Alt+F4` with Discord and TeamSpeak in a call; keep both apps unmuted
   in-app.
-- Test hibernation on both hosts after `rebuild`: `systemctl hibernate`, then
-  confirm the session resumes and the lock screen appears. The laptop has
-  31 GiB swap for 31 GiB RAM; verify the desktop's swap size first. If the
-  desktop cannot hibernate, its swap partition is smaller than RAM.
+- Laptop hibernation passed on 2026-12-21: the image restored, the lock screen
+  and session returned, and no units failed. Test the desktop separately after
+  checking that its swap is at least as large as RAM.
+- Two earlier laptop boots started with a wrong date (5 November, with some
+  2017 entries), although the current RTC is correct. Check once after a cold,
+  offline boot; if it repeats, inspect the CMOS battery/firmware.
 - The generated Stylix palette is dark green for the current wallpaper; if it
   looks bad, re-add `base16Scheme = ./catppuccin-mocha.yaml;` in
   `modules/theming.nix`.

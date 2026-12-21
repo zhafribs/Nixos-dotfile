@@ -99,6 +99,7 @@ OpenCode config.
 - Before claiming done, run `nix fmt` and `nix flake check --no-build`.
   Lint with `nix run nixpkgs#statix -- check .`.
 - After shell changes, run `bash -n`.
+- Run the installer/boot/runtime regression suite with `bash tests/run.sh`.
 - Never regenerate or delete `hosts/<name>/hardware-configuration.nix` without
   confirming the current disk and keeping a backup. Disk UUIDs are destructive.
 - Rebuild with `bash ~/nixos-btw/activate.sh`; it detects the matching host and
