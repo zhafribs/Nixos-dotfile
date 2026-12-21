@@ -102,6 +102,30 @@ test_stale_links() {
   [ -L "$fixture/home/.config/user-dangling" ] || fail "unmanaged dangling symlink was removed"
 }
 
+test_localsend_alias() {
+  local fixture="$TMP/localsend" prefs="$TMP/localsend/org.localsend.localsend_app/shared_preferences.json"
+  mkdir -p "${prefs%/*}"
+  printf '{"flutter.ls_alias":"Cool Blueberry","keep":1}' >"$prefs"
+  chmod 640 "$prefs"
+  XDG_DATA_HOME="$fixture" python3 "$ROOT/scripts/desktop/localsend-alias" nixos-home
+  python3 - "$prefs" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+assert json.load(open(path)) == {"flutter.ls_alias": "nixos-home", "keep": 1}
+assert (os.stat(path).st_mode & 0o777) == 0o640
+PY
+
+  fixture="$TMP/localsend-new"
+  XDG_DATA_HOME="$fixture" python3 "$ROOT/scripts/desktop/localsend-alias" nixos-work
+  prefs="$fixture/org.localsend.localsend_app/shared_preferences.json"
+  python3 - "$prefs" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+assert json.load(open(path)) == {"flutter.ls_alias": "nixos-work"}
+assert (os.stat(path).st_mode & 0o777) == 0o600
+PY
+}
+
 test_noctalia_reset() {
   local fixture="$TMP/noctalia-reset" bin="$TMP/noctalia-reset-bin" log settings
   mkdir -p "$fixture/state/noctalia" "$bin"
@@ -152,7 +176,7 @@ test_host_names() {
 }
 
 if [ "$#" -eq 0 ]; then
-  set -- steam noctalia-secret stale-links noctalia-reset host-names
+  set -- steam noctalia-secret stale-links localsend-alias noctalia-reset host-names
 fi
 for test_name in "$@"; do
   "test_${test_name//-/_}"

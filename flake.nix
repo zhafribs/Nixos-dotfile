@@ -117,11 +117,12 @@
           nix-index-database.nixosModules.default
           stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
-          {
+          ({config, ...}: {
             home-manager.extraSpecialArgs = {
               inherit local noctalia-official-plugins noctalia-community-plugins;
+              hostName = config.networking.hostName;
             };
-          }
+          })
         ];
       };
 

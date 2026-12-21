@@ -15,6 +15,7 @@
     ./cli.nix
     ./opencode.nix
     ./phonebox.nix
+    ./localsend.nix
     ./niri
   ];
 
