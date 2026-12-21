@@ -82,6 +82,15 @@ This is the fast path for a fresh session. Read `README.md`,
   `update` switched the running closure to
   `sg5jhxwfars6mr07cb62g8nps4xlzd0c`; the booted closure remains
   `xx9kb25mgxs62jqpaji4mn8r5x11q36s` until a normal reboot.
+- 2026-12-21 follow-up audit fixes are in the working tree (not yet activated):
+  greeter-config writes via mkstemp (no symlink-following temp path);
+  Tailscale autoconnect retries failed auth and sets Restart=on-failure;
+  noctalia-reset stops/starts noctalia.service; discord-compress only
+  replaces the output after a successful size check and cleans temp files;
+  clean-bootloaders parses inactive efibootmgr entries; install.sh refreshes
+  clones via nix-shell when git is missing. Verified: `bash tests/run.sh`,
+  `nix fmt`, `nix flake check --no-build`, statix, deadnix, shell syntax,
+  both host toplevel drvPath evaluations and the intel-nvidia toplevel build.
 
 ## Current setup
 
@@ -576,6 +585,11 @@ bash -n activate.sh scripts/*.sh
   `NV_HDR_STATIC_METADATA` property. Restart the user unit after hot-plugging.
 
 ## Pending checks
+
+- After the next `rebuild` and reboot: confirm greetd still starts with the
+  mkstemp greeter hook, `systemctl cat tailscaled-autoconnect` shows
+  `Restart=on-failure`, and run `scripts/system/noctalia-reset.sh` once on
+  Umbriel to confirm Noctalia restarts without `niri msg`.
 
 - The 2026-12-21 `update` activated
   `sg5jhxwfars6mr07cb62g8nps4xlzd0c` and printed the kernel/GPU reboot hint.
