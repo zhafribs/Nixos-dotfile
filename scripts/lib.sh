@@ -461,8 +461,13 @@ is_stale_hm_link() {
 # link it manages, so removing them loses nothing; keeping them is what lets a
 # config-layout change clobber the repo.
 clean_stale_config_links() {
-  local path
+  local path name
   for path in "$HOME"/.config/*; do
+    name=${path##*/}
+    case "$name" in
+      MangoHud | btop | fastfetch | gtk-3.0 | gtk-4.0 | kdeglobals | kitty | mimeapps.list | niri | noctalia | opencode | qt6ct | umbriel | xsettingsd) ;;
+      *) continue ;;
+    esac
     if is_stale_hm_link "$path"; then
       echo "Removing stale config link: ${path#"$HOME"/} -> $(readlink "$path")"
       rm -f "$path"

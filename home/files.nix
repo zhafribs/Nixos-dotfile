@@ -54,10 +54,19 @@ in {
   home.activation.steamDataLink = lib.hm.dag.entryBefore ["writeBoundary"] ''
     mkdir -p "$HOME/.local/share/Steam" "$HOME/.steam"
     if [ -d "$HOME/.steam/steam" ] && [ ! -L "$HOME/.steam/steam" ]; then
+      if ! steam_other=$(find "$HOME/.steam/steam" -mindepth 1 -maxdepth 1 ! -name steamui -print -quit); then
+        echo "Refusing to replace ~/.steam/steam: could not inspect its contents" >&2
+        exit 1
+      fi
+      if [ -n "$steam_other" ]; then
+        echo "Refusing to replace ~/.steam/steam: entries other than steamui exist" >&2
+        exit 1
+      fi
       if [ -d "$HOME/.steam/steam/steamui" ] && [ ! -e "$HOME/.local/share/Steam/steamui" ]; then
         cp -a "$HOME/.steam/steam/steamui" "$HOME/.local/share/Steam/"
       fi
-      rm -rf "$HOME/.steam/steam"
+      rm -rf "$HOME/.steam/steam/steamui"
+      rmdir "$HOME/.steam/steam"
     fi
     ln -sfn "$HOME/.local/share/Steam" "$HOME/.steam/steam"
   '';

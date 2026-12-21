@@ -5,10 +5,13 @@ PhoneBox keeps pairing, LAN, Discord credentials and other machine state in
 ~/.config/PhoneBox/config.json. Those keys are left alone here.
 """
 import json
+import os
 import pathlib
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 DATA = REPO / "home" / "apps" / "phonebox"
@@ -44,8 +47,21 @@ config["shortcuts"] = shortcuts
 
 config_changed = json.dumps(config, sort_keys=True) != before
 if config_changed:
-    CONFIG.with_suffix(".json.bak").write_bytes(CONFIG.read_bytes())
-    CONFIG.write_text(json.dumps(config, indent=2) + "\n")
+    shutil.copy2(CONFIG, CONFIG.with_suffix(".json.bak"))
+    mode = stat.S_IMODE(CONFIG.stat().st_mode)
+    fd, temp_name = tempfile.mkstemp(
+        prefix=f".{CONFIG.name}.", suffix=".tmp", dir=CONFIG.parent
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as temp:
+            json.dump(config, temp, indent=2)
+            temp.write("\n")
+            temp.flush()
+            os.fsync(temp.fileno())
+        os.chmod(temp_name, mode)
+        os.replace(temp_name, CONFIG)
+    finally:
+        pathlib.Path(temp_name).unlink(missing_ok=True)
 
 icons = CONFIG.parent / "icons"
 icons.mkdir(exist_ok=True)

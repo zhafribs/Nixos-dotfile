@@ -52,7 +52,16 @@ die() {
   exit 1
 }
 
+validate_host_name() {
+  valid_hostname "$1" || die "invalid host name '$1' (letters, numbers or -; max 63)"
+}
+
+validate_profile_name() {
+  valid_hostname "$1" || die "invalid profile name '$1' (letters, numbers or -; max 63)"
+}
+
 validate_profile() {
+  validate_profile_name "$1"
   [ -f "$PROFILES_DIR/$1.nix" ] || die "unknown profile '$1' (see --list)"
 }
 
@@ -180,6 +189,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+[ -z "$host_override" ] || validate_host_name "$host_override"
+[ -z "$positional" ] || validate_host_name "$positional"
+[ -z "$profile_arg" ] || validate_profile_name "$profile_arg"
+
 detect_hardware
 
 # Existing installs keep their current account and hostname. Fresh installs
@@ -242,6 +255,7 @@ fi
 # (this preserves custom host names), otherwise fall back to auto-detection.
 if [ -z "$host" ] && [ -z "$profile" ] && [ -f "$REPO/current-host" ]; then
   current=$(cat "$REPO/current-host" 2>/dev/null || true)
+  [ -z "$current" ] || validate_host_name "$current"
   if [ -n "$current" ] && [ -d "$HOSTS_DIR/$current" ] &&
     host_matches_machine "$HOSTS_DIR/$current"; then
     host="$current"

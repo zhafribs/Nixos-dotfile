@@ -17,10 +17,57 @@ REPO="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 
+usage() {
+  cat <<'EOF'
+Usage: new-host.sh [--regenerate] [name [profile]]
+
+Create or refresh hosts/<name> using hardware detected on this machine.
+With no arguments, both name and profile default to the detected profile.
+
+Options:
+  -r, --regenerate  replace an existing hardware-configuration.nix
+  -h, --help        show this help
+EOF
+}
+
 regen=0
-if [ "${1:-}" = "--regenerate" ]; then
-  regen=1
-  shift
+positional=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -r | --regenerate)
+      regen=1
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      positional+=("$@")
+      break
+      ;;
+    -*)
+      echo "error: unknown option '$1' (try --help)" >&2
+      exit 1
+      ;;
+    *)
+      positional+=("$1")
+      shift
+      ;;
+  esac
+done
+if [ "${#positional[@]}" -gt 2 ]; then
+  echo "error: too many arguments (try --help)" >&2
+  exit 1
+fi
+if [ "${#positional[@]}" -ge 1 ] && ! valid_hostname "${positional[0]}"; then
+  echo "error: invalid host name '${positional[0]}' (letters, numbers or -; max 63)" >&2
+  exit 1
+fi
+if [ "${#positional[@]}" -ge 2 ] && ! valid_hostname "${positional[1]}"; then
+  echo "error: invalid profile name '${positional[1]}' (letters, numbers or -; max 63)" >&2
+  exit 1
 fi
 
 detect_hardware
@@ -28,8 +75,8 @@ detect_hardware
 : "${MY_USERNAME:=$(id -un)}"
 : "${MY_HOSTNAME:=$(hostname -s)}"
 
-name="${1:-$DETECTED_PROFILE}"
-profile="${2:-$DETECTED_PROFILE}"
+name="${positional[0]:-$DETECTED_PROFILE}"
+profile="${positional[1]:-$DETECTED_PROFILE}"
 
 if [ ! -f "$REPO/profiles/$profile.nix" ]; then
   echo "Unknown profile '$profile'. Available:" >&2

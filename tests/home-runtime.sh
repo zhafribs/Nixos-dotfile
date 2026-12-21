@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/home-runtime.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+extract_activation() {
+  local marker="$1" output="$2" file="$3"
+  sed -n "/$marker/,/^  '';$/p" "$ROOT/$file" | sed '1d;$d' >"$output"
+}
+
+expect_failure() {
+  local message="$1"
+  shift
+  if "$@" >"$TMP/command.out" 2>&1; then
+    fail "command unexpectedly succeeded: $*"
+  fi
+  grep -qi "$message" "$TMP/command.out" || {
+    cat "$TMP/command.out" >&2
+    fail "expected error matching '$message'"
+  }
+}
+
+test_steam() {
+  local block="$TMP/steam.sh" home
+  extract_activation 'home\.activation\.steamDataLink' "$block" home/files.nix
+
+  home="$TMP/steam-preserve"
+  mkdir -p "$home/.steam/steam/steamui"
+  printf 'generated\n' >"$home/.steam/steam/steamui/theme.css"
+  printf 'do not delete\n' >"$home/.steam/steam/user-data"
+  if HOME="$home" bash -euo pipefail "$block" >"$TMP/steam.err" 2>&1; then
+    fail "Steam migration accepted a directory containing user data"
+  fi
+  grep -q 'Refusing' "$TMP/steam.err" || fail "Steam refusal did not explain itself"
+  [ ! -L "$home/.steam/steam" ] || fail "Steam data directory was replaced"
+  [ "$(cat "$home/.steam/steam/user-data")" = 'do not delete' ] || fail "Steam user data changed"
+  [ -f "$home/.steam/steam/steamui/theme.css" ] || fail "generated Steam theme was removed"
+  [ ! -e "$home/.local/share/Steam/steamui" ] || fail "Steam migration partially copied after refusal"
+
+  home="$TMP/steam-migrate"
+  mkdir -p "$home/.steam/steam/steamui"
+  printf 'generated\n' >"$home/.steam/steam/steamui/theme.css"
+  HOME="$home" bash -euo pipefail "$block"
+  [ -L "$home/.steam/steam" ] || fail "Steam data link was not created"
+  [ "$(readlink "$home/.steam/steam")" = "$home/.local/share/Steam" ] || fail "Steam data link has the wrong target"
+  [ "$(cat "$home/.local/share/Steam/steamui/theme.css")" = 'generated' ] || fail "Steam theme was not migrated"
+  HOME="$home" bash -euo pipefail "$block"
+  [ -L "$home/.steam/steam" ] || fail "existing Steam data link was broken"
+}
+
+test_noctalia_secret() {
+  local block="$TMP/noctalia-secret.sh" home secret target
+  extract_activation 'home\.activation\.noctaliaOpencodeGoUsageSecret' "$block" home/noctalia.nix
+  home="$TMP/noctalia"
+  secret="$home/.config/secrets/opencode-go-usage"
+  target="$home/.config/noctalia/99-opencode-go-usage-secret.toml"
+  mkdir -p "${secret%/*}" "${target%/*}"
+
+  printf 'stale\n' >"$target"
+  HOME="$home" bash -euo pipefail "$block"
+  [ ! -e "$target" ] || fail "missing Noctalia secret left a stale fragment"
+
+  printf 'stale\n' >"$target"
+  : >"$secret"
+  HOME="$home" bash -euo pipefail "$block"
+  [ ! -e "$target" ] || fail "empty Noctalia secret left a stale fragment"
+
+  printf 'test-key\r\n' >"$secret"
+  HOME="$home" bash -euo pipefail "$block"
+  grep -q '^api_key = "test-key"$' "$target" || fail "Noctalia secret fragment has the wrong key"
+  [ "$(stat -c %a "$target")" = 600 ] || fail "Noctalia secret fragment is not mode 600"
+  if find "${target%/*}" -maxdepth 1 -name '.99-opencode-go-usage.*' -print -quit | grep -q .; then
+    fail "Noctalia secret temporary file was left behind"
+  fi
+}
+
+test_stale_links() {
+  local fixture="$TMP/links"
+  mkdir -p "$fixture/repo/home/apps/niri" "$fixture/repo/home/apps/user-app" "$fixture/home/.config"
+  ln -s "$fixture/repo/home/apps/niri" "$fixture/home/.config/niri"
+  ln -s "$fixture/repo/home/apps/user-app" "$fixture/home/.config/user-app"
+  ln -s '/nix/store/stale-managed' "$fixture/home/.config/kitty"
+  ln -s '/nix/store/stale-user-link' "$fixture/home/.config/user-dangling"
+
+  (
+    HOME="$fixture/home"
+    REPO="$fixture/repo"
+    source "$ROOT/scripts/lib.sh"
+    clean_stale_config_links
+  )
+
+  [ ! -e "$fixture/home/.config/niri" ] && [ ! -L "$fixture/home/.config/niri" ] || fail "managed old-layout link survived"
+  [ ! -L "$fixture/home/.config/kitty" ] || fail "managed dangling store link survived"
+  [ -L "$fixture/home/.config/user-app" ] || fail "unmanaged repo symlink was removed"
+  [ -L "$fixture/home/.config/user-dangling" ] || fail "unmanaged dangling symlink was removed"
+}
+
+test_host_names() {
+  local fixture="$TMP/host-cli" bad
+  mkdir -p "$fixture/scripts/repo" "$fixture/bin" "$fixture/hosts"
+  cp "$ROOT/activate.sh" "$fixture/activate.sh"
+  cp "$ROOT/scripts/lib.sh" "$fixture/scripts/lib.sh"
+  cp "$ROOT/scripts/repo/new-host.sh" "$fixture/scripts/repo/new-host.sh"
+  cp -a "$ROOT/profiles" "$fixture/profiles"
+  printf '#!/bin/sh\necho "sudo must not be called by validation tests" >&2\nexit 97\n' >"$fixture/bin/sudo"
+  chmod +x "$fixture/bin/sudo"
+
+  env PATH="$fixture/bin:$PATH" bash "$fixture/scripts/repo/new-host.sh" --help >"$TMP/new-host-help"
+  grep -q '^Usage: new-host.sh' "$TMP/new-host-help" || fail "new-host --help is missing usage"
+  expect_failure 'unknown option' env PATH="$fixture/bin:$PATH" bash "$fixture/scripts/repo/new-host.sh" --bogus
+
+  for bad in '../escape' 'bad/name' '.' '..'; do
+    expect_failure 'invalid host' env PATH="$fixture/bin:$PATH" bash "$fixture/scripts/repo/new-host.sh" "$bad"
+    expect_failure 'invalid host' env PATH="$fixture/bin:$PATH" bash "$fixture/activate.sh" "$bad"
+    expect_failure 'invalid host' env PATH="$fixture/bin:$PATH" bash "$fixture/activate.sh" --host "$bad"
+  done
+  expect_failure 'invalid profile' env PATH="$fixture/bin:$PATH" bash "$fixture/scripts/repo/new-host.sh" safe-host '../intel-nvidia'
+  expect_failure 'invalid profile' env PATH="$fixture/bin:$PATH" bash "$fixture/activate.sh" --host safe-host --profile '../intel-nvidia'
+}
+
+if [ "$#" -eq 0 ]; then
+  set -- steam noctalia-secret stale-links host-names
+fi
+for test_name in "$@"; do
+  "test_${test_name//-/_}"
+  echo "PASS: $test_name"
+done

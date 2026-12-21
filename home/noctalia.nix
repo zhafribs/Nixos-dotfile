@@ -71,8 +71,12 @@ in {
           ;;
       esac
       mkdir -p "$(dirname "$target")"
-      printf '[plugin_settings."zumik3-del/opencode-go-usage"]\napi_key = "%s"\n' "$key" > "$target"
-      chmod 600 "$target"
+      noctalia_secret_tmp=$(mktemp "$HOME/.config/noctalia/.99-opencode-go-usage-secret.toml.XXXXXX")
+      printf '[plugin_settings."zumik3-del/opencode-go-usage"]\napi_key = "%s"\n' "$key" > "$noctalia_secret_tmp"
+      chmod 600 "$noctalia_secret_tmp"
+      mv "$noctalia_secret_tmp" "$target"
+    else
+      rm -f "$target"
     fi
   '';
 
