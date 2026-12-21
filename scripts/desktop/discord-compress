@@ -168,7 +168,7 @@ def video_args(plan: EncodePlan, preset: str, info: MediaInfo) -> list[str]:
     return args
 
 
-def encode_attempt(ffmpeg: str, input_path: Path, output_path: Path, temp_output: Path, info: MediaInfo, plan: EncodePlan, preset: str, passlog: Path, quiet: bool) -> None:
+def encode_attempt(ffmpeg: str, input_path: Path, temp_output: Path, info: MediaInfo, plan: EncodePlan, preset: str, passlog: Path, quiet: bool) -> None:
     common = [ffmpeg, "-hide_banner", "-nostdin", "-y", "-i", str(input_path)]
     first_pass = common + video_args(plan, preset, info) + [
         "-pass", "1",
@@ -192,7 +192,6 @@ def encode_attempt(ffmpeg: str, input_path: Path, output_path: Path, temp_output
     run_ffmpeg(second_pass, quiet)
     if not temp_output.exists() or temp_output.stat().st_size <= 0:
         raise RuntimeError("ffmpeg did not create an output file")
-    os.replace(temp_output, output_path)
 
 
 def default_output_path(input_path: Path) -> Path:
@@ -238,9 +237,10 @@ def compress(args: argparse.Namespace) -> dict:
             plan = build_plan(info, attempt_budget, args.audio_kbps, args.max_dimension)
             passlog = Path(temp_dir) / f"pass-{attempt}"
             try:
-                encode_attempt(ffmpeg, input_path, output_path, temp_output, info, plan, args.preset, passlog, args.quiet)
-                size_bytes = output_path.stat().st_size
+                encode_attempt(ffmpeg, input_path, temp_output, info, plan, args.preset, passlog, args.quiet)
+                size_bytes = temp_output.stat().st_size
                 if size_bytes <= target_bytes:
+                    os.replace(temp_output, output_path)
                     return {
                         "status": "compressed",
                         "input": str(input_path),
@@ -254,7 +254,7 @@ def compress(args: argparse.Namespace) -> dict:
                         "attempt": attempt + 1,
                     }
                 last_error = RuntimeError(f"output exceeded target ({size_bytes} > {target_bytes})")
-                output_path.unlink(missing_ok=True)
+                temp_output.unlink(missing_ok=True)
             except RuntimeError as error:
                 last_error = error
                 temp_output.unlink(missing_ok=True)

@@ -10,3 +10,5 @@ bash tests/fresh-install-regressions.sh
 bash tests/home-runtime.sh
 python3 tests/home-phonebox.py
 python3 tests/network-tailscale.py
+python3 tests/greeter-config.py
+python3 tests/desktop-compress.py
