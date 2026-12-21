@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+import os
+import re
+import shlex
+import subprocess
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+NETWORK = ROOT / "modules/system/network.nix"
+
+
+def executable(path, text):
+    path.write_text(text)
+    path.chmod(0o755)
+
+
+def render_script(source_root, key_file, params):
+    text = NETWORK.read_text()
+    start = text.index("          getState()")
+    end = text.index("        ''\n      );", start)
+    script = text[start:end]
+    optional = re.search(
+        r"\$\{lib\.optionalString \(params != \"\"\) ''\n(?P<body>.*?)\n\s*''\}",
+        script,
+        re.S,
+    )
+    if not optional:
+        raise AssertionError("Tailscale optional parameter block not found")
+    script = (
+        script[: optional.start()]
+        + (optional.group("body") if params else "")
+        + script[optional.end() :]
+    )
+    script = script.replace(
+        "${lib.escapeShellArg cfg.authKeyFile}", shlex.quote(str(key_file))
+    )
+    script = script.replace("${lib.escapeShellArgs cfg.extraUpFlags}", "--ssh")
+    script = script.replace("${params}", params)
+    path = source_root / "autoconnect.sh"
+    path.write_text(script)
+    return path
+
+
+class TailscaleRegressionTests(unittest.TestCase):
+    def make_mocks(self, root):
+        mocks = root / "bin"
+        mocks.mkdir()
+        executable(mocks / "jq", "#!/bin/sh\ncat\n")
+        executable(mocks / "sleep", "#!/bin/sh\nexit 0\n")
+        executable(
+            mocks / "systemd-notify",
+            "#!/bin/sh\nprintf ready >\"$MOCK_NOTIFY\"\n",
+        )
+        executable(
+            mocks / "tailscale",
+            textwrap.dedent(
+                """\
+                #!/bin/sh
+                if [ "$1" = status ]; then
+                  cat "$MOCK_STATE"
+                  exit 0
+                fi
+                if [ "$1" = up ]; then
+                  printf '%s\\n' "$@" >"$MOCK_ARGS"
+                  auth=""
+                  while [ "$#" -gt 0 ]; do
+                    if [ "$1" = --auth-key ]; then
+                      auth=$2
+                      shift 2
+                      continue
+                    fi
+                    shift
+                  done
+                  path=${auth#file:}
+                  [ -f "$path" ] || exit 1
+                  cp "$path" "$MOCK_KEY_CAPTURE"
+                  stat -c %a "$path" >"$MOCK_MODE_CAPTURE"
+                  printf '%s' "$path" >"$MOCK_AUTH_PATH_CAPTURE"
+                  printf Running >"$MOCK_STATE"
+                  exit 0
+                fi
+                exit 1
+                """
+            ),
+        )
+
+    def run_script(self, root, params, initial_state):
+        self.make_mocks(root)
+        key = root / "tailscale_authkey"
+        key.write_text("fake-tailscale-key")
+        key.chmod(0o600)
+        state = root / "state"
+        state.write_text(initial_state)
+        script = render_script(root, key, params)
+        env = os.environ.copy()
+        env.update(
+            {
+                "PATH": str(root / "bin") + os.pathsep + env["PATH"],
+                "TMPDIR": str(root),
+                "MOCK_STATE": str(state),
+                "MOCK_ARGS": str(root / "args"),
+                "MOCK_NOTIFY": str(root / "notify"),
+                "MOCK_KEY_CAPTURE": str(root / "captured-key"),
+                "MOCK_MODE_CAPTURE": str(root / "captured-mode"),
+                "MOCK_AUTH_PATH_CAPTURE": str(root / "captured-auth-path"),
+            }
+        )
+        return subprocess.run(
+            ["bash", "-euo", "pipefail", str(script)],
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+
+    def test_file_key_never_enters_argv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self.run_script(root, "", "NeedsLogin")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = (root / "args").read_text()
+            self.assertIn(f"file:{root / 'tailscale_authkey'}", args)
+            self.assertIn("--ssh", args)
+            self.assertNotIn("fake-tailscale-key", args)
+            self.assertEqual((root / "captured-key").read_text(), "fake-tailscale-key")
+            self.assertEqual((root / "captured-mode").read_text().strip(), "600")
+
+    def test_parameterized_key_uses_private_temp_and_cleans_up(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            params = "?preauthorized=true&ephemeral=false"
+            result = self.run_script(root, params, "NeedsLogin")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                (root / "captured-key").read_text(), "fake-tailscale-key" + params
+            )
+            self.assertEqual((root / "captured-mode").read_text().strip(), "600")
+            auth_path = Path((root / "captured-auth-path").read_text())
+            self.assertNotEqual(auth_path, root / "tailscale_authkey")
+            self.assertFalse(auth_path.exists(), "temporary auth key was not removed")
+            self.assertNotIn("fake-tailscale-key", (root / "args").read_text())
+
+    def test_running_state_does_not_authenticate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self.run_script(root, "", "Running")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((root / "notify").exists())
+            self.assertFalse((root / "args").exists())
+
+    def test_nix_skips_missing_key_and_uses_file_form(self):
+        text = NETWORK.read_text()
+        self.assertIn(
+            "unitConfig.ConditionPathExists = config.services.tailscale.authKeyFile;",
+            text,
+        )
+        self.assertIn('tailscale up --auth-key "file:$authKeyFile"', text)
+        self.assertNotIn('tailscale up --auth-key "$(cat ${cfg.authKeyFile})', text)
+
+
+if __name__ == "__main__":
+    unittest.main()

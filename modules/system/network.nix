@@ -1,5 +1,9 @@
 # Networking, remote access, and TCP tuning.
-{config, ...}: {
+{
+  config,
+  lib,
+  ...
+}: {
   config = {
     networking.networkmanager.enable = true;
 
@@ -43,6 +47,67 @@
       # device in the Tailscale admin console for a node that never re-auths.
       authKeyFile = "/home/${config.my.username}/.config/secrets/tailscale_authkey";
       extraUpFlags = ["--ssh"];
+    };
+
+    systemd.services.tailscaled-autoconnect = {
+      # A missing key means use the documented manual `tailscale up --ssh`.
+      unitConfig.ConditionPathExists = config.services.tailscale.authKeyFile;
+
+      # Track nixpkgs#572160: this duplicates the upstream state loop until
+      # file:-based auth keys land there, keeping reusable keys out of argv.
+      script = lib.mkForce (
+        let
+          cfg = config.services.tailscale;
+          paramToString = v:
+            if builtins.isBool v
+            then lib.boolToString v
+            else toString v;
+          params = lib.pipe cfg.authKeyParameters [
+            (lib.filterAttrs (_: v: v != null))
+            (lib.mapAttrsToList (k: v: "${k}=${paramToString v}"))
+            (builtins.concatStringsSep "&")
+            (params:
+              if params != ""
+              then "?${params}"
+              else "")
+          ];
+        in ''
+          getState() {
+            tailscale status --json --peers=false | jq -r '.BackendState'
+          }
+
+          lastState=""
+          while state="$(getState)"; do
+            if [[ "$state" != "$lastState" ]]; then
+              # https://github.com/tailscale/tailscale/blob/v1.72.1/ipn/backend.go#L24-L32
+              case "$state" in
+                NeedsLogin|NeedsMachineAuth|Stopped)
+                  echo "Server needs authentication, sending auth key"
+                  authKeyFile=${lib.escapeShellArg cfg.authKeyFile}
+                  ${lib.optionalString (params != "") ''
+            authKeyFileWithParams="$(mktemp)"
+            trap 'rm -f "$authKeyFileWithParams"' EXIT
+            printf '%s' "$(cat "$authKeyFile")${params}" >"$authKeyFileWithParams"
+            authKeyFile="$authKeyFileWithParams"
+          ''}
+                  tailscale up --auth-key "file:$authKeyFile" ${lib.escapeShellArgs cfg.extraUpFlags}
+                  ;;
+                Running)
+                  echo "Tailscale is running"
+                  systemd-notify --ready
+                  exit 0
+                  ;;
+                *)
+                  echo "Waiting for Tailscale State = Running or systemd timeout"
+                  ;;
+              esac
+              echo "State = $state"
+            fi
+            lastState="$state"
+            sleep .5
+          done
+        ''
+      );
     };
 
     # LocalSend discovery/transfer (LAN TCP + UDP, including multicast).
