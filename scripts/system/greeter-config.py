@@ -19,6 +19,7 @@ import os
 import pwd
 import re
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -84,19 +85,26 @@ def main():
     out = Path(out_path)
     created = not out.parent.exists()
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_name(out.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.chmod(tmp, 0o644)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{out.name}.", dir=out.parent)
+    tmp = Path(tmp_name)
     try:
-        uid = pwd.getpwnam(user).pw_uid
-        gid = grp.getgrnam(group).gr_gid
-        os.chown(tmp, uid, gid)
-        if created:
-            os.chmod(out.parent, 0o750)
-            os.chown(out.parent, uid, gid)
-    except (KeyError, PermissionError) as exc:
-        print(f"greeter-config: could not set owner: {exc}", file=sys.stderr)
-    os.replace(tmp, out)
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.chmod(tmp, 0o644)
+        try:
+            uid = pwd.getpwnam(user).pw_uid
+            gid = grp.getgrnam(group).gr_gid
+            os.chown(tmp, uid, gid)
+            if created:
+                os.chmod(out.parent, 0o750)
+                os.chown(out.parent, uid, gid)
+        except (KeyError, PermissionError) as exc:
+            print(f"greeter-config: could not set owner: {exc}", file=sys.stderr)
+        os.replace(tmp, out)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
