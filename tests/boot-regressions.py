@@ -177,6 +177,43 @@ class BootRegressionTests(unittest.TestCase):
             self.assertNotEqual(run_guard().returncode, 0)
             self.assertEqual(loader.read_bytes(), original_image)
 
+    def test_inactive_limine_entry_is_recognised(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            esp = root / "esp"
+            limine = esp / "EFI/limine/BOOTX64.EFI"
+            limine.parent.mkdir(parents=True)
+            limine.write_bytes(b"new Limine")
+
+            current = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            firmware = (
+                "BootCurrent: 0001\n"
+                "BootOrder: 0001\n"
+                f"Boot0001  Limine\tHD(1,GPT,{current})/File(\\EFI\\limine\\BOOTX64.EFI)\n"
+            )
+            mocks = root / "bin"
+            mocks.mkdir()
+            efibootmgr = mocks / "efibootmgr"
+            executable(efibootmgr, "#!/bin/sh\ncat <<'EOF'\n" + firmware + "EOF\n")
+            executable(mocks / "findmnt", "#!/bin/sh\necho /dev/mock-current\n")
+            executable(mocks / "lsblk", f"#!/bin/sh\necho {current}\n")
+            env = os.environ.copy()
+            env["PATH"] = str(mocks) + os.pathsep + env["PATH"]
+            env["ESP_DIR"] = str(esp)
+            env["EFIBOOTMGR"] = str(efibootmgr)
+
+            result = subprocess.run(
+                ["bash", str(CLEAN)],
+                env=env,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Limine entry: Boot0001", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

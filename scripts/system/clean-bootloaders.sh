@@ -102,7 +102,7 @@ systemd_ids=()
 order=()
 
 while IFS= read -r line; do
-  if [[ $line =~ ^Boot([0-9A-Fa-f]{4})(\*)?[[:space:]](.*)$ ]]; then
+  if [[ $line =~ ^Boot([0-9A-Fa-f]{4})(\*)?[[:space:]]+(.*)$ ]]; then
     id=${BASH_REMATCH[1]^^}
     rest=${BASH_REMATCH[3]}
     label=${rest%%$'\t'*}
