@@ -12,9 +12,8 @@ if [ ! -f "$wallpaper" ]; then
   echo "Run the NixOS switch first (it adds /share/noctalia to the system profile)."
 fi
 
-# Stop the shell first so it cannot write the old state back on exit.
-pkill -x noctalia 2>/dev/null || true
-sleep 1
+# Stop the systemd-owned shell first so it cannot write the old state back.
+systemctl --user stop noctalia.service
 
 if [ -f "$state/settings.toml" ]; then
   ts="$(date +%Y%m%d-%H%M%S)"
@@ -22,5 +21,5 @@ if [ -f "$state/settings.toml" ]; then
   echo "Backed up Noctalia settings.toml -> settings.toml.bak-$ts"
 fi
 
-niri msg action spawn -- noctalia
-echo "Noctalia restarted with the CachyOS-style config."
+systemctl --user start noctalia.service
+echo "Noctalia restarted with the declarative config."

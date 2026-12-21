@@ -102,6 +102,32 @@ test_stale_links() {
   [ -L "$fixture/home/.config/user-dangling" ] || fail "unmanaged dangling symlink was removed"
 }
 
+test_noctalia_reset() {
+  local fixture="$TMP/noctalia-reset" bin="$TMP/noctalia-reset-bin" log settings
+  mkdir -p "$fixture/state/noctalia" "$bin"
+  settings="$fixture/state/noctalia/settings.toml"
+  log="$fixture/calls"
+  printf 'old\n' >"$settings"
+  cat >"$bin/systemctl" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >>"$MOCK_LOG"
+case "$*" in
+  *"stop noctalia.service") [ -f "$MOCK_SETTINGS" ] || exit 3 ;;
+  *"start noctalia.service") [ ! -f "$MOCK_SETTINGS" ] || exit 4 ;;
+esac
+EOF
+  chmod +x "$bin/systemctl"
+
+  MOCK_LOG="$log" MOCK_SETTINGS="$settings" XDG_STATE_HOME="$fixture/state" PATH="$bin:$PATH" \
+    bash "$ROOT/scripts/system/noctalia-reset.sh" >"$TMP/noctalia-reset.out"
+  printf '%s\n' '--user stop noctalia.service' '--user start noctalia.service' >"$fixture/expected"
+  cmp -s "$log" "$fixture/expected" ||
+    fail "noctalia-reset did not stop and start the systemd service in order"
+  [ ! -e "$settings" ] || fail "noctalia-reset left settings.toml in place"
+  find "$fixture/state/noctalia" -maxdepth 1 -name 'settings.toml.bak-*' -print -quit | grep -q . ||
+    fail "noctalia-reset did not back up settings.toml"
+}
+
 test_host_names() {
   local fixture="$TMP/host-cli" bad
   mkdir -p "$fixture/scripts/repo" "$fixture/bin" "$fixture/hosts"
@@ -126,7 +152,7 @@ test_host_names() {
 }
 
 if [ "$#" -eq 0 ]; then
-  set -- steam noctalia-secret stale-links host-names
+  set -- steam noctalia-secret stale-links noctalia-reset host-names
 fi
 for test_name in "$@"; do
   "test_${test_name//-/_}"
