@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-21
 Repo: ~/nixos-btw
-HEAD at writing: 527aa14 + audit hardening changes
+HEAD at writing: 31dd8ed + flake update and saved audit format
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -63,6 +63,9 @@ This is the fast path for a fresh session. Read `README.md`,
   (`github:zhafribs/lifting-plan-calculator`), installed in
   `modules/desktop/apps.nix`.
 - Project policy: Ponytail, verify before claiming done, no secrets in git.
+- Saved audit format: `.opencode/skills/kimi-audit` preserves Kimi 3.1 Pro's
+  report structure; `AGENTS.md` routes read-only repo/system audits to it so
+  DeepSeek Flash 1214 and other models use the same format.
 - 2026-12-21 audit hardening (activated and verified on the laptop): Steam migration refuses
   real data directories; stale-config cleanup uses a managed allowlist; host
   names are validated; Noctalia/PhoneBox credential writes are atomic. The fresh
@@ -72,10 +75,13 @@ This is the fast path for a fresh session. Read `README.md`,
   preserve other disks' firmware entries, and keep old OS entries on scan
   failure. Tailscale uses file-based auth keys and skips cleanly when absent;
   GVFS carries the GNOME#878 crash fix. Run `bash tests/run.sh` for the new
-  regressions. After a normal reboot the laptop's current and booted closures
-  match (`xx9kb25mgxs62jqpaji4mn8r5x11q36s`), Secure Boot is enabled (user),
-  and there are no failed system/user units. Patched GVFS has produced no new
-  core dump; its early proxy error now recovers and the FUSE mount stays up.
+  regressions. Audit verification booted `xx9kb25mgxs62jqpaji4mn8r5x11q36s`
+  with matching current/booted closures, Secure Boot enabled (user), and no
+  failed system/user units. Patched GVFS produced no new core dump; its early
+  proxy error recovers and the FUSE mount stays up. The later 2026-12-21
+  `update` switched the running closure to
+  `sg5jhxwfars6mr07cb62g8nps4xlzd0c`; the booted closure remains
+  `xx9kb25mgxs62jqpaji4mn8r5x11q36s` until a normal reboot.
 
 ## Current setup
 
@@ -570,6 +576,11 @@ bash -n activate.sh scripts/*.sh
   `NV_HDR_STATIC_METADATA` property. Restart the user unit after hot-plugging.
 
 ## Pending checks
+
+- The 2026-12-21 `update` activated
+  `sg5jhxwfars6mr07cb62g8nps4xlzd0c` and printed the kernel/GPU reboot hint.
+  After a normal reboot, confirm `/run/current-system` equals
+  `/run/booted-system`, Secure Boot is enabled, and no units failed.
 
 - After a Niri re-login: `systemctl --user is-active noctalia.service` is
   active and `systemctl --user cat noctalia.service` shows `Restart=always`;
