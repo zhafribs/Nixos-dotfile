@@ -498,7 +498,7 @@ This is the fast path for a fresh session. Read `README.md`,
 ### fastfetch
 
 - `home/apps/fastfetch/config.jsonc` (Gruvbox), symlinked in `home/files.nix`.
-- Sanitized for public screenshots: generic `nixos@localhost` title, `hidden` age/gen, and masked IP (`192.168.x.x`).
+- Sanitized for public screenshots: generic `nixos@localhost` title. Age, generation and local IP show real values.
 - Logo uses top padding 5 so it sits centred between the SYSTEM header and screen line (one blank line above, none below).
 - Keys are padded with trailing spaces; keep the padding when editing.
 - The CPU line uses a command module, stripping `12th Gen ` / ` CPU @ ...`:
