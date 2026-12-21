@@ -43,8 +43,16 @@ if [ ! -f "$REPO/flake.nix" ] || [ ! -f "$REPO/scripts/lib.sh" ]; then
   }
   # A previous one-liner run may have left an older clone behind; bring it to
   # the pushed tip so re-running the curl command picks up installer fixes.
-  git -C "$REPO" pull --ff-only --quiet ||
-    echo "note: could not update the existing clone; continuing with it as-is." >&2
+  if command -v git >/dev/null 2>&1; then
+    git -C "$REPO" pull --ff-only --quiet ||
+      echo "note: could not update the existing clone; continuing with it as-is." >&2
+  elif command -v nix-shell >/dev/null 2>&1; then
+    printf -v quoted_repo '%q' "$REPO"
+    nix-shell -p git --run "git -C $quoted_repo pull --ff-only --quiet" ||
+      echo "note: could not update the existing clone; continuing with it as-is." >&2
+  else
+    echo "note: git is unavailable; continuing with the existing clone as-is." >&2
+  fi
   exec bash "$REPO/install.sh" "$@"
 fi
 
