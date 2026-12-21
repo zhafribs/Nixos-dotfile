@@ -94,8 +94,8 @@ Exception: niri is generated from `home/niri/*.nix`; only its live pieces
   `~/.config/niri/noctalia-palette.json`; Displays
   writes `~/.config/niri/outputs.kdl`.
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch),
-  autostarted by both sessions. Bars, launcher, notifications, lock screen,
-  OSD, etc.
+  started as a systemd user service by both sessions and restarted on exit.
+  Bars, launcher, notifications, lock screen, OSD, etc.
 - **Login screen**: **Noctalia Greeter** on greetd
   (`services.displayManager.noctalia-greeter`). SDDM and KDE Plasma are gone.
 - **XWayland**: enabled in `modules/compositors/common.nix` so Steam and X11
@@ -200,12 +200,12 @@ action; see `home/niri/binds/` and the differences listed in
 
 ### Umbriel session
 
-Umbriel is the default greeter session. It autostarts Noctalia and the same
-tray apps. Edit the tables under `home/apps/umbriel/config.d/` (the entry point
-is `config.toml`), or use the **Umbriel Settings** GUI
-(`umbriel-settings`, toggled with `Mod+Shift+Z`); validate with
-`umbriel config validate -c home/apps/umbriel/config.toml`. Shared GUI
-overrides go to `umbriel-settings.toml`; per-machine display overrides go to
+Umbriel is the default greeter session. It autostarts the tray apps; Noctalia
+runs as a systemd user service (shared with Niri). Edit the tables under
+`home/apps/umbriel/config.d/` (the entry point is `config.toml`), or use the
+**Umbriel Settings** GUI (`umbriel-settings`, toggled with `Mod+Shift+Z`);
+validate with `umbriel config validate -c home/apps/umbriel/config.toml`.
+Shared GUI overrides go to `umbriel-settings.toml`; per-machine display overrides go to
 `config.d/outputs.local.toml`. The map follows one
 rule: **Mod looks, Ctrl moves, Alt handles tabs/floats, Shift is the workspace
 layer**. The full map, wheel pairs and unbound actions are in

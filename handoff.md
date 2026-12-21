@@ -311,6 +311,16 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### Umbriel session
 
+- Noctalia runs as the `noctalia.service` systemd user service
+  (`programs.noctalia.systemd.enable = true` in `modules/desktop/noctalia.nix`,
+  `Restart = "always"` forced) instead of Umbriel/Niri autostart, so a shell
+  exit restarts. On 2026-12-21 03:10 the Umbriel-autostarted Noctalia lost its
+  Wayland connection (`display_error=104`, `failed to read client connection`)
+  and exited 0, leaving a gray session until Ctrl+Alt+Delete `session-quit`.
+  Rebuild and re-login to activate. Caution: `home/apps/umbriel/config.d/` is
+  live-symlinked, so removing the `noctalia` autostart takes effect on the next
+  login immediately while `noctalia.service` only exists after `rebuild`;
+  never remove the autostart without switching.
 - Umbriel is the default greeter session and Niri is enabled alongside it on
   both hosts (the Steam Gaming Mode session is still disabled). Umbriel is
   configured in `modules/compositors/umbriel.nix` via
@@ -532,6 +542,10 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- After `rebuild` + re-login: `systemctl --user is-active noctalia.service` is
+  active and `systemctl --user cat noctalia.service` shows `Restart=always`;
+  Umbriel/Niri no longer list `noctalia` in autostart. Then confirm the forced
+  service path works under both sessions.
 - Desktop Secure Boot is done and verified (SetupMode 0 / SecureBoot 1,
   bootctl `enabled (user)`, boots the signed fallback as `UEFI OS`). The
   board reports sbctl quirk FQ0001 (executes on policy violation); treat

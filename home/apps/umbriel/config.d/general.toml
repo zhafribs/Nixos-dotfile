@@ -1,8 +1,8 @@
 [general]
-# Noctalia owns the bar, wallpaper, notifications and lock screen; without
-# this the session is a black screen.
+# Noctalia (bar, wallpaper, notifications, lock screen) is the systemd user
+# service from modules/desktop/noctalia.nix, so it restarts if it exits instead
+# of leaving the session gray.
 autostart = [
-  "noctalia",
   "zapfast-nvidia --start-hidden",
   "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden'",
   "rustdesk --tray",

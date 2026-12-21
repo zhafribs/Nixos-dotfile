@@ -73,8 +73,8 @@
 
   screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
-  // Noctalia shell (bars, launcher, notifications, lock screen, ...)
-  spawn-at-startup "noctalia"
+  // Noctalia shell runs as a systemd user service (programs.noctalia.systemd),
+  // shared with Umbriel so it restarts after a crash.
 
   // ZapFast in the tray. Uses the NVIDIA path: the app's own Intel/Wayland GL
   // context is broken upstream and its built-in autostart has the same bug.
