@@ -69,13 +69,17 @@ This is the fast path for a fresh session. Read `README.md`,
 - CUPS: `cupsd` runs against `/var/lib/cups`; `cupsd.conf` and
   `cups-files.conf` are regular copies refreshed in preStart. This avoids the
   `Unable to change ownership ... Bad file descriptor` errors from CUPS 2.4.20
-  on NixOS symlinked configs. The Brother queue (`Brother_MFC_J3540DW_HQ`)
-  uses the vendor PPD over `ipps://Brother%20MFC-J3540DW._ipps._tcp.local/`;
-  only its PDF `*cupsFilter` remains, so CUPS converts PostScript and other
-  input to PDF first. The queue is `BRResolution=Normal` (300 dpi) with
-  `BRMonoColor=FullColor`. The vendor filter is hard-capped at A4 300 dpi (a
-  600 dpi raster crashes it, and `Fine` is slow), so the 600 dpi driverless
-  test is in `docs/printing.md`.
+  on NixOS symlinked configs. Printing is laptop-only
+  (`hosts/intel-nvidia-laptop/printing.nix`, imported only by that host; the
+  desktop has no CUPS/Samba printer setup). The Brother queue
+  (`Brother_MFC_J3540DW_HQ`) uses the vendor PPD over
+  `ipp://192.168.1.206/ipp/print`; mDNS discovery of the printer fails on
+  this LAN and its IPP endpoint rejects TLS (`ipps`), so it uses plain IPP on
+  the fixed LAN address. Only its PDF `*cupsFilter` remains, so CUPS converts
+  PostScript and other input to PDF first. The queue is
+  `BRResolution=Normal` (300 dpi) with `BRMonoColor=FullColor`. The vendor
+  filter is hard-capped at A4 300 dpi (a 600 dpi raster crashes it, and
+  `Fine` is slow), so the 600 dpi driverless test is in `docs/printing.md`.
 - Login keyring: greetd includes `login`'s PAM stack, so the keyring unlocks
   at login. The line `gkr-pam: unable to locate daemon control file` is
   harmless; the next lines show the stashed password and successful unlock.

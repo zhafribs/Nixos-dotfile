@@ -8,7 +8,7 @@ mode, at `Normal` speed.
 
 ## Already done (committed in `851f2ac`)
 
-`modules/system/printing.nix`, queue `Brother_MFC_J3540DW_HQ`:
+`hosts/intel-nvidia-laptop/printing.nix`, queue `Brother_MFC_J3540DW_HQ`:
 
 - `BRResolution = "Normal"` — `Fine` is slow and still only a 300 dpi raster.
 - `BRMonoColor = "FullColor"` — was `Mono`; that was printing color pages in
@@ -78,7 +78,7 @@ the desktop (`192.168.0.227`), so this test must run on the laptop.
 
 ## If 600 dpi looks good
 
-Make it declarative in `modules/system/printing.nix`: switch the default queue
+Make it declarative in `hosts/intel-nvidia-laptop/printing.nix`: switch the default queue
 to the driverless model (or add a second queue and keep the vendor one as a
 fallback):
 

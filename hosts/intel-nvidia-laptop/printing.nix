@@ -55,9 +55,9 @@ in {
       ensurePrinters = [
         {
           name = "Brother_MFC_J3540DW_HQ";
-          # Match the CachyOS queue: IPPS through the printer's advertised
-          # service instead of raw port 9100. The vendor PPD is the same.
-          deviceUri = "ipps://Brother%20MFC-J3540DW._ipps._tcp.local/";
+          # The printer does not advertise/resolve over mDNS on this LAN and
+          # its IPP endpoint rejects TLS (ipps), so use plain IPP on its IP.
+          deviceUri = "ipp://192.168.1.206/ipp/print";
           model = "Brother/brother_mfcj3540dw_printer_en.ppd";
           ppdOptions = {
             PageSize = "A4";

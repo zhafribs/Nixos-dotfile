@@ -7,6 +7,7 @@
   imports = [
     ./hardware-configuration.nix
     ./profile.nix
+    ./printing.nix
   ];
 
   networking.hostName = "nixos-work";
