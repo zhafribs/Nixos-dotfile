@@ -38,6 +38,7 @@ Load the relevant installed skill before acting:
 | Implement | `implement` (hidden; load by ID), `surgical-patch`; `tdd` only when the repo has tests |
 | Verify before claiming done | `verification-before-completion` |
 | Review | `ponytail-review`, `code-review`, `requesting-code-review` |
+| Repo/system audit report | `kimi-audit` for the saved Kimi 3.1 Pro report format |
 | Security | `security-audit` for audits, `security-and-hardening` for changes, `security-review` for a checklist |
 | Docs | `documentation-and-adrs`, `humanizer`, `living-docs-governance`; `writing-for-agents` for AGENTS/skills |
 | Handoff / research | `handoff` (hidden) to compact a session; `research` for external docs/API facts |

@@ -49,6 +49,10 @@ NixOS failures.
   (`https://mcp.firecrawl.dev/v2/mcp`; keyless scrape/search/parse), all remote.
 - **Project policy** — `~/nixos-btw/.opencode/skills/nixos-btw` plus
   `~/nixos-btw/AGENTS.md` enforce the project workflow and skill policy.
+- **Saved audit format** — `~/nixos-btw/.opencode/skills/kimi-audit` makes any
+  model report read-only repo/system audits in the saved Kimi 3.1 Pro format:
+  Audit scope, ranked findings with evidence/failure case/smallest fix, good
+  protections, and explicitly unchecked areas.
 
 Installed repos: Ponytail, Graphify, API Anything, GitHub Spec Kit,
 Superpowers, UI UX Pro Max, Caveman, Understand Anything, Matt Pocock Skills,
