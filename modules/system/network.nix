@@ -52,6 +52,10 @@
     systemd.services.tailscaled-autoconnect = {
       # A missing key means use the documented manual `tailscale up --ssh`.
       unitConfig.ConditionPathExists = config.services.tailscale.authKeyFile;
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = "5";
+      };
 
       # Track nixpkgs#572160: this duplicates the upstream state loop until
       # file:-based auth keys land there, keeping reusable keys out of argv.
@@ -73,11 +77,16 @@
           ];
         in ''
           getState() {
-            tailscale status --json --peers=false | jq -r '.BackendState'
+            tailscale status --json --peers=false | jq -r '.BackendState' || true
           }
 
           lastState=""
-          while state="$(getState)"; do
+          while true; do
+            state="$(getState)"
+            if [[ -z "$state" || "$state" == "null" ]]; then
+              sleep .5
+              continue
+            fi
             if [[ "$state" != "$lastState" ]]; then
               # https://github.com/tailscale/tailscale/blob/v1.72.1/ipn/backend.go#L24-L32
               case "$state" in
@@ -85,12 +94,18 @@
                   echo "Server needs authentication, sending auth key"
                   authKeyFile=${lib.escapeShellArg cfg.authKeyFile}
                   ${lib.optionalString (params != "") ''
+            [ -z "${authKeyFileWithParams:-}" ] || rm -f "$authKeyFileWithParams"
             authKeyFileWithParams="$(mktemp)"
             trap 'rm -f "$authKeyFileWithParams"' EXIT
             printf '%s' "$(cat "$authKeyFile")${params}" >"$authKeyFileWithParams"
             authKeyFile="$authKeyFileWithParams"
           ''}
-                  tailscale up --auth-key "file:$authKeyFile" ${lib.escapeShellArgs cfg.extraUpFlags}
+                  if ! tailscale up --auth-key "file:$authKeyFile" ${lib.escapeShellArgs cfg.extraUpFlags}; then
+                    echo "tailscale up failed; retrying"
+                    lastState=""
+                    sleep 5
+                    continue
+                  fi
                   ;;
                 Running)
                   echo "Tailscale is running"
@@ -102,8 +117,8 @@
                   ;;
               esac
               echo "State = $state"
+              lastState="$state"
             fi
-            lastState="$state"
             sleep .5
           done
         ''

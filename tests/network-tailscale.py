@@ -45,7 +45,7 @@ def render_script(source_root, key_file, params):
 
 
 class TailscaleRegressionTests(unittest.TestCase):
-    def make_mocks(self, root):
+    def make_mocks(self, root, fail_once=False):
         mocks = root / "bin"
         mocks.mkdir()
         executable(mocks / "jq", "#!/bin/sh\ncat\n")
@@ -64,6 +64,10 @@ class TailscaleRegressionTests(unittest.TestCase):
                   exit 0
                 fi
                 if [ "$1" = up ]; then
+                  if [ "$MOCK_FAIL_ONCE" = 1 ] && [ ! -e "$MOCK_FAIL_MARKER" ]; then
+                    touch "$MOCK_FAIL_MARKER"
+                    exit 1
+                  fi
                   printf '%s\\n' "$@" >"$MOCK_ARGS"
                   auth=""
                   while [ "$#" -gt 0 ]; do
@@ -87,8 +91,8 @@ class TailscaleRegressionTests(unittest.TestCase):
             ),
         )
 
-    def run_script(self, root, params, initial_state):
-        self.make_mocks(root)
+    def run_script(self, root, params, initial_state, fail_once=False):
+        self.make_mocks(root, fail_once=fail_once)
         key = root / "tailscale_authkey"
         key.write_text("fake-tailscale-key")
         key.chmod(0o600)
@@ -106,6 +110,8 @@ class TailscaleRegressionTests(unittest.TestCase):
                 "MOCK_KEY_CAPTURE": str(root / "captured-key"),
                 "MOCK_MODE_CAPTURE": str(root / "captured-mode"),
                 "MOCK_AUTH_PATH_CAPTURE": str(root / "captured-auth-path"),
+                "MOCK_FAIL_ONCE": "1" if fail_once else "0",
+                "MOCK_FAIL_MARKER": str(root / "failed-once"),
             }
         )
         return subprocess.run(
@@ -160,6 +166,24 @@ class TailscaleRegressionTests(unittest.TestCase):
         )
         self.assertIn('tailscale up --auth-key "file:$authKeyFile"', text)
         self.assertNotIn('tailscale up --auth-key "$(cat ${cfg.authKeyFile})', text)
+        self.assertIn('Restart = "on-failure";', text)
+        self.assertIn('RestartSec = "5";', text)
+
+    def test_failed_auth_retries_and_cleans_temp_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            params = "?preauthorized=true"
+            result = self.run_script(root, params, "NeedsLogin", fail_once=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("tailscale up failed; retrying", result.stdout + result.stderr)
+            self.assertTrue((root / "notify").exists())
+            auth_path = Path((root / "captured-auth-path").read_text())
+            self.assertNotEqual(auth_path, root / "tailscale_authkey")
+            self.assertFalse(auth_path.exists(), "temporary auth key was not removed")
+            self.assertEqual(
+                (root / "captured-key").read_text(), "fake-tailscale-key" + params
+            )
+            self.assertEqual(list(root.glob("tmp.*")), [], "temporary auth key leaked")
 
 
 if __name__ == "__main__":
