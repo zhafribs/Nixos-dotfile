@@ -37,8 +37,8 @@ This is the fast path for a fresh session. Read `README.md`,
   activate.sh" hint only outside the fresh flow (`NIXOS_ROOT` unset); the
   live ISO must not run activate.sh, it rebuilds the ISO itself.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
-- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 527aa14 before
-  the audit fixes. The update workflow now builds the Stylix
+- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 8785bf3
+  (run 50759272406), including the new regression job. The update workflow now builds the Stylix
   palette first, fixing the two scheduled failures caused by a missing
   `palette.json.drv`; shell syntax checks and `tests/run.sh` now run in CI.
 - Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package
