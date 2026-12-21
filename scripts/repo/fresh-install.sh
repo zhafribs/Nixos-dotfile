@@ -52,12 +52,12 @@ done
 }
 REPO="$(cd "$REPO" && pwd)"
 [ -f "$REPO/flake.nix" ] || die "flake.nix not found in $REPO"
-# shellcheck source=../lib.sh
+# shellcheck source=scripts/lib.sh
 source "$REPO/scripts/lib.sh"
 
 SELECTED_DISK=""
+SELECTED_DISK_IDENTITY=""
 SELECTED_DISK_SIZE_BYTES=""
-SELECTED_DISK_DESCRIPTION=""
 ROOT_FS=""
 ESP_MIB=""
 SWAP_GIB=""
@@ -71,27 +71,52 @@ SWAP_PART=""
 FRESH_MOUNTED_ROOT=0
 FRESH_MOUNTED_BOOT=0
 FRESH_SWAP_ACTIVE=0
+FRESH_CLEANUP_DONE=0
 PREFETCHED_TOOLS=""
 CANDIDATE_DISKS=()
 
 cleanup_fresh() {
-  local rc=$?
-  set +e
+  if [ "$FRESH_CLEANUP_DONE" = 1 ]; then
+    return 0
+  fi
+  local failed=0
   if [ "$FRESH_MOUNTED_BOOT" = 1 ]; then
-    sudo umount /mnt/boot 2>/dev/null
-    FRESH_MOUNTED_BOOT=0
+    if sudo umount /mnt/boot; then
+      FRESH_MOUNTED_BOOT=0
+    else
+      failed=1
+    fi
   fi
   if [ "$FRESH_MOUNTED_ROOT" = 1 ]; then
-    sudo umount /mnt 2>/dev/null
-    FRESH_MOUNTED_ROOT=0
+    if sudo umount /mnt; then
+      FRESH_MOUNTED_ROOT=0
+    else
+      failed=1
+    fi
   fi
-  if [ "$FRESH_SWAP_ACTIVE" = 1 ] && [ -n "$SWAP_PART" ]; then
-    sudo swapoff "$SWAP_PART" 2>/dev/null
-    FRESH_SWAP_ACTIVE=0
+  if [ "$FRESH_SWAP_ACTIVE" = 1 ]; then
+    if [ -n "$SWAP_PART" ] && sudo swapoff "$SWAP_PART"; then
+      FRESH_SWAP_ACTIVE=0
+    else
+      failed=1
+    fi
   fi
-  return "$rc"
+  if [ "$failed" = 0 ]; then
+    FRESH_CLEANUP_DONE=1
+    return 0
+  fi
+  return 1
 }
-trap cleanup_fresh EXIT
+
+cleanup_fresh_on_exit() {
+  local rc=$?
+  trap - EXIT
+  if ! cleanup_fresh; then
+    echo "error: target cleanup was incomplete; check /mnt and swap before rebooting" >&2
+  fi
+  exit "$rc"
+}
+trap cleanup_fresh_on_exit EXIT
 
 run_tool() {
   local pkg="$1" cmd="$2"
@@ -135,6 +160,11 @@ setup_mode_active() {
   [ -r "$file" ] && [ "$(od -An -tu1 -j4 -N1 "$file" 2>/dev/null | tr -d ' ')" = 1 ]
 }
 
+setup_mode_inactive() {
+  local file=/sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c
+  [ -r "$file" ] && [ "$(od -An -tu1 -j4 -N1 "$file" 2>/dev/null | tr -d ' ')" = 0 ]
+}
+
 network_ok() {
   if command -v curl >/dev/null 2>&1; then
     curl -fsS --max-time 8 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1
@@ -174,6 +204,14 @@ disk_has_mounted_partitions() {
   lsblk -nrpo MOUNTPOINTS "$dev" 2>/dev/null | grep -Eq '[^[:space:]]'
 }
 
+disk_identity() {
+  local dev="$1" serial wwn
+  serial=$(lsblk -dnpo SERIAL "$dev" | xargs)
+  wwn=$(lsblk -dnpo WWN "$dev" | xargs)
+  [ -n "$serial$wwn" ] || return 1
+  printf 'serial=%s;wwn=%s\n' "$serial" "$wwn"
+}
+
 load_candidate_disks() {
   CANDIDATE_DISKS=()
   local dev
@@ -197,7 +235,7 @@ preflight() {
   [ "$(id -u)" -ne 0 ] || die "run this as your normal user, not root"
   [ -d /sys/firmware/efi ] || die "this installer needs the live ISO booted in UEFI mode"
   local cmd
-  for cmd in sudo lsblk blkid findmnt mountpoint nixos-install nixos-generate-config nixos-enter awk tr od; do
+  for cmd in sudo lsblk blkid findmnt flock mountpoint nixos-install nixos-generate-config nixos-enter awk tr od; do
     command -v "$cmd" >/dev/null 2>&1 || die "required command '$cmd' is missing"
   done
   if secure_boot_enabled && ! setup_mode_active; then
@@ -270,7 +308,12 @@ choose_disk() {
     read_answer "Select disk number" answer
     rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
-    if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -lt 1 ] || [ "$answer" -gt "${#CANDIDATE_DISKS[@]}" ]; then
+    if ! [[ "$answer" =~ ^[0-9]+$ ]]; then
+      echo "Enter a number from 1 to ${#CANDIDATE_DISKS[@]}."
+      continue
+    fi
+    answer=$((10#$answer))
+    if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#CANDIDATE_DISKS[@]}" ]; then
       echo "Enter a number from 1 to ${#CANDIDATE_DISKS[@]}."
       continue
     fi
@@ -280,10 +323,11 @@ choose_disk() {
       continue
     fi
     SELECTED_DISK="$dev"
+    if ! SELECTED_DISK_IDENTITY=$(disk_identity "$dev"); then
+      die "$dev has no serial or WWN; refusing to select a disk without a stable identity"
+    fi
     SELECTED_DISK_SIZE_BYTES=$(lsblk -bdnpo SIZE "$dev" | tr -d '[:space:]')
-    size=$(lsblk -dnpo SIZE "$dev" | xargs)
-    model=$(lsblk -dnpo MODEL "$dev" | xargs)
-    SELECTED_DISK_DESCRIPTION="$dev ($size, ${model:-unknown})"
+    [[ "$SELECTED_DISK_SIZE_BYTES" =~ ^[0-9]+$ ]] || die "could not read the byte size of $dev"
     return 0
   done
 }
@@ -318,7 +362,12 @@ choose_esp_mib() {
     read_answer "EFI system partition size in MiB" answer 1024
     rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
-    if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -lt 256 ] || [ "$answer" -gt 4096 ]; then
+    if ! [[ "$answer" =~ ^[0-9]+$ ]]; then
+      echo "Use a whole number from 256 to 4096 MiB."
+      continue
+    fi
+    answer=$((10#$answer))
+    if [ "$answer" -lt 256 ] || [ "$answer" -gt 4096 ]; then
       echo "Use a whole number from 256 to 4096 MiB."
       continue
     fi
@@ -349,7 +398,12 @@ choose_swap_gib() {
     read_answer "Swap partition size in GiB" answer "$suggested"
     rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
-    if ! [[ "$answer" =~ ^[0-9]+$ ]] || [ "$answer" -gt 4096 ]; then
+    if ! [[ "$answer" =~ ^[0-9]+$ ]]; then
+      echo "Use a whole number from 0 to 4096 GiB."
+      continue
+    fi
+    answer=$((10#$answer))
+    if [ "$answer" -gt 4096 ]; then
       echo "Use a whole number from 0 to 4096 GiB."
       continue
     fi
@@ -511,6 +565,23 @@ partition_path() {
   esac
 }
 
+revalidate_selected_disk() {
+  local identity size
+  if ! identity=$(disk_identity "$SELECTED_DISK"); then
+    die "$SELECTED_DISK no longer has a readable serial/WWN identity; refusing to partition"
+  fi
+  size=$(lsblk -bdnpo SIZE "$SELECTED_DISK" | tr -d '[:space:]')
+  if [ "$identity" != "$SELECTED_DISK_IDENTITY" ] || [ "$size" != "$SELECTED_DISK_SIZE_BYTES" ]; then
+    die "selected disk changed since selection (identity or size mismatch); refusing to partition"
+  fi
+  if disk_has_mounted_partitions "$SELECTED_DISK"; then
+    die "$SELECTED_DISK has mounted descendants; refusing to partition"
+  fi
+  if mountpoint -q /mnt || mountpoint -q /mnt/boot; then
+    die "/mnt or /mnt/boot is already mounted; refusing to partition"
+  fi
+}
+
 partition_and_format() {
   local esp_end=$((1 + ESP_MIB))
   local root_start="$esp_end"
@@ -529,6 +600,10 @@ partition_and_format() {
 
   echo
   echo "Partitioning $SELECTED_DISK (GPT) ..."
+  # Serialize installers and keep the lock through installation.
+  exec 9>/tmp/nixos-fresh-install.lock
+  flock -x -n 9 || die "another fresh installer is already running"
+  revalidate_selected_disk
   run_tool parted parted --script "$SELECTED_DISK" mklabel gpt
   run_tool parted parted --script "$SELECTED_DISK" unit MiB mkpart NIXOS-ESP fat32 1 "$esp_end"
   run_tool parted parted --script "$SELECTED_DISK" set 1 esp on
@@ -633,11 +708,57 @@ too, and this wizard installs it.
 EOF
 }
 
+boot_verification_failed() {
+  BOOT_VERIFY_FAILED=1
+  print_boot_rescue
+}
+
+verify_secure_boot_install() {
+  local limine="$1" fallback="$2" p sbctl="" sbctl_cmd
+  local status_output verify_output signed_count
+  for p in /mnt/nix/store/*-sbctl-*/bin/sbctl; do
+    [ -x "$p" ] || continue
+    sbctl="${p#/mnt}"
+    break
+  done
+  if [ -z "$sbctl" ]; then
+    echo "Secure Boot verification failed: sbctl is unavailable in the target system." >&2
+    return 1
+  fi
+
+  # status checks generated target keys; SetupMode=0 proves enrollment finished.
+  printf -v sbctl_cmd '%q --json status' "$sbctl"
+  if ! status_output=$(sudo nixos-enter --root /mnt -c "$sbctl_cmd") ||
+    ! grep -Eq '"installed"[[:space:]]*:[[:space:]]*true' <<<"$status_output" ||
+    ! grep -Eq '"setup_mode"[[:space:]]*:[[:space:]]*false' <<<"$status_output" ||
+    ! setup_mode_inactive; then
+    echo "Secure Boot verification failed: target keys were not generated and enrolled." >&2
+    return 1
+  fi
+
+  printf -v sbctl_cmd '%q --json verify %q %q' "$sbctl" "${limine#/mnt}" "${fallback#/mnt}"
+  if ! verify_output=$(sudo nixos-enter --root /mnt -c "$sbctl_cmd"); then
+    echo "Secure Boot verification failed: sbctl could not verify Limine and its fallback." >&2
+    return 1
+  fi
+  signed_count=$({ grep -oE '"is_signed"[[:space:]]*:[[:space:]]*1' <<<"$verify_output" || true; } | wc -l)
+  if [ "$signed_count" -ne 2 ] ||
+    grep -Eq '"is_signed"[[:space:]]*:[[:space:]]*(0|-1)' <<<"$verify_output"; then
+    echo "Secure Boot verification failed: Limine or its fallback is not signed by the target keys." >&2
+    return 1
+  fi
+}
+
 # Some boards (this desktop's firmware among them) boot the fallback
 # \\EFI\\BOOT\\BOOTX64.EFI instead of the Limine NVRAM entry; guarantee both.
 verify_boot_install() {
-  prefetch_tool efibootmgr efibootmgr
-  local limine="" p partuuid
+  # A prefetch failure must produce rescue instructions, not abort the install.
+  if ! (prefetch_tool efibootmgr efibootmgr); then
+    boot_verification_failed
+    return 0
+  fi
+  local limine="" p partuuid efi_output
+  local fallback=/mnt/boot/EFI/BOOT/BOOTX64.EFI
   for p in /mnt/boot/EFI/limine/BOOTX64.EFI /mnt/boot/efi/limine/BOOTX64.EFI; do
     if [ -f "$p" ]; then
       limine="$p"
@@ -645,24 +766,53 @@ verify_boot_install() {
     fi
   done
   if [ -z "$limine" ]; then
-    BOOT_VERIFY_FAILED=1
-    print_boot_rescue
+    boot_verification_failed
     return 0
   fi
-  if [ ! -f /mnt/boot/EFI/BOOT/BOOTX64.EFI ]; then
-    sudo mkdir -p /mnt/boot/EFI/BOOT
-    sudo cp "$limine" /mnt/boot/EFI/BOOT/BOOTX64.EFI
-    echo "Installed Limine as the firmware fallback: /mnt/boot/EFI/BOOT/BOOTX64.EFI"
+  if ! sudo cmp -s "$limine" "$fallback"; then
+    if [ -f "$fallback" ]; then
+      local backup
+      backup="$fallback.bak-$(date +%Y%m%d-%H%M%S)"
+      if ! sudo cp -a "$fallback" "$backup"; then
+        boot_verification_failed
+        return 0
+      fi
+      echo "Backed up differing firmware fallback to $backup"
+    fi
+    if ! sudo mkdir -p /mnt/boot/EFI/BOOT || ! sudo cp "$limine" "$fallback"; then
+      boot_verification_failed
+      return 0
+    fi
+    echo "Installed Limine as the firmware fallback: $fallback"
   fi
-  partuuid=$(lsblk -no PARTUUID "$ESP_PART" | head -1 | tr '[:upper:]' '[:lower:]')
+  if ! sudo cmp -s "$limine" "$fallback"; then
+    boot_verification_failed
+    return 0
+  fi
+
+  if ! partuuid=$(lsblk -no PARTUUID "$ESP_PART" | head -1 | tr '[:upper:]' '[:lower:]'); then
+    boot_verification_failed
+    return 0
+  fi
+  if ! efi_output=$(run_tool efibootmgr efibootmgr -v 2>/dev/null); then
+    boot_verification_failed
+    return 0
+  fi
   if [ -z "$partuuid" ] ||
-    ! sudo efibootmgr -v 2>/dev/null | grep -i limine | grep -qi "gpt,$partuuid"; then
-    BOOT_VERIFY_FAILED=1
-    print_boot_rescue
+    ! grep -i limine <<<"$efi_output" | grep -qi "gpt,$partuuid"; then
+    boot_verification_failed
     return 0
   fi
-  echo "Boot verification ok: Limine on the ESP, fallback present, firmware entry points at it."
-  sudo efibootmgr | grep -E '^(BootOrder|BootCurrent)' || true
+  if [ "$SECURE_BOOT" = 1 ] && ! verify_secure_boot_install "$limine" "$fallback"; then
+    boot_verification_failed
+    return 0
+  fi
+  if [ "$SECURE_BOOT" = 1 ]; then
+    echo "Boot verification ok: Limine and fallback match and are signed; target keys are enrolled; firmware entry points at the ESP."
+  else
+    echo "Boot verification ok: Limine and fallback match; firmware entry points at the ESP."
+  fi
+  run_tool efibootmgr efibootmgr | grep -E '^(BootOrder|BootCurrent)' || true
 }
 
 install_target() {
@@ -694,7 +844,7 @@ install_target() {
   sudo mkdir -p "/mnt/home/$NEW_USER"
   sudo cp -a "$REPO" "/mnt/home/$NEW_USER/nixos-btw"
   sudo nixos-enter --root /mnt \
-    -c "chown -R '$NEW_USER:users' '/home/$NEW_USER/nixos-btw'" 2>/dev/null || true
+    -c "chown -R '$NEW_USER:users' '/home/$NEW_USER/nixos-btw'"
 
   if secrets_dir=$(ventoy_dir); then
     local name
@@ -702,11 +852,15 @@ install_target() {
       [ -f "$secrets_dir/secrets/$name" ] || continue
       sudo install -Dm600 "$secrets_dir/secrets/$name" "/mnt/home/$NEW_USER/.config/secrets/$name"
     done
+  fi
+  if [ -d "/mnt/home/$NEW_USER/.config" ]; then
     sudo nixos-enter --root /mnt \
-      -c "chown -R '$NEW_USER:users' '/home/$NEW_USER/.config/secrets'" 2>/dev/null || true
+      -c "chown -R '$NEW_USER:users' '/home/$NEW_USER/.config'"
   fi
 
-  cleanup_fresh
+  if ! cleanup_fresh; then
+    die "target cleanup failed; installation is not complete until /mnt and swap are detached"
+  fi
 
   echo
   if [ "$BOOT_VERIFY_FAILED" = 1 ]; then
@@ -752,8 +906,8 @@ main() {
       2)
         step=1
         SELECTED_DISK=""
+        SELECTED_DISK_IDENTITY=""
         SELECTED_DISK_SIZE_BYTES=""
-        SELECTED_DISK_DESCRIPTION=""
         ROOT_FS=""
         ESP_MIB=""
         SWAP_GIB=""

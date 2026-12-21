@@ -95,16 +95,14 @@ def mount_esp(part):
         ])
         return mount_dir, True
     except Exception as exc:
-        print(f"detect-boot-entries: could not mount {part['path']}: {exc}", file=sys.stderr)
         shutil.rmtree(mount_dir, ignore_errors=True)
-        return None, False
+        raise RuntimeError(f"could not mount {part['path']}: {exc}") from exc
 
 
 def main(config_path):
     config = Path(config_path)
     if not config.exists():
-        print(f"detect-boot-entries: {config} does not exist yet; skipping", file=sys.stderr)
-        return
+        raise FileNotFoundError(f"{config} does not exist")
 
     boot_source = findmnt_source("/boot")
     try:
@@ -115,8 +113,7 @@ def main(config_path):
             ]).stdout
         ).get("blockdevices", [])
     except Exception as exc:
-        print(f"detect-boot-entries: lsblk failed: {exc}", file=sys.stderr)
-        return
+        raise RuntimeError(f"lsblk failed: {exc}") from exc
 
     parts = list(flatten(devices))
     nixos_partuuid = None
@@ -169,8 +166,6 @@ def main(config_path):
                 continue
 
             root, mounted_by_us = mount_esp(part)
-            if root is None:
-                continue
             if mounted_by_us:
                 mounted_here.append(root)
 
@@ -263,3 +258,4 @@ if __name__ == "__main__":
         main(config_path)
     except Exception as exc:
         print(f"detect-boot-entries: {exc}", file=sys.stderr)
+        sys.exit(1)

@@ -118,9 +118,17 @@ while IFS= read -r line; do
         say "ignore Boot$id: Limine on another disk"
       fi
     elif [[ $lower == *grub* || $lower == *'\efi\nixos\'* || $lower == *'/efi/nixos/'* ]]; then
-      grub_ids+=("$id")
+      if [[ $lower == *"gpt,$esp_partuuid"* ]]; then
+        grub_ids+=("$id")
+      else
+        say "ignore Boot$id: GRUB on another disk"
+      fi
     elif [[ $lower == *systemd* || $label = "Linux Boot Manager" ]]; then
-      systemd_ids+=("$id")
+      if [[ $lower == *"gpt,$esp_partuuid"* ]]; then
+        systemd_ids+=("$id")
+      else
+        say "ignore Boot$id: systemd-boot on another disk"
+      fi
     fi
   fi
 done <<<"$efi_output"
@@ -155,7 +163,7 @@ say "fallback file: ${fallback:-missing} ($fallback_kind)"
 if [ -n "$fallback" ] && cmp -s "$fallback" "$limine"; then
   say "fallback already is Limine; nothing to replace"
 else
-  if [ -n "$fallback" ] && [ "$fallback_kind" != limine ]; then
+  if [ -n "$fallback" ]; then
     backup="$fallback.bak-$(date +%Y%m%d-%H%M%S)"
     say "back up $fallback -> $backup"
     run cp -a "$fallback" "$backup"

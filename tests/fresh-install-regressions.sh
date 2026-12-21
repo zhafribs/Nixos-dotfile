@@ -1,0 +1,276 @@
+#!/usr/bin/env bash
+# Mock globals are consumed by the sourced installer.
+# shellcheck disable=SC2034
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+INSTALLER="$ROOT/scripts/repo/fresh-install.sh"
+failures=0
+
+fail() {
+  echo "not ok: $*" >&2
+  exit 1
+}
+
+assert_eq() {
+  [ "$1" = "$2" ] || fail "expected '$1', got '$2'"
+}
+
+load_installer() {
+  # Source functions without running the wizard or its EXIT trap.
+  # shellcheck source=/dev/null
+  source <(sed '$d' "$INSTALLER") "$ROOT"
+  trap - EXIT
+}
+
+test_decimal_answers() (
+  load_installer
+  read_answer() { printf -v "$2" '%s' "$TEST_ANSWER"; }
+  suggested_swap_gib() { echo 8; }
+
+  TEST_ANSWER=0512
+  choose_esp_mib
+  assert_eq 512 "$ESP_MIB"
+
+  SELECTED_DISK_SIZE_BYTES=$((100 * 1024 * 1024 * 1024))
+  TEST_ANSWER=010
+  choose_swap_gib
+  assert_eq 10 "$SWAP_GIB"
+
+  load_candidate_disks() { CANDIDATE_DISKS=(/dev/test-disk); }
+  disk_has_mounted_partitions() { return 1; }
+  disk_identity() { echo 'serial=stable;wwn=stable'; }
+  lsblk() {
+    case "$*" in
+      *"-bdnpo SIZE"*) echo 107374182400 ;;
+      *SIZE*) echo 100G ;;
+      *MODEL*) echo Test ;;
+      *SERIAL*) echo stable ;;
+    esac
+  }
+  TEST_ANSWER=01
+  choose_disk >/dev/null
+  assert_eq /dev/test-disk "$SELECTED_DISK"
+  assert_eq 'serial=stable;wwn=stable' "$SELECTED_DISK_IDENTITY"
+)
+
+test_cleanup_success_is_idempotent() (
+  load_installer
+  calls=0
+  sudo() { calls=$((calls + 1)); }
+  FRESH_MOUNTED_ROOT=1
+  FRESH_MOUNTED_BOOT=1
+  FRESH_SWAP_ACTIVE=1
+  SWAP_PART=/dev/test-swap
+  cleanup_fresh
+  assert_eq 0 "$FRESH_MOUNTED_ROOT"
+  assert_eq 0 "$FRESH_MOUNTED_BOOT"
+  assert_eq 0 "$FRESH_SWAP_ACTIVE"
+  assert_eq 3 "$calls"
+  cleanup_fresh
+  assert_eq 3 "$calls"
+)
+
+test_cleanup_failure_keeps_flags() (
+  load_installer
+  sudo() {
+    if [ "${1:-}" = umount ] && [ "${2:-}" = /mnt/boot ]; then return 1; fi
+    if [ "${1:-}" = swapoff ]; then return 1; fi
+    return 0
+  }
+  FRESH_MOUNTED_ROOT=1
+  FRESH_MOUNTED_BOOT=1
+  FRESH_SWAP_ACTIVE=1
+  SWAP_PART=/dev/test-swap
+  if cleanup_fresh; then fail "failed cleanup returned success"; fi
+  assert_eq 1 "$FRESH_MOUNTED_BOOT"
+  assert_eq 0 "$FRESH_MOUNTED_ROOT"
+  assert_eq 1 "$FRESH_SWAP_ACTIVE"
+  assert_eq 0 "$FRESH_CLEANUP_DONE"
+)
+
+test_exit_status_is_preserved() (
+  load_installer
+  declare -F cleanup_fresh_on_exit >/dev/null || return 1
+  sudo() { return 0; }
+  set +e
+  (
+    FRESH_MOUNTED_ROOT=1
+    FRESH_MOUNTED_BOOT=1
+    FRESH_SWAP_ACTIVE=1
+    SWAP_PART=/dev/test-swap
+    trap cleanup_fresh_on_exit EXIT
+    exit 42
+  )
+  rc=$?
+  set -e
+  assert_eq 42 "$rc"
+
+  set +e
+  (
+    sudo() { return 1; }
+    FRESH_MOUNTED_ROOT=1
+    FRESH_MOUNTED_BOOT=1
+    FRESH_SWAP_ACTIVE=1
+    SWAP_PART=/dev/test-swap
+    trap cleanup_fresh_on_exit EXIT
+    exit 43
+  ) >/dev/null 2>&1
+  rc=$?
+  set -e
+  assert_eq 43 "$rc"
+)
+
+test_final_disk_guard() (
+  load_installer
+  SELECTED_DISK=/dev/test-disk
+  SELECTED_DISK_IDENTITY='serial=stable;wwn=stable'
+  SELECTED_DISK_SIZE_BYTES=1000
+  CURRENT_IDENTITY=$SELECTED_DISK_IDENTITY
+  CURRENT_SIZE=$SELECTED_DISK_SIZE_BYTES
+  MOUNTED=0
+  MNT_BUSY=0
+  disk_identity() { echo "$CURRENT_IDENTITY"; }
+  lsblk() { echo "$CURRENT_SIZE"; }
+  disk_has_mounted_partitions() { [ "$MOUNTED" = 1 ]; }
+  mountpoint() { [ "$MNT_BUSY" = 1 ]; }
+
+  revalidate_selected_disk || return 1
+  if (CURRENT_IDENTITY='serial=other;wwn=other'; revalidate_selected_disk >/dev/null 2>&1); then
+    fail "disk identity mismatch passed"
+  fi
+  if (CURRENT_SIZE=1001; revalidate_selected_disk >/dev/null 2>&1); then
+    fail "disk size mismatch passed"
+  fi
+  if (MOUNTED=1; revalidate_selected_disk >/dev/null 2>&1); then
+    fail "mounted descendant passed"
+  fi
+  if (MNT_BUSY=1; revalidate_selected_disk >/dev/null 2>&1); then
+    fail "busy target mount passed"
+  fi
+)
+
+test_partition_lock_order() (
+  grep -q 'flock -x -n 9' "$INSTALLER" || fail "exclusive nonblocking flock missing"
+  awk '
+    /^[[:space:]]+revalidate_selected_disk$/ {
+      getline
+      if ($0 !~ /run_tool parted parted --script "\$SELECTED_DISK" mklabel gpt/) exit 1
+      found=1
+    }
+    END { if (!found) exit 1 }
+  ' "$INSTALLER" || fail "mklabel is not immediately protected by final revalidation"
+)
+
+load_installer_at() {
+  local target="$1"
+  # shellcheck source=/dev/null
+  source <(sed -e '$d' -e "s|/mnt|$target|g" "$INSTALLER") "$ROOT"
+  trap - EXIT
+}
+
+test_secure_boot_verification() (
+  local target limine fallback
+  target=$(mktemp -d "${TMPDIR:-/tmp}/fresh-secure.XXXXXX")
+  mkdir -p "$target/nix/store/mock-sbctl-0/bin" "$target/boot/EFI/limine" "$target/boot/EFI/BOOT"
+  touch "$target/nix/store/mock-sbctl-0/bin/sbctl"
+  chmod +x "$target/nix/store/mock-sbctl-0/bin/sbctl"
+  limine="$target/boot/EFI/limine/BOOTX64.EFI"
+  fallback="$target/boot/EFI/BOOT/BOOTX64.EFI"
+  printf 'limine\n' >"$limine"
+  cp "$limine" "$fallback"
+
+  load_installer_at "$target"
+  trap 'rm -rf "$target"' EXIT
+  setup_mode_inactive() { return 0; }
+  sudo() {
+    case "$*" in
+      *'--json status'*) printf '%s\n' "$SBCTL_STATUS" ;;
+      *'--json verify'*) printf '%s\n' "$SBCTL_VERIFY" ;;
+      *) return 1 ;;
+    esac
+  }
+
+  SBCTL_STATUS='{"installed":true,"setup_mode":false}'
+  SBCTL_VERIFY='[{"is_signed":1},{"is_signed":1}]'
+  verify_secure_boot_install "$limine" "$fallback"
+
+  SBCTL_VERIFY='[{"is_signed":1},{"is_signed":0}]'
+  if verify_secure_boot_install "$limine" "$fallback" >/dev/null 2>&1; then
+    fail "unsigned fallback passed Secure Boot verification"
+  fi
+
+  SBCTL_VERIFY='null'
+  if verify_secure_boot_install "$limine" "$fallback" >/dev/null 2>&1; then
+    fail "malformed sbctl output passed Secure Boot verification"
+  fi
+
+  SBCTL_VERIFY='[{"is_signed":1},{"is_signed":1}]'
+  SBCTL_STATUS='{"installed":true,"setup_mode":true}'
+  if verify_secure_boot_install "$limine" "$fallback" >/dev/null 2>&1; then
+    fail "incomplete key enrollment passed Secure Boot verification"
+  fi
+)
+
+test_boot_fallback_backup_and_copy_failure() (
+  local target limine fallback
+  target=$(mktemp -d "${TMPDIR:-/tmp}/fresh-boot.XXXXXX")
+  mkdir -p "$target/boot/EFI/limine" "$target/boot/EFI/BOOT"
+  limine="$target/boot/EFI/limine/BOOTX64.EFI"
+  fallback="$target/boot/EFI/BOOT/BOOTX64.EFI"
+  printf 'new limine\n' >"$limine"
+  printf 'old fallback\n' >"$fallback"
+  MOCK_PARTUUID='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+
+  load_installer_at "$target"
+  trap 'rm -rf "$target"' EXIT
+  SECURE_BOOT=0
+  ESP_PART=/dev/test-esp
+  BOOT_VERIFY_FAILED=0
+  prefetch_tool() { return 0; }
+  lsblk() { printf '%s\n' "$MOCK_PARTUUID"; }
+  run_tool() { printf 'Boot0001* Limine HD(1,GPT,%s)/File(\\EFI\\limine\\BOOTX64.EFI)\n' "$MOCK_PARTUUID"; }
+  sudo() {
+    if [ "${FAIL_REPLACEMENT:-0}" = 1 ] && [ "$1" = cp ] && [ "$2" != -a ]; then
+      return 1
+    fi
+    command "$@"
+  }
+
+  verify_boot_install >/dev/null
+  assert_eq "$(cat "$limine")" "$(cat "$fallback")"
+  local backups=("$target"/boot/EFI/BOOT/BOOTX64.EFI.bak-*)
+  [ -f "${backups[0]}" ] || fail "differing fallback was not backed up"
+
+  printf 'different new limine\n' >"$limine"
+  printf 'old fallback\n' >"$fallback"
+  FAIL_REPLACEMENT=1
+  BOOT_VERIFY_FAILED=0
+  verify_boot_install >/dev/null 2>&1
+  assert_eq 1 "$BOOT_VERIFY_FAILED"
+  assert_eq 'old fallback' "$(cat "$fallback")"
+)
+
+tests=(
+  test_decimal_answers
+  test_cleanup_success_is_idempotent
+  test_cleanup_failure_keeps_flags
+  test_exit_status_is_preserved
+  test_final_disk_guard
+  test_partition_lock_order
+  test_secure_boot_verification
+  test_boot_fallback_backup_and_copy_failure
+)
+for test_name in "${tests[@]}"; do
+  if "$test_name"; then
+    echo "ok: $test_name"
+  else
+    failures=$((failures + 1))
+  fi
+done
+
+[ "$failures" -eq 0 ] || {
+  echo "$failures fresh-install regression test(s) failed" >&2
+  exit 1
+}
+echo "All fresh-install regression tests passed."

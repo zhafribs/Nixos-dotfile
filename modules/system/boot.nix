@@ -59,6 +59,37 @@
       # checksum into the signed binary, so appending afterwards would make
       # every boot panic on the checksum mismatch.
       extraInstallCommands = ''
+        ${lib.optionalString config.my.boot.secureBoot ''
+          # The pinned installer ignores enroll-config/sign failures. Limine has
+          # no read-only enrollment check, and sbctl verify exits 0 for unsigned
+          # files, so validate the enrolled hash and JSON result before cleanup.
+          ${pkgs.python3}/bin/python3 - \
+            ${config.boot.loader.limine.secureBoot.sbctl}/bin/sbctl \
+            /boot/efi/limine/BOOTX64.EFI /boot/limine/limine.conf <<'PY'
+          import hashlib
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          sbctl, loader, config = sys.argv[1:]
+          image = Path(loader).read_bytes()
+          marker = b"++CONFIG_B2SUM_SIGNATURE++"
+          enrolled_at = image.find(marker)
+          expected = hashlib.blake2b(
+              Path(config).read_bytes().strip()
+          ).hexdigest().encode()
+          if enrolled_at < 0 or image[
+              enrolled_at + len(marker):enrolled_at + len(marker) + 128
+          ] != expected:
+              raise SystemExit("Limine config enrollment verification failed")
+          verified = json.loads(subprocess.check_output(
+              [sbctl, "verify", "--json", loader], text=True
+          ))
+          if len(verified) != 1 or verified[0].get("is_signed") != 1:
+              raise SystemExit("Limine Secure Boot signature verification failed")
+          PY
+        ''}
         ${lib.optionalString (!config.my.boot.secureBoot) ''
           PATH=${pkgs.util-linux}/bin:${pkgs.python3}/bin:$PATH \
             ${pkgs.python3}/bin/python3 ${../../scripts/system/detect-boot-entries.py} \
@@ -70,7 +101,7 @@
         PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.findutils pkgs.gnugrep pkgs.util-linux]} \
         EFIBOOTMGR=${pkgs.efibootmgr}/bin/efibootmgr \
           ${pkgs.bash}/bin/bash ${../../scripts/system/clean-bootloaders.sh} \
-          --apply --remove-systemd-boot --quiet || true
+          --apply --remove-systemd-boot --quiet
       '';
     };
 
