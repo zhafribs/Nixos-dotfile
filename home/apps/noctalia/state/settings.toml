@@ -31,6 +31,7 @@ margin_edge = 8
 margin_ends = 10
 radius_bottom_left = 12
 radius_bottom_right = 12
+scale = 0.9000000059604645
 start = [ "summary", "spacer_1", "bar", "active_window" ]
 
 [brightness]
