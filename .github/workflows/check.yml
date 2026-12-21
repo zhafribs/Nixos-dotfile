@@ -32,3 +32,12 @@ jobs:
         run: nix fmt -- --check .
       - name: Lint
         run: nix develop --command statix check .
+      - name: Shell syntax
+        run: |
+          while IFS= read -r -d '' file; do
+            case "$(head -n1 "$file")" in
+              *bash* | */bin/sh) bash -n "$file" ;;
+            esac
+          done < <(git ls-files -z activate.sh install.sh scripts tests)
+      - name: Regression tests
+        run: bash tests/run.sh

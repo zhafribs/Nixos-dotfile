@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Focused regressions for destructive installer, boot, and runtime paths.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT"
+
+python3 tests/boot-regressions.py
+bash tests/fresh-install-regressions.sh
+bash tests/home-runtime.sh
+python3 tests/home-phonebox.py
+python3 tests/network-tailscale.py
