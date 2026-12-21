@@ -14,6 +14,15 @@
       url = "github:noctalia-dev/luciole/cachix";
     };
 
+    # Noctalia shell + greeter, tracking upstream's cached branches. Keep
+    # their own nixpkgs so the Noctalia binary cache matches.
+    noctalia = {
+      url = "github:noctalia-dev/noctalia/cachix";
+    };
+    noctalia-greeter = {
+      url = "github:noctalia-dev/noctalia-greeter/cachix";
+    };
+
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -82,6 +91,8 @@
     nixpkgs,
     nixos-hardware,
     luciole,
+    noctalia,
+    noctalia-greeter,
     nix-index-database,
     home-manager,
     stylix,
@@ -115,6 +126,8 @@
             ];
           }
           nix-index-database.nixosModules.default
+          noctalia.nixosModules.default
+          noctalia-greeter.nixosModules.default
           stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
           ({config, ...}: {

@@ -13,8 +13,9 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ## Snapshot
 
-- NixOS 26.11, Umbriel + Niri + built-in Noctalia 5.6.0 (no Noctalia flake
-  input). Flake at `~/nixos-btw`.
+- NixOS 26.11, Umbriel + Niri + Noctalia 5.8.0 and Greeter 1.7.3 from the
+  upstream `noctalia` / `noctalia-greeter` `cachix` flake inputs (desktop
+  rebuilt and running 5.8.0; laptop pending rebuild).
 - First install can bootstrap from the public repo with
   `bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)`;
   `install.sh` clones to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`) and uses
