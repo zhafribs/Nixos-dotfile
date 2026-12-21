@@ -141,8 +141,85 @@
       };
 
     hostDirs = lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts);
-  in {
+
     nixosConfigurations = lib.mapAttrs' (name: _: lib.nameValuePair name (mkHost name)) hostDirs;
+
+    system = "x86_64-linux";
+    pkgs = nixpkgs.legacyPackages.${system};
+    hostConfig = nixosConfigurations.intel-nvidia.config;
+    hm = hostConfig.home-manager.users.${hostConfig.my.username};
+    noctaliaPkg = noctalia.packages.${system}.default;
+    umbrielPkg = inputs.umbriel.packages.${system}.default;
+    niriRender = import ./home/niri/render.nix {inherit lib;};
+    inherit
+      ((import ./home/noctalia-plugins.nix {
+        inherit pkgs;
+        inherit (inputs) noctalia-official-plugins noctalia-community-plugins;
+      }))
+      localPlugins
+      ;
+
+    noctaliaConfigDir = pkgs.runCommand "noctalia-config-check-dir" {} ''
+      mkdir -p $out
+      cp ${hm.xdg.configFile."noctalia/config.toml".source} $out/config.toml
+      cp ${pkgs.writeText "90-plugins.toml" hm.xdg.configFile."noctalia/90-plugins.toml".text} $out/90-plugins.toml
+    '';
+
+    niriConfigDir = pkgs.runCommand "niri-config-check-dir" {} ''
+      mkdir -p $out
+      cp ${pkgs.writeText "config.kdl" niriRender.configText} $out/config.kdl
+      cp ${pkgs.writeText "binds.kdl" niriRender.binds} $out/binds.kdl
+      cp ${./home/apps/niri/noctalia.kdl} $out/noctalia.kdl
+      NIRI_OUTPUTS_TOML=${./home/apps/umbriel/config.d/outputs.toml} \
+        NIRI_OUTPUTS_KDL=$out/outputs.kdl \
+        ${pkgs.python3}/bin/python3 ${./scripts/desktop/niri-output-save} --render
+    '';
+  in {
+    inherit nixosConfigurations;
+
+    checks.${system} = {
+      noctalia-config =
+        pkgs.runCommand "check-noctalia-config" {
+          nativeBuildInputs = [noctaliaPkg];
+        } ''
+          if ! noctalia config validate ${noctaliaConfigDir} >$out 2>&1; then
+            cat $out
+            exit 1
+          fi
+        '';
+
+      niri-config =
+        pkgs.runCommand "check-niri-config" {
+          nativeBuildInputs = [pkgs.niri];
+        } ''
+          if ! niri validate -c ${niriConfigDir}/config.kdl >$out 2>&1; then
+            cat $out
+            exit 1
+          fi
+        '';
+
+      umbriel-config =
+        pkgs.runCommand "check-umbriel-config" {
+          nativeBuildInputs = [umbrielPkg];
+        } ''
+          cp -a ${./home/apps/umbriel} umbriel
+          chmod -R u+w umbriel
+          if ! umbriel config validate -c umbriel/config.toml >$out 2>&1; then
+            cat $out
+            exit 1
+          fi
+        '';
+
+      noctalia-plugins =
+        pkgs.runCommand "check-noctalia-plugins" {
+          nativeBuildInputs = [noctaliaPkg];
+        } ''
+          if ! noctalia plugins lint ${localPlugins} >$out 2>&1; then
+            cat $out
+            exit 1
+          fi
+        '';
+    };
 
     # Locally compiled packages built and pushed by .github/workflows/cachix.yml.
     packages.x86_64-linux = let

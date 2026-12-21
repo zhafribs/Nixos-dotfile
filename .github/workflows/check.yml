@@ -22,6 +22,13 @@ jobs:
         run: |
           nix flake check --no-build
           nix eval .#nixosConfigurations.intel-nvidia-laptop.config.system.build.toplevel.drvPath
+      - name: Validate Noctalia, Niri, Umbriel, and plugins
+        run: |
+          nix build --no-link \
+            .#checks.x86_64-linux.noctalia-config \
+            .#checks.x86_64-linux.niri-config \
+            .#checks.x86_64-linux.umbriel-config \
+            .#checks.x86_64-linux.noctalia-plugins
 
   lint:
     runs-on: ubuntu-latest

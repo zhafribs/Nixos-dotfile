@@ -38,10 +38,11 @@ This is the fast path for a fresh session. Read `README.md`,
   activate.sh" hint only outside the fresh flow (`NIXOS_ROOT` unset); the
   live ISO must not run activate.sh, it rebuilds the ISO itself.
 - Username and repo path: `zhafrisbs`, `~/nixos-btw`.
-- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml`; green at 8785bf3
-  (run 50759272406), including the new regression job. The update workflow now builds the Stylix
-  palette first, fixing the two scheduled failures caused by a missing
-  `palette.json.drv`; shell syntax checks and `tests/run.sh` now run in CI.
+- CI: GitHub `zhafribs/Nixos-dotfile`, `check.yml` (eval, formatting/statix
+  lint, shell syntax, `tests/run.sh`, and `checks`: noctalia-config,
+  niri-config, umbriel-config, noctalia-plugins). The update workflow builds
+  the Stylix palette first, fixing the two scheduled failures caused by a
+  missing `palette.json.drv`.
 - Cachix: public `zhafribs` cache (2 GiB) stores locally compiled package
   outputs; `modules/system/nix.nix` trusts it. Each package repo
   (`umbriel-settings`, `niri-settings`, `lifting-plan-calculator`,
@@ -305,8 +306,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - Stylix active on: starship and fonts. The font targets are effectively
   no-ops: `modules/theming.nix` hardcodes the same packages and
   `fonts.fontconfig.defaultFonts` values that Stylix would add.
-- Stylix disabled on: Noctalia, kitty, btop, GTK, Qt, KDE, opencode, fish, bat,
-  fzf, GNOME Text Editor, GtkSourceView, Limine, Plymouth and the TTY console.
+- Stylix disabled on: Noctalia, GNOME, kitty, btop, GTK, Qt, KDE, opencode,
+  fish, bat, fzf, GNOME Text Editor, GtkSourceView, Limine, Plymouth and the
+  TTY console. Home Manager asserts `stylix.targets.noctalia` stays disabled.
 - OnlyOffice is not a Stylix target and its custom-theme startup handling is
   unreliable, so it uses the built-in **Modern Dark** theme. `home/files.nix`
   pins it with `[General] UITheme=theme-night` in `DesktopEditors.conf` (same
@@ -336,15 +338,27 @@ This is the fast path for a fresh session. Read `README.md`,
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; stale
   wallpaper paths, greeter sync, `niri_config`, and duplicate plugin
   `update_command` were removed, so declarative `config.toml` and
-  `90-plugins.toml` own them. The OpenCode Go `api_key` is deliberately absent
-  and comes from the local secret fragment described above.
+  `90-plugins.toml` own them. `scripts/system/noctalia-reset.sh` now prunes
+  only conflicting wallpaper/greeter/plugin_settings overrides and keeps local
+  bar/widget/lockscreen state. `noctalia-export` prints the effective config
+  with credential-like keys stripped, and `noctalia-diff` shows runtime
+  overrides vs the declarative config. The OpenCode Go `api_key` is deliberately
+  absent from tracked state and comes from the local secret fragment described
+  above.
 - Generated Qt6ct `colors/noctalia.conf` and `home/config/kdeglobals` are
   gitignored machine-local files seeded once from `noctalia.default.conf` and
   `kdeglobals.default`; Noctalia rewrites them when its palette changes.
 - Noctalia plugins come from the pinned flake inputs
-  (`noctalia-official-plugins`, `noctalia-community-plugins`) as `kind = "path"`
-  sources in `home/noctalia.nix`; nothing is cloned or copied at runtime, so
-  `nix flake update` plus a rebuild is what updates them.
+  (`noctalia-official-plugins`, `noctalia-community-plugins`); local patches
+  build with `patch --fuzz=0`. Activation mirrors the enabled plugin set to
+  `~/.local/share/noctalia/nix-plugins` and `90-plugins.toml` points the local
+  source there, so Noctalia's inotify watchers stay off `/nix/store` during
+  `nix store optimise`. CI lints all mirrored plugins.
+- Noctalia hardening: `launch_apps_as_systemd_services = true`,
+  `setup_wizard_enabled = false`, `lockscreen.dnd = true`, notification history
+  retention 48 h; the HM service forces `Restart=always`, `RestartSec=5`,
+  `StartLimitBurst=5` per 60 s. Activation runs `config-reload` and
+  `templates-apply` when the shell is active.
 
 ### Power management
 
@@ -447,8 +461,9 @@ This is the fast path for a fresh session. Read `README.md`,
 - Validate with `umbriel config validate -c home/apps/umbriel/config.toml`;
   reload normal rules with `umbriel msg config-reload`; autostart and
   `[[workspace]]` changes need a session restart.
-- Noctalia layer rules (bar/panel blur) are not ported yet; normal window rules
-  are.
+- Noctalia layer rules (bar/panel blur) are ported to Umbriel in
+  `home/apps/umbriel/config.d/window-rules.toml`; normal window rules are
+  mirrored too.
 - `home/apps/umbriel/config.d/outputs.toml` is the tracked default; per-machine
   display state lives in the gitignored `outputs.local.toml` beside it and is
   seeded by Home Manager activation when missing. It is the target of
@@ -600,10 +615,12 @@ bash -n activate.sh scripts/*.sh
 
 - After the next rebuild on both hosts: confirm `systemctl --user cat
   noctalia.service` shows the Home Manager unit (`Type=notify`,
-  `Restart=always`, wrapped ExecStart), `noctalia config validate` passes,
-  effective wallpaper is `/etc/wallpapers/current.jpg`, greeter auto-sync is
-  off, Nix Monitor's update command updates all flake inputs, and both
-  Umbriel and Niri sessions start the shell.
+  `Restart=always`, `RestartSec=5`, wrapped ExecStart), `noctalia config
+  validate` passes, effective wallpaper is `/etc/wallpapers/current.jpg`,
+  greeter auto-sync is off, Nix Monitor's update command updates all flake
+  inputs, `launch_apps_as_systemd_services`/DND/wizard/history-retention keys
+  apply, plugin watchers point at `~/.local/share/noctalia/nix-plugins` (not
+  `/nix/store`), and both Umbriel and Niri sessions start the shell.
 
 - After the next rebuild and reboot on the laptop: confirm greetd still starts
   with the mkstemp greeter hook, `systemctl cat tailscaled-autoconnect` shows
@@ -689,7 +706,10 @@ bash -n activate.sh scripts/*.sh
   `home/niri/`, `home/apps/`
 - `modules/desktop/firefox.nix` (Firefox policies)
 - `modules/system/network.nix` (Tailscale SSH, firewall)
-- `scripts/system/sync-wallpaper.sh`, `scripts/system/phonebox-synripts/repo/update-phonebox.sh`, `activate.sh`
+- `scripts/system/sync-wallpaper.sh`, `scripts/system/phonebox-sync`,
+  `scripts/system/noctalia-export`, `scripts/system/noctalia-diff`,
+  `scripts/system/noctalia-reset.sh`, `scripts/repo/update-phonebox.sh`,
+  `activate.sh`
 - `pkgs/phonebox-agent`
 - `flake.nix`, `local.nix`, `README.md`, `docs/ARCHITECTURE.md`,
   `docs/inspiration.md`, `AGENTS.md`
