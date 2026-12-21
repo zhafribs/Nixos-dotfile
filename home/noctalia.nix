@@ -84,12 +84,16 @@ in {
     [plugins]
     auto_update = "none"
 
-    # Baseline only: the runtime state above normally decides. Kept so a
-    # reset of the GUI state falls back to a sane set.
+    # Default enabled set (the current top bar widgets need these); the
+    # runtime state still overrides it when present.
     enabled = [
         "avivbintangaringga/nix-monitor",
         "tmelik/system-monitor",
         "kenn/keybind-cheatsheet",
+        "noctalia/umbriel-companion",
+        "muhammadessam/umbriel-monitor-control",
+        "raycursive/niri-displays",
+        "zumik3-del/opencode-go-usage",
     ]
 
     # Browsable catalog: the pinned flake inputs, not a runtime git clone.
@@ -127,5 +131,9 @@ in {
     merge_sequential = true
     show_actions = true
     show_undescribed = true
+
+    # Umbriel monitor-control widget follows the shared outputs state.
+    [plugin_settings."muhammadessam/umbriel-monitor-control"]
+    config_path = "~/nixos-btw/home/apps/umbriel/config.d/outputs.local.toml"
   '';
 }

@@ -6,16 +6,20 @@
 ui_scale = 1.0
 
 [bar.default]
-capsule_group = []
-center = [ "spacer_1", "clock" ]
+background_opacity = 0.7
+center = [ "clock" ]
 end = [
     "media",
     "spacer_1",
-    "nix-monitor",
+    "bar_2",
     "spacer_1",
     "workspaces",
     "spacer_1",
     "tray",
+    "monitor",
+    "niri-displays",
+    "nix-monitor",
+    "keybinds",
     "notifications",
     "brightness",
     "bluetooth",
@@ -25,9 +29,12 @@ end = [
     "power_profile",
     "session",
 ]
-panel_overlap = 0
+margin_edge = 8
+margin_ends = 10
+radius_bottom_left = 12
+radius_bottom_right = 12
 scale = 0.9
-start = [ "launcher", "spacer_1", "summary", "spacer_1", "active_window" ]
+start = [ "summary", "spacer_1", "bar", "active_window" ]
 
 [shell]
 # niri is started by niri-session, not as a systemd service.
@@ -155,25 +162,44 @@ fill_mode = "crop"
     [wallpaper.default]
     path = "/etc/wallpapers/current.jpg"
 
+[widget.bar]
+type = "noctalia/umbriel-companion:bar"
+
+[widget.bar_2]
+type = "zumik3-del/opencode-go-usage:bar"
+
 [widget.brightness]
 show_label = false
 
 [widget.clock]
 color = "secondary"
-format = "{:%H:%M %A %m/%d/%y}"
+format = "{:%H:%M %A %d/%m/%Y}"
+
+[widget.keybinds]
+type = "kenn/keybind-cheatsheet:keybinds"
 
 [widget.launcher]
 color = "secondary"
+enabled = false
 
 [widget.media]
 hide_when_no_media = true
 title_scroll = "on_hover"
 
+[widget.monitor]
+show_text = true
+type = "muhammadessam/umbriel-monitor-control:monitor"
+
 [widget.network]
 color = "secondary"
 show_label = false
 
+[widget.niri-displays]
+show_resolution = true
+type = "raycursive/niri-displays:bar"
+
 [widget.nix-monitor]
+show_text = false
 type = "avivbintangaringga/nix-monitor:nix-monitor"
 
 [widget.notifications]
