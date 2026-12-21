@@ -186,11 +186,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797864810,
-        "narHash": "sha256-MUq+U2n5s2yqEuMt98FXgIL58NpazzZ3A54Ef8xc14w=",
+        "lastModified": 1797866262,
+        "narHash": "sha256-awAlRCadZvXJKakBzXgiDNqtxF2iZ2cJ/L97rp0lzls=",
         "owner": "zhafribs",
         "repo": "lifting-plan-calculator",
-        "rev": "bf5646ac0157280fe8a2e0e5737219d858c618c0",
+        "rev": "b6c95e48c6cbcb332d4b94d12abf5e9b161d55a1",
         "type": "github"
       },
       "original": {
