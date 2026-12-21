@@ -21,6 +21,24 @@
         # Match the package pushed by proton-drive's own Cachix workflow.
         proton-drive = proton-drive.packages.${final.stdenv.hostPlatform.system}.default;
 
+        # GNOME#878 / MR!384: fix gvfsd-fuse crashes, deadlocks, and stale mounts.
+        gvfs = prev.gvfs.overrideAttrs (oldAttrs: {
+          patches =
+            (oldAttrs.patches or [])
+            ++ [
+              (prev.fetchpatch {
+                name = "gvfs-878-startup-fix.patch";
+                url = "https://gitlab.gnome.org/GNOME/gvfs/-/commit/44ad56ed56e48a48636358a1e950c8893ca6eb1c.patch";
+                hash = "sha256-vavWXsUBnwArBhiPp729KV5LRhIgQiNBh7VJTcrFq04=";
+              })
+              (prev.fetchpatch {
+                name = "gvfs-878-unmount-fix.patch";
+                url = "https://gitlab.gnome.org/GNOME/gvfs/-/commit/3c3b25cc49dd8259d602345538385e433dec1577.patch";
+                hash = "sha256-yWzL4ZM5yYMzBX33YrFR0ZFGrSYMWAAG4CCFJZevM7w=";
+              })
+            ];
+        });
+
         # localsend 1.18.0: the generated wrapper quotes the zlib path inside
         # LD_LIBRARY_PATH, so libz.so.1 is not found and the app never starts.
         # Wrap the wrapper with a correct library path in front.
