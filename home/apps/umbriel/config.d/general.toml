@@ -1,6 +1,6 @@
 [general]
 # Noctalia (bar, wallpaper, notifications, lock screen) is the systemd user
-# service from modules/desktop/noctalia.nix, so it restarts if it exits instead
+# service from home/noctalia.nix, so it restarts if it exits instead
 # of leaving the session gray.
 autostart = [
   "sh -c 'command -v zapfast-nvidia >/dev/null 2>&1 && exec zapfast-nvidia --start-hidden || true'",
