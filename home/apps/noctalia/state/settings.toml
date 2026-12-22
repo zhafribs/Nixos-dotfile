@@ -129,6 +129,15 @@ umbriel_audio_provider_enabled = true
 [theme.templates]
 community_ids = [ "steam", "pywalfox", "papirus-icons" ]
 
+[wallpaper.default]
+path = "/etc/wallpapers/current.jpg"
+
+[wallpaper.last]
+path = "/etc/wallpapers/current.jpg"
+
+[wallpaper.monitors.HDMI-A-1]
+path = "/etc/wallpapers/current.jpg"
+
 [widget.bar]
 type = "noctalia/umbriel-companion:bar"
 
