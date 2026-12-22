@@ -30,7 +30,9 @@ in {
         theme = "Bibata-Modern-Ice";
         path = pkgs.bibata-cursors;
       };
+      appearance.scheme = "Synced";
     };
+    passwordless-sync-users = [config.my.username];
   };
 
   # The stock module materializes greeter.toml as a build-time tmpfiles L+

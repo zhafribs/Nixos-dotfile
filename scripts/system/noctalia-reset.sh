@@ -29,6 +29,10 @@ import tempfile
 from pathlib import Path
 
 path = Path(sys.argv[1])
+# Home Manager links settings.toml into the repo; write through the link
+# instead of replacing the symlink with a regular file.
+if path.is_symlink():
+    path = path.resolve()
 text = path.read_text(encoding="utf-8")
 chunks = []
 header = None

@@ -127,11 +127,12 @@ PY
 }
 
 test_noctalia_reset() {
-  local fixture="$TMP/noctalia-reset" bin="$TMP/noctalia-reset-bin" log settings
+  local fixture="$TMP/noctalia-reset" bin="$TMP/noctalia-reset-bin" log settings real
   mkdir -p "$fixture/state/noctalia" "$bin"
   settings="$fixture/state/noctalia/settings.toml"
+  real="$fixture/repo-settings.toml"
   log="$fixture/calls"
-  cat >"$settings" <<'EOF'
+  cat >"$real" <<'EOF'
 config_version = 20
 
 [bar.default]
@@ -152,6 +153,7 @@ path = "/tmp/old-wallpaper.jpg"
 [widget.clock]
 format = "%H:%M"
 EOF
+  ln -s "$real" "$settings"
   cat >"$bin/systemctl" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >>"$MOCK_LOG"
@@ -164,6 +166,7 @@ EOF
   printf '%s\n' '--user stop noctalia.service' '--user start noctalia.service' >"$fixture/expected"
   cmp -s "$log" "$fixture/expected" ||
     fail "noctalia-reset did not stop and start the systemd service in order"
+  [ -L "$settings" ] || fail "noctalia-reset replaced the settings.toml symlink"
   [ -f "$settings" ] || fail "noctalia-reset removed settings.toml instead of pruning it"
   grep -q '^\[bar.default\]' "$settings" || fail "noctalia-reset dropped bar state"
   grep -q '^\[widget.clock\]' "$settings" || fail "noctalia-reset dropped widget state"
