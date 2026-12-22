@@ -3,6 +3,7 @@ import importlib.machinery
 import importlib.util
 import os
 import sys
+sys.dont_write_bytecode = True
 import tempfile
 import types
 import unittest
