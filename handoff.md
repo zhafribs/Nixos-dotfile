@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 Repo: ~/nixos-btw
 HEAD at writing: d1a2ba0 + pending audit fixes
 Hosts:
@@ -10,6 +10,31 @@ Hosts:
 
 This is the fast path for a fresh session. Read `README.md`,
 `docs/ARCHITECTURE.md` and `AGENTS.md` too; this file is the live state.
+
+## Pending one-time laptop action (2026-12-23)
+
+The desktop switched from the revoked fine-grained GitHub PAT to the `gh`
+OAuth token (scopes `gist, read:org, repo`), saved in
+`~/.config/secrets/github_token` and backed up to the Ventoy stick at
+`Nixos Files/secrets/github_token`.
+
+The laptop still has the revoked fine-grained token locally. `restore_secrets`
+does not overwrite an existing `github_token`, so once the Ventoy stick is
+mounted run this on the laptop as `zhafrisbs`:
+
+```bash
+stick=$(ls /run/media/*/Ventoy/"Nixos Files"/secrets/github_token 2>/dev/null | head -n1)
+test -n "$stick" || { echo "Ventoy stick not mounted"; false; }
+install -d -m700 "$HOME/.config/secrets"
+install -m600 "$stick" "$HOME/.config/secrets/github_token"
+test "$(cat "$HOME/.config/secrets/github_token")" = "$(cat "$stick")" && echo "token-updated"
+GH_TOKEN="$(cat "$HOME/.config/secrets/github_token")" gh api user --jq .login
+```
+
+Expected output: `token-updated` and `zhafribs`. Open a new fish shell afterward
+so `GH_TOKEN` reloads. If `git` cannot fetch before this because the old token
+was revoked, pull publicly with `git -c credential.helper= pull --ff-only`,
+then run the block. Delete this section once the laptop token is verified.
 
 ## Snapshot
 
@@ -286,7 +311,7 @@ This is the fast path for a fresh session. Read `README.md`,
   `home/apps/noctalia/config.toml` (`99-` sorts before `config.toml`
   alphabetically, so the fragment must remain the only source), and do not
   edit it in Noctalia Settings, which would write it back into tracked state.
-- If the stick is lost, revoke the GitHub PAT, the Tailscale key, the DeepSeek
+- If the stick is lost, revoke the GitHub token, the Tailscale key, the DeepSeek
   API key and the OpenCode Go API key.
 
 ### Wallpaper and theming
