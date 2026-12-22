@@ -55,6 +55,45 @@ test_steam() {
   [ -L "$home/.steam/steam" ] || fail "existing Steam data link was broken"
 }
 
+test_niri_binds() {
+  local block="$TMP/niri-binds.sh" home target default
+  extract_activation 'home\.activation\.niriBinds' "$block" home/niri/default.nix
+  home="$TMP/niri-binds-home"
+  target="$home/.config/niri/binds.kdl"
+  default="$TMP/niri-binds-default.kdl"
+  printf '// default binds\n' >"$default"
+  python3 - "$block" "$home" "$default" <<'PY'
+import pathlib, sys
+block, home, default = sys.argv[1:]
+text = pathlib.Path(block).read_text()
+text = text.replace("${config.home.homeDirectory}", home)
+text = text.replace('${pkgs.writeText "niri-binds-default.kdl" render.binds}', default)
+text = text.replace("${pkgs.gnugrep}/bin/grep", "grep")
+text = text.replace("${pkgs.gnused}/bin/sed", "sed")
+pathlib.Path(block).write_text(text)
+PY
+  mkdir -p "${target%/*}"
+  printf '    Mod+Ctrl+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }\n' >"$target"
+  printf '    Mod+Shift+H hotkey-overlay-title="Hibernate" { spawn "systemctl hibernate"; }\n' >>"$target"
+  printf '    Mod+Custom hotkey-overlay-title="Keep me" { custom; }\n' >>"$target"
+  bash -euo pipefail "$block"
+  grep -qF 'Mod+Shift+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }' "$target" ||
+    fail "niriBinds did not update the floating keybind"
+  ! grep -qF 'Mod+Ctrl+V' "$target" || fail "niriBinds kept the old floating keybind"
+  grep -qF '{ spawn "systemctl" "hibernate"; }' "$target" ||
+    fail "niriBinds did not split the hibernate command"
+  grep -qF 'Mod+Custom' "$target" || fail "niriBinds lost a custom keybind"
+
+  printf '    Mod+Custom hotkey-overlay-title="Keep me" { custom; }\n' >"$target"
+  cp "$target" "$TMP/niri-binds-custom"
+  bash -euo pipefail "$block"
+  cmp -s "$target" "$TMP/niri-binds-custom" || fail "niriBinds rewrote a clean custom file"
+
+  rm -f "$target"
+  bash -euo pipefail "$block"
+  cmp -s "$target" "$default" || fail "niriBinds did not seed a missing file"
+}
+
 test_noctalia_secret() {
   local block="$TMP/noctalia-secret.sh" home secret target
   extract_activation 'home\.activation\.noctaliaOpencodeGoUsageSecret' "$block" home/noctalia.nix
@@ -265,7 +304,7 @@ test_host_names() {
 }
 
 if [ "$#" -eq 0 ]; then
-  set -- steam noctalia-secret stale-links localsend-alias noctalia-reset noctalia-export freeze-report pdf-compress-guard host-names
+  set -- steam noctalia-secret niri-binds stale-links localsend-alias noctalia-reset noctalia-export freeze-report pdf-compress-guard host-names
 fi
 for test_name in "$@"; do
   "test_${test_name//-/_}"

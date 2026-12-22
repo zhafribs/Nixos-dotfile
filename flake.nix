@@ -136,6 +136,7 @@
               inherit (inputs) umbriel;
               hostName = config.networking.hostName;
               gpu = config.my.hardware.gpu;
+              keyboardLayout = config.my.keyboardLayout;
             };
           })
         ];
@@ -153,7 +154,7 @@
     umbrielPkg = inputs.umbriel.packages.${system}.default;
     niriRender = import ./home/niri/render.nix {
       inherit lib;
-      inherit (local) keyboardLayout;
+      keyboardLayout = hostConfig.my.keyboardLayout;
       gpu = hostConfig.my.hardware.gpu;
     };
     inherit

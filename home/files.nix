@@ -1,8 +1,8 @@
 # App config symlinks kept in the repo, so GUI edits survive rebuilds.
 {
   config,
+  keyboardLayout,
   lib,
-  local,
   pkgs,
   ...
 }: let
@@ -10,7 +10,7 @@
 in {
   xdg.configFile."umbriel/input-keyboard.toml".text = ''
     [input.keyboard]
-    layout = "${local.keyboardLayout}"
+    layout = "${keyboardLayout}"
   '';
 
   # Fresh installs generate the per-user bookmark and MangoHud paths locally

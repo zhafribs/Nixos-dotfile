@@ -13,15 +13,14 @@
 # these Nix defaults on first activation, so Niri Settings can edit keybinds.
 {
   config,
+  keyboardLayout,
   lib,
-  local,
   gpu,
   pkgs,
   ...
 }: let
   render = import ./render.nix {
-    inherit lib gpu;
-    inherit (local) keyboardLayout;
+    inherit lib gpu keyboardLayout;
   };
 in {
   xdg.configFile."niri/config.kdl".text = render.configText;
@@ -30,11 +29,20 @@ in {
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-btw/home/apps/niri/noctalia.kdl";
 
   # Seed the writable keybind file if missing or empty; Niri Settings edits it
-  # in place.
+  # in place. Migrate the two legacy lines from before the 2026-12-22 keybind
+  # fixes without touching custom edits.
   home.activation.niriBinds = lib.hm.dag.entryBefore ["writeBoundary"] ''
     target="${config.home.homeDirectory}/.config/niri/binds.kdl"
     if [ ! -s "$target" ]; then
       install -D -m 0644 ${pkgs.writeText "niri-binds-default.kdl" render.binds} "$target"
+    elif ${pkgs.gnugrep}/bin/grep -qF \
+      -e 'Mod+Ctrl+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }' \
+      -e '{ spawn "systemctl hibernate"; }' \
+      "$target"; then
+      ${pkgs.gnused}/bin/sed -i \
+        -e 's|^    Mod+Ctrl+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }$|    Mod+Shift+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }|' \
+        -e 's|{ spawn "systemctl hibernate"; }|{ spawn "systemctl" "hibernate"; }|' \
+        "$target"
     fi
   '';
 
