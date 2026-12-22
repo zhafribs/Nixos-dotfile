@@ -154,8 +154,6 @@
 "Mod+Shift+M" = { action = "spawn songrec-grab", repeat = false }
 
 # System
-"Mod+Shift+P" = "dpms-off"
-"Mod+Shift+Ctrl+P" = { action = "dpms-on", repeat = false }
 "Mod+Shift+S" = { action = "spawn noctalia msg session lock-and-suspend", repeat = false }
 "Mod+Shift+H" = { action = "spawn systemctl hibernate", repeat = false }
 "Ctrl+Alt+Delete" = "session-quit"

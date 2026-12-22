@@ -75,6 +75,8 @@ PY
   mkdir -p "${target%/*}"
   printf '    Mod+Ctrl+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }\n' >"$target"
   printf '    Mod+Shift+H hotkey-overlay-title="Hibernate" { spawn "systemctl hibernate"; }\n' >>"$target"
+  printf '    Mod+Shift+P hotkey-overlay-title="Power off monitors" { power-off-monitors; }\n' >>"$target"
+  printf '    Mod+Shift+Ctrl+P hotkey-overlay-title="Power on monitors" { power-on-monitors; }\n' >>"$target"
   printf '    Mod+Custom hotkey-overlay-title="Keep me" { custom; }\n' >>"$target"
   bash -euo pipefail "$block"
   grep -qF 'Mod+Shift+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }' "$target" ||
@@ -82,6 +84,8 @@ PY
   ! grep -qF 'Mod+Ctrl+V' "$target" || fail "niriBinds kept the old floating keybind"
   grep -qF '{ spawn "systemctl" "hibernate"; }' "$target" ||
     fail "niriBinds did not split the hibernate command"
+  ! grep -qF 'power-off-monitors' "$target" || fail "niriBinds kept the monitor-off keybind"
+  ! grep -qF 'power-on-monitors' "$target" || fail "niriBinds kept the monitor-on keybind"
   grep -qF 'Mod+Custom' "$target" || fail "niriBinds lost a custom keybind"
 
   printf '    Mod+Custom hotkey-overlay-title="Keep me" { custom; }\n' >"$target"

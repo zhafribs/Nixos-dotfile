@@ -80,15 +80,6 @@
     "toggle": false
   },
   {
-    "id": "monitoroff",
-    "label": "Screen Off",
-    "icon": "\ud83c\udf19",
-    "color": "#6366f1",
-    "cmd": "noctalia",
-    "toggle": false,
-    "args": "msg dpms-off"
-  },
-  {
     "id": "lock",
     "label": "Lock",
     "icon": "\ud83d\udd12",

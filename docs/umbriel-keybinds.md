@@ -158,8 +158,6 @@ Mod + [Shift] + [Ctrl] + [Alt] + key
 | `Mod+Shift+C` | Pick colour |
 | `Mod+Shift+M` | Recognise playing music |
 | `Ctrl+Alt+Delete` | Quit session |
-| `Mod+Shift+P` | Power off monitors |
-| `Mod+Shift+Ctrl+P` | Power monitors on |
 | `Mod+Shift+S` | Lock and suspend |
 | `Mod+Shift+H` | Hibernate |
 | `Alt+F4` | Switch mic: Discord / TeamSpeak |

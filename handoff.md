@@ -210,7 +210,7 @@ This is the fast path for a fresh session. Read `README.md`,
 - The OBS connection (`obs.enabled`, `obs.url`, `obs.password`) is
   machine-local in `~/.config/PhoneBox/config.json`; it is deliberately not in
   `settings.json`, so `phonebox-sync` does not overwrite it.
-- 13 shortcut keys, including `mic-discord` and `mic-teamspeak`; icons under
+- 12 shortcut keys, including `mic-discord` and `mic-teamspeak`; icons under
   `home/apps/phonebox/icons`.
 - `home/apps/phonebox/settings.json` (pages/settings) and
   `shortcuts.json`; `scripts/system/phonebox-sync` applies them, and `activate.sh`
@@ -362,11 +362,10 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### Power management
 
-- Noctalia idle: lock after 5 minutes, screen off 30 seconds after the lock,
-  and lock-and-suspend after 30 minutes. `pre_action_fade_seconds = 2`; the
-  behaviors live in `home/apps/noctalia/config.toml`.
-- Keys: `Mod+Shift+P` monitors off, `Mod+Shift+Ctrl+P` monitors on,
-  `Mod+Shift+S` lock and suspend, `Mod+Shift+H` hibernate.
+- Noctalia idle: lock after 5 minutes and lock-and-suspend after 30 minutes.
+  `pre_action_fade_seconds = 2`; the behaviors live in
+  `home/apps/noctalia/config.toml`.
+- Keys: `Mod+Shift+S` lock and suspend, `Mod+Shift+H` hibernate.
 - logind: lid close suspends, docked lid is ignored, a short power-button
   press suspends and a long press powers off, the hibernate key hibernates.
 - `boot.resumeDevice` is derived from the first swap device in the shared
