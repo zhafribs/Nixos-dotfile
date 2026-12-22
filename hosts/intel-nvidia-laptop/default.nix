@@ -36,6 +36,9 @@
     "i915.enable_guc=2"
     "i915.enable_fbc=1"
     "i915.enable_psr=2"
+    # Synaptics touchpad supports SMBus/RMI4; PS/2 mode causes libinput to
+    # discard fast movements as touch jumps.
+    "psmouse.synaptics_intertouch=1"
   ];
 
   # Avahi is this host's mDNS responder; stop systemd-resolved from running

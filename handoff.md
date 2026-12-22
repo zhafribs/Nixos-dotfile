@@ -57,6 +57,10 @@ This is the fast path for a fresh session. Read `README.md`,
   `nixos-home-3.taila806d4.ts.net`. The old `nixos-home`, `nixos-home-1` and
   `nixos-home-2` records were removed in the Tailscale admin console on
   2026-12-21.
+- Laptop touchpad: `psmouse.synaptics_intertouch=1` switches the Synaptics
+  touchpad from PS/2 to SMBus/RMI4 (`Synaptics TM3385-001`), fixing libinput
+  `Touch jump detected` warnings and Umbriel `tp_tap_handle_state` crashes.
+  Applied and verified after reboot on 2026-12-22.
 - The running system may lag the repo; run `rebuild` to apply.
 - If a switch changes a critical service (e.g. the D-Bus implementation),
   `activate.sh`/`install.sh` installs the generation with `nixos-rebuild boot`
