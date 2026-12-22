@@ -328,6 +328,11 @@ clean_stale_config_links
 
 # Restore the portable tokens from the Ventoy stick when they are missing.
 restore_secrets
+if [ -f "$HOME/.config/secrets/tailscale_authkey" ] &&
+  systemctl cat tailscaled-autoconnect.service >/dev/null 2>&1 &&
+  ! systemctl is-active --quiet tailscaled-autoconnect.service; then
+  sudo systemctl start tailscaled-autoconnect.service || true
+fi
 
 echo
 echo "Activating host '$host' (profile: $profile) ..."

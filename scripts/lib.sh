@@ -14,7 +14,14 @@ nix_str() {
 }
 
 valid_username() {
-  [[ "${1:-}" =~ ^[A-Za-z_][A-Za-z0-9_-]{0,31}$ ]]
+  local name="${1:-}"
+  [[ $name =~ ^[A-Za-z_][A-Za-z0-9_-]{0,31}$ ]] || return 1
+  case "$name" in
+    root | nobody | greeter | nixos | daemon | bin | sys | sync | games | man | lp | mail | news | uucp | proxy | www-data | backup | list | irc)
+      return 1
+      ;;
+  esac
+  return 0
 }
 
 valid_hostname() {

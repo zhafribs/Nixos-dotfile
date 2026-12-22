@@ -20,10 +20,14 @@ if [ ! -f "$REPO/flake.nix" ] || [ ! -f "$REPO/scripts/lib.sh" ]; then
     exit 1
   }
   REPO_URL="https://github.com/zhafribs/Nixos-dotfile.git"
-  REPO="${NIXOS_DOTFILES_DIR:-$HOME/nixos-btw}"
+  if [ -n "${NIXOS_DOTFILES_DIR:-}" ] && [ "${NIXOS_DOTFILES_DIR%/}" != "$HOME/nixos-btw" ]; then
+    echo "error: NIXOS_DOTFILES_DIR is not supported; clone to $HOME/nixos-btw." >&2
+    exit 1
+  fi
+  REPO="$HOME/nixos-btw"
   if [ ! -f "$REPO/flake.nix" ] || [ ! -f "$REPO/install.sh" ]; then
     if [ -e "$REPO" ] && [ -n "$(ls -A "$REPO" 2>/dev/null || true)" ]; then
-      echo "error: '$REPO' exists but is not the Nixos-dotfile repo; move it aside or set NIXOS_DOTFILES_DIR." >&2
+      echo "error: '$REPO' exists but is not the Nixos-dotfile repo; move it aside." >&2
       exit 1
     fi
     echo "Cloning Nixos-dotfile into $REPO ..."

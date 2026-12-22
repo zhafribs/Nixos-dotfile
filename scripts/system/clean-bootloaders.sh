@@ -165,6 +165,11 @@ if [ -n "$fallback" ] && cmp -s "$fallback" "$limine"; then
 else
   if [ -n "$fallback" ]; then
     backup="$fallback.bak-$(date +%Y%m%d-%H%M%S)"
+    if [ "$APPLY" = 1 ]; then
+      for old in "$fallback".bak-*; do
+        [ -e "$old" ] && run rm -f -- "$old"
+      done
+    fi
     say "back up $fallback -> $backup"
     run cp -a "$fallback" "$backup"
   fi

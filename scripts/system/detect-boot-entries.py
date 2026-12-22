@@ -246,10 +246,17 @@ def main(config_path):
     else:
         print("detect-boot-entries: no other bootable systems found")
 
-    tmp = Path(str(config) + ".tmp")
-    tmp.write_text(text + "\n")
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, config)
+    tmp_fd, tmp_name = tempfile.mkstemp(
+        dir=config.parent, prefix=f".{config.name}."
+    )
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(tmp_fd, "w") as file:
+            file.write(text + "\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, config)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

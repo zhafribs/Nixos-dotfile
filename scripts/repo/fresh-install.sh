@@ -426,7 +426,7 @@ choose_username() {
     rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
     if ! valid_username "$answer"; then
-      echo "Use letters, numbers, _ or -; max 32 characters."
+      echo "Use letters, numbers, _ or -; max 32 characters; not a reserved system name."
       continue
     fi
     NEW_USER="$answer"
@@ -601,7 +601,9 @@ partition_and_format() {
   echo
   echo "Partitioning $SELECTED_DISK (GPT) ..."
   # Serialize installers and keep the lock through installation.
-  exec 9>/tmp/nixos-fresh-install.lock
+  lock_dir="${XDG_RUNTIME_DIR:-$HOME/.cache}"
+  mkdir -p -m700 "$lock_dir"
+  exec 9>"$lock_dir/nixos-fresh-install.lock"
   flock -x -n 9 || die "another fresh installer is already running"
   revalidate_selected_disk
   run_tool parted parted --script "$SELECTED_DISK" mklabel gpt
@@ -696,7 +698,9 @@ print_boot_rescue() {
 Boot verification failed. NixOS is installed but may not boot.
 From the live ISO, reinstall the bootloader before rebooting:
 
+  sudo mkdir -p /mnt
   sudo mount "$ROOT_PART" /mnt
+  sudo mkdir -p /mnt/boot
   sudo mount "$ESP_PART" /mnt/boot
   sudo nixos-enter --root /mnt
   NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot

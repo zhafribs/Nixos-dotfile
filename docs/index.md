@@ -20,7 +20,7 @@ Run as your normal user, not root:
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 ```
 
-Clones the repo to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`), temporarily provides
+Clones the repo to `~/nixos-btw`, temporarily provides
 Git through `nix-shell` if missing, detects CPU/GPU, creates the host, installs
 OpenCode skills, and runs `nixos-rebuild switch`.
 

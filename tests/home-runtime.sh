@@ -200,6 +200,44 @@ EOF
   ! grep -q 'api_key' "$fixture/diff" || fail "noctalia-diff leaked api_key"
 }
 
+test_freeze_report() {
+  local fixture="$TMP/freeze-report" bin="$TMP/freeze-report-bin" report
+  mkdir -p "$fixture/home" "$bin"
+  cat >"$bin/journalctl" <<'EOF'
+#!/bin/sh
+if [ "$1" = "-b" ] && [ "$2" = "-1" ]; then exit 1; fi
+if [ "$1" = "--list-boots" ]; then echo "boot list"; exit 0; fi
+echo "journal line"
+EOF
+  cat >"$bin/dmesg" <<'EOF'
+#!/bin/sh
+[ "${1:-}" = "--no-pager" ] && exit 64
+echo "kernel ring buffer"
+EOF
+  cat >"$bin/systemctl" <<'EOF'
+#!/bin/sh
+echo "no failed units"
+EOF
+  chmod +x "$bin/journalctl" "$bin/dmesg" "$bin/systemctl"
+
+  HOME="$fixture/home" PATH="$bin:$PATH" bash "$ROOT/scripts/system/freeze-report.sh" >/dev/null
+  report=$(find "$fixture/home" -maxdepth 1 -type d -name 'freeze-report-*' -print -quit)
+  [ -n "$report" ] || fail "freeze-report did not create a report directory"
+  grep -qx 'kernel ring buffer' "$report/current-dmesg.log" ||
+    fail "freeze-report lost the current kernel log"
+}
+
+test_pdf_compress_guard() {
+  local dir="$TMP/pdf-compress"
+  mkdir -p "$dir"
+  printf 'source\n' >"$dir/in.pdf"
+  ln -s "$dir/in.pdf" "$dir/out.pdf"
+  if bash "$ROOT/scripts/desktop/pdf-compress" ebook "$dir/in.pdf" "$dir/out.pdf" >/dev/null 2>&1; then
+    fail "pdf-compress accepted a symlink alias of the input"
+  fi
+  [ "$(cat "$dir/in.pdf")" = source ] || fail "pdf-compress damaged the source PDF"
+}
+
 test_host_names() {
   local fixture="$TMP/host-cli" bad
   mkdir -p "$fixture/scripts/repo" "$fixture/bin" "$fixture/hosts"
@@ -224,7 +262,7 @@ test_host_names() {
 }
 
 if [ "$#" -eq 0 ]; then
-  set -- steam noctalia-secret stale-links localsend-alias noctalia-reset noctalia-export host-names
+  set -- steam noctalia-secret stale-links localsend-alias noctalia-reset noctalia-export freeze-report pdf-compress-guard host-names
 fi
 for test_name in "$@"; do
   "test_${test_name//-/_}"

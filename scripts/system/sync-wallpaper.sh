@@ -63,12 +63,22 @@ case "$MODE" in
         ;;
     esac
 
-    if cmp -s -- "$wallpaper" "$IMAGE"; then
+    if [ "$wallpaper" = "$IMAGE" ]; then
       echo "The repo already has this wallpaper; nothing to capture."
       exit 0
     fi
 
-    cp -- "$wallpaper" "$IMAGE"
+    if ! command -v magick >/dev/null 2>&1; then
+      echo "ImageMagick (magick) is required to convert the wallpaper; nothing captured." >&2
+      exit 1
+    fi
+
+    tmp="$(mktemp "$IMAGE.XXXXXX")"
+    trap 'rm -f -- "$tmp"' EXIT
+    magick "$wallpaper" -quality 92 "jpg:$tmp"
+    chmod 0644 "$tmp"
+    mv -f -- "$tmp" "$IMAGE"
+    trap - EXIT
     echo "Captured '$wallpaper' into home/apps/noctalia/wallpapers/current.jpg."
     echo "Run push to sync it to the laptop."
     ;;

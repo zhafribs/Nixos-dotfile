@@ -112,7 +112,7 @@ So the first `bash activate.sh` after this change plus a reboot leaves Limine as
 the only bootloader on the NixOS ESP. Check it yourself with:
 
 ```bash
-sudo efibootmgr -v      # should list Limine, then only USB devices
+sudo efibootmgr -v      # Limine first; other disks' entries stay behind it
 ls /boot/EFI            # limine/ and BOOT/, no systemd/ or grub/
 ```
 
@@ -245,7 +245,7 @@ user data and secrets (SSH keys, browser profiles, the signed-in Proton
 session), so keep a backup of `~` too.
 
 1. Boot the NixOS 26.11 ISO and connect to the network.
-2. Clone the private repo (GitHub login is required — token or SSH key):
+2. Clone the public repo:
 
    ```bash
    nix-shell -p git

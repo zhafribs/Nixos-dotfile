@@ -17,14 +17,14 @@ at the greeter. See the upstream post:
 <https://rustdesk.com/blog/unattended-remote-access-wayland/>.
 
 The repo packages that build in
-[`pkgs/rustdesk-unattended.nix`](https://github.com/zhafribs/Nixos-dotfile/blob/main/pkgs/rustdesk-unattended.nix)
+[`pkgs/rustdesk-unattended/default.nix`](https://github.com/zhafribs/Nixos-dotfile/blob/main/pkgs/rustdesk-unattended/default.nix)
 (version 1.5.3) and runs it as a root systemd service.
 
 ## The pieces
 
 ### 1. RustDesk package
 
-`pkgs/rustdesk-unattended.nix` unpacks the official `.deb` and:
+`pkgs/rustdesk-unattended/default.nix` unpacks the official `.deb` and:
 
 - patches `librustdesk.so`'s RUNPATH, because `--service` re-executes the ELF
   through `sudo` and bypasses the shell wrapper; the RUNPATH includes
@@ -38,7 +38,7 @@ The repo packages that build in
 
 The official `.deb` ships a CPU-only `libdrmtap`. NVIDIA's blocklinear scanout
 has no CPU deswizzler, so DRM capture failed and RustDesk fell back to the
-portal. [`pkgs/libdrmtap.nix`](https://github.com/zhafrisbs/Nixos-dotfile/blob/main/pkgs/libdrmtap.nix)
+portal. [`pkgs/libdrmtap/default.nix`](https://github.com/zhafrisbs/Nixos-dotfile/blob/main/pkgs/libdrmtap/default.nix)
 builds **libdrmtap 0.5.12** with `-Degl=enabled` and `-Dhelper=disabled`, and
 patches the `libEGL.so.1` / `libGLESv2.so.2` paths.
 
@@ -49,7 +49,7 @@ at startup.
 
 ### 3. The root service
 
-[`modules/rustdesk.nix`](https://github.com/zhafrisbs/Nixos-dotfile/blob/main/modules/rustdesk.nix)
+[`modules/desktop/rustdesk.nix`](https://github.com/zhafrisbs/Nixos-dotfile/blob/main/modules/desktop/rustdesk.nix)
 runs:
 
 ```nix
@@ -159,4 +159,4 @@ or shows a black screen, check:
 - Public RustDesk relay uses outbound connections, so no inbound port is opened
   by this module. A self-hosted relay needs its own firewall rules.
 - The unattended build is an upstream preview; pin/update the version in
-  `pkgs/rustdesk-unattended.nix` when needed.
+  `pkgs/rustdesk-unattended/default.nix` when needed.

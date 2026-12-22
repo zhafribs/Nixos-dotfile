@@ -14,6 +14,7 @@ outputs.toml is only the default used when the local state does not exist yet.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -215,6 +216,10 @@ def query_niri_outputs():
     return json.loads(result.stdout)
 
 
+def lock_path():
+    return Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"niri-output-save-{os.getuid()}.lock"
+
+
 def save_outputs(toml_path, kdl_path):
     enabled, disabled = niri_state(query_niri_outputs())
     merged = merge_outputs(load_outputs(toml_path), enabled, disabled)
@@ -268,10 +273,15 @@ def main():
         print("niri-output-save: self-test passed")
         return
     toml_path, kdl_path = paths()
-    if args.render:
-        render_outputs(toml_path, kdl_path)
-    else:
-        save_outputs(toml_path, kdl_path)
+    lock_fd = os.open(lock_path(), os.O_CREAT | os.O_RDWR | os.O_CLOEXEC, 0o600)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        if args.render:
+            render_outputs(toml_path, kdl_path)
+        else:
+            save_outputs(toml_path, kdl_path)
+    finally:
+        os.close(lock_fd)
 
 
 if __name__ == "__main__":

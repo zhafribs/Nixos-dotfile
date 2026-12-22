@@ -5,6 +5,14 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 git add -A
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "error: gitleaks is required to check staged changes (rebuild first)" >&2
+  exit 1
+fi
+if ! gitleaks protect --staged --no-banner; then
+  echo "error: gitleaks found a potential secret in staged changes; aborting" >&2
+  exit 1
+fi
 if git diff --cached --quiet; then
   echo "Nothing to commit."
 else

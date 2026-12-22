@@ -23,8 +23,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/
 ```
 
 This clones the repo to `~/nixos-btw` (using `nix-shell -p git` if `git` is
-missing), then runs the installer below. Set `NIXOS_DOTFILES_DIR=/path` to
-clone somewhere else.
+missing), then runs the installer below. The repo must live at `~/nixos-btw`.
 
 Or clone manually first:
 
@@ -248,7 +247,9 @@ fallback `\EFI\BOOT\BOOTX64.EFI` is Limine too, and some boards boot it by
 default. If that is missing as well, from the live ISO:
 
 ```bash
+sudo mkdir -p /mnt
 sudo mount /dev/disk/by-label/NIXOS-ROOT /mnt
+sudo mkdir -p /mnt/boot
 sudo mount /dev/disk/by-label/NIXOS-ESP /mnt/boot
 sudo nixos-enter --root /mnt
 NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot

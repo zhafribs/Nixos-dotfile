@@ -6,6 +6,17 @@
   ...
 }: {
   config = {
+    assertions = [
+      {
+        assertion = !config.my.boot.secureBoot || (config.my.boot.loader == "limine" && config.my.boot.efi);
+        message = "my.boot.secureBoot requires the Limine loader on EFI.";
+      }
+      {
+        assertion = config.my.boot.efi || config.my.boot.device != null;
+        message = "BIOS boot requires my.boot.device (for example /dev/sda).";
+      }
+    ];
+
     boot.loader.systemd-boot.enable = config.my.boot.loader == "systemd-boot";
     boot.loader.systemd-boot.configurationLimit = 10;
     boot.loader.efi.canTouchEfiVariables = config.my.boot.efi;
@@ -58,14 +69,18 @@
       # Skipped with Secure Boot: the installer enrolls limine.conf's
       # checksum into the signed binary, so appending afterwards would make
       # every boot panic on the checksum mismatch.
-      extraInstallCommands = ''
+      extraInstallCommands = let
+        efiMountPoint = config.boot.loader.efi.efiSysMountPoint;
+        limineLoader = "${efiMountPoint}/efi/limine/BOOTX64.EFI";
+        limineConf = "${efiMountPoint}/limine/limine.conf";
+      in ''
         ${lib.optionalString config.my.boot.secureBoot ''
           # The pinned installer ignores enroll-config/sign failures. Limine has
           # no read-only enrollment check, and sbctl verify exits 0 for unsigned
           # files, so validate the enrolled hash and JSON result before cleanup.
           ${pkgs.python3}/bin/python3 - \
             ${config.boot.loader.limine.secureBoot.sbctl}/bin/sbctl \
-            /boot/efi/limine/BOOTX64.EFI /boot/limine/limine.conf <<'PY'
+            ${limineLoader} ${limineConf} <<'PY'
           import hashlib
           import json
           import subprocess
@@ -93,15 +108,18 @@
         ${lib.optionalString (!config.my.boot.secureBoot) ''
           PATH=${pkgs.util-linux}/bin:${pkgs.python3}/bin:$PATH \
             ${pkgs.python3}/bin/python3 ${../../scripts/system/detect-boot-entries.py} \
-            /boot/limine/limine.conf || true
+            ${limineConf} || true
         ''}
-        # Drop the pre-Limine loaders so the fallback file and the firmware
-        # menu cannot boot anything else. Backs up the fallback first and
-        # does nothing if Limine is missing.
-        PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.findutils pkgs.gnugrep pkgs.util-linux]} \
-        EFIBOOTMGR=${pkgs.efibootmgr}/bin/efibootmgr \
-          ${pkgs.bash}/bin/bash ${../../scripts/system/clean-bootloaders.sh} \
-          --apply --remove-systemd-boot --quiet
+        ${lib.optionalString config.my.boot.efi ''
+          # Drop the pre-Limine loaders so the fallback file and the firmware
+          # menu cannot boot anything else. Backs up the fallback first and
+          # does nothing if Limine is missing.
+          PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.findutils pkgs.gnugrep pkgs.util-linux]} \
+          ESP_DIR=${efiMountPoint} \
+          EFIBOOTMGR=${pkgs.efibootmgr}/bin/efibootmgr \
+            ${pkgs.bash}/bin/bash ${../../scripts/system/clean-bootloaders.sh} \
+            --apply --remove-systemd-boot --quiet
+        ''}
       '';
     };
 
@@ -110,7 +128,9 @@
 
     boot.loader.grub.enable = config.my.boot.loader == "grub";
     boot.loader.grub.efiSupport = config.my.boot.efi;
-    boot.loader.grub.device = lib.mkIf (!config.my.boot.efi) config.my.boot.device;
+    boot.loader.grub.device =
+      lib.mkIf (!config.my.boot.efi && config.my.boot.device != null)
+      config.my.boot.device;
 
     # Verbose text splash: shows systemd's boot messages. The details theme
     # uses the TTY palette, so console.colors makes it Catppuccin Mocha.

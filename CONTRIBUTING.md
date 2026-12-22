@@ -22,7 +22,7 @@ import hubs, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Smallest change that solves the task; no extra options or abstractions.
 - Never regenerate or delete `hosts/<name>/hardware-configuration.nix` without
   confirming the disk layout and keeping a backup.
-- Do not commit secrets. `secrets/` is ignored; keep tokens on the Ventus stick.
+- Do not commit secrets. `secrets/` is ignored; keep tokens on the Ventoy stick.
 - Separate refactors from behavior changes; one logical change per commit.
 - Prefer conventional commit messages (`luciole: ...`, `icons: ...`,
   `update: ...`).

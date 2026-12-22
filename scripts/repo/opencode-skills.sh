@@ -43,21 +43,39 @@ case "${1:-}" in
 esac
 
 [ -f "$MANIFEST" ] || { echo "missing manifest: $MANIFEST" >&2; exit 1; }
+command -v node >/dev/null 2>&1 || {
+  echo "error: node is required to parse $MANIFEST" >&2
+  exit 1
+}
 
-mapfile -t REPO_LINES < <(node -e '
+repos_text="$(node -e '
 const m = require(process.argv[1]);
 for (const r of m.repos) console.log(`${r.name}\t${r.url}`);
-' "$MANIFEST")
+' "$MANIFEST")" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
+mapfile -t REPO_LINES <<<"$repos_text"
+[ "${#REPO_LINES[@]}" -gt 0 ] && [ -n "${REPO_LINES[0]}" ] || {
+  echo "error: manifest has no repos: $MANIFEST" >&2
+  exit 1
+}
 
-mapfile -t SKILL_RELS < <(node -e '
+skills_text="$(node -e '
 const m = require(process.argv[1]);
 for (const s of m.skills) console.log(s);
-' "$MANIFEST")
+' "$MANIFEST")" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
+mapfile -t SKILL_RELS <<<"$skills_text"
+[ "${#SKILL_RELS[@]}" -gt 0 ] && [ -n "${SKILL_RELS[0]}" ] || {
+  echo "error: manifest has no skills: $MANIFEST" >&2
+  exit 1
+}
 
-mapfile -t UNHIDE_RELS < <(node -e '
+unhide_text="$(node -e '
 const m = require(process.argv[1]);
 for (const s of m.unhide || []) console.log(s);
-' "$MANIFEST")
+' "$MANIFEST")" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
+UNHIDE_RELS=()
+if [ -n "$unhide_text" ]; then
+  mapfile -t UNHIDE_RELS <<<"$unhide_text"
+fi
 
 SKILL_DIRS=()
 for rel in "${SKILL_RELS[@]}"; do

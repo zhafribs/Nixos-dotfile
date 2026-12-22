@@ -59,18 +59,42 @@ if [[ -z $output ]]; then
   output="${input%.*}-${preset}.pdf"
 fi
 
-if [[ $output == "$input" ]]; then
+[[ -r $input ]] || {
+  echo "cannot read: $input" >&2
+  exit 1
+}
+input_real=$(realpath -e -- "$input") || {
+  echo "cannot resolve: $input" >&2
+  exit 1
+}
+output_real=$(realpath -m -- "$output")
+if [[ $output_real == "$input_real" ]] || { [[ -e $output_real ]] && [[ $input_real -ef $output_real ]]; }; then
   echo "output must differ from input" >&2
   exit 2
 fi
+outdir=$(dirname -- "$output_real")
+[ -d "$outdir" ] || {
+  echo "output directory does not exist: $outdir" >&2
+  exit 1
+}
+tmp=$(mktemp "$outdir/.pdf-compress.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
 
-gs -q -dNOPAUSE -dBATCH -dSAFER \
+if ! gs -q -dNOPAUSE -dBATCH -dSAFER \
   -sDEVICE=pdfwrite \
   -dCompatibilityLevel=1.7 \
   -dPDFSETTINGS="/$preset" \
   -dDetectDuplicateImages=true \
   -dCompressFonts=true \
-  -sOutputFile="$output" \
-  "$input"
+  -sOutputFile="$tmp" \
+  "$input_real"; then
+  exit 1
+fi
+[[ -s $tmp ]] || {
+  echo "compressed output is empty" >&2
+  exit 1
+}
+mv -f -- "$tmp" "$output_real"
+trap - EXIT
 
-printf '%s -> %s (%s)\n' "$input" "$output" "$(du -h "$output" | cut -f1)"
+printf '%s -> %s (%s)\n' "$input" "$output" "$(du -h "$output_real" | cut -f1)"

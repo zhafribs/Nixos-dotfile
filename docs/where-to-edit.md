@@ -45,8 +45,8 @@ Find the file for a task. If your task is not here, check
 | Install an app | `modules/desktop/apps.nix` or a focused `modules/desktop/*.nix` |
 | Locally patched/package apps | `pkgs/<name>/default.nix` (index: `pkgs/README.md`) |
 | Desktop entries | `home/desktop-entries.nix` |
-| Flatpak apps | `scripts/data/flatpak-apps.txt`, `scripts/desktop/flatpak-sync` |
-| Printing / Brother queue | `modules/system/printing.nix`, `pkgs/cups-brother-mfcj3540dw/` |
+| Flatpak apps | `scripts/data/flatpak-apps.txt`, `scripts/system/flatpak-sync` |
+| Printing / Brother queue | `hosts/intel-nvidia-laptop/printing.nix`, `pkgs/cups-brother-mfcj3540dw/` |
 | RustDesk unattended | `modules/desktop/rustdesk.nix` (notes: `docs/rustdesk.md`) |
 | Gaming stack | `modules/gaming/` |
 | OpenCode config/skills | `home/opencode.nix`, `scripts/repo/opencode-skills.json` |
@@ -55,7 +55,7 @@ Find the file for a task. If your task is not here, check
 
 | Task | File |
 | --- | --- |
-| Build/rebuild | `activate.sh` (logic in `scripts/system/lib.sh`) |
+| Build/rebuild | `activate.sh` (logic in `scripts/lib.sh`) |
 | Update pinned inputs, PhoneBox, MailCraft | `scripts/repo/update-*.sh`; shell command `update` in `home/cli.nix` |
 | Commit and push everything | `scripts/repo/git-sync.sh`; shell command `push` |
 | Verification | `CONTRIBUTING.md`, `.github/workflows/check.yml` |

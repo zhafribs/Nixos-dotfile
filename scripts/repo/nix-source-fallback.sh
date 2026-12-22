@@ -33,6 +33,13 @@ if ((${#urls[@]} == 0)); then
 fi
 
 fail=0
+tmpdir=""
+cleanup() {
+  if [ -n "$tmpdir" ]; then
+    rm -rf -- "$tmpdir"
+  fi
+}
+trap cleanup EXIT
 for url in "${urls[@]}"; do
   rel=${url#https://ftpmirror.gnu.org/}
   name=$(basename "$rel")
@@ -46,13 +53,15 @@ for url in "${urls[@]}"; do
   tmp="$tmpdir/$name"
   for mirror in "${mirrors[@]}"; do
     if curl -L --fail --retry 2 --max-time 120 -o "$tmp" "$mirror/$rel" 2>/dev/null; then
-      path=$(nix-store --add-fixed sha256 "$tmp")
-      echo "OK   $name -> $path"
-      ok=1
+      if path=$(nix-store --add-fixed sha256 "$tmp"); then
+        echo "OK   $name -> $path"
+        ok=1
+      fi
       break
     fi
   done
-  rm -rf "$tmpdir"
+  rm -rf -- "$tmpdir"
+  tmpdir=""
   if ((ok == 0)); then
     echo "FAIL $name (tried ${#mirrors[@]} mirrors)" >&2
     fail=1

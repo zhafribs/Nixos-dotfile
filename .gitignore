@@ -20,12 +20,16 @@ current-host
 
 # Local secret vault (tokens live on the Ventoy stick, never in the repo)
 secrets/
+home/apps/phonebox/config.json
+**/RustDesk*.toml
 
 # Graphify generated graph (local tool output)
 graphify-out/
 
 # Per-machine display state (seeded from outputs.toml)
 /home/apps/umbriel/config.d/outputs.local.toml
+/home/apps/gtk-3.0/bookmarks
+/home/apps/MangoHud/MangoHud.conf
 
 # Generated Qt/KDE palettes (seeded from the tracked defaults)
 /home/apps/qt6ct/colors/noctalia.conf

@@ -16,7 +16,7 @@ fi
 journalctl --list-boots --no-pager >"$out/boots.txt" 2>&1 || true
 journalctl "${prev[@]}" -k --no-pager >"$out/kernel.log" 2>&1 || true
 journalctl "${prev[@]}" --no-pager >"$out/full.log" 2>&1 || true
-dmesg --no-pager >"$out/current-dmesg.log" 2>&1 || true
+dmesg >"$out/current-dmesg.log" 2>&1 || true
 systemctl --failed --no-pager >"$out/failed-units.txt" 2>&1 || true
 
 {
