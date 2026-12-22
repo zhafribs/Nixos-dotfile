@@ -126,8 +126,13 @@ enabled = [
 [shell]
 umbriel_audio_provider_enabled = true
 
-[theme.templates]
-community_ids = [ "steam", "pywalfox", "papirus-icons" ]
+[theme]
+builtin = "Noctalia"
+source = "wallpaper"
+wallpaper_scheme = "m3-tonal-spot"
+
+    [theme.templates]
+    community_ids = [ "steam", "pywalfox", "papirus-icons" ]
 
 [wallpaper.default]
 path = "/etc/wallpapers/current.jpg"
