@@ -1,0 +1,5 @@
+# Top-left corner opens the overview quickly.
+[hot_corners.top_left]
+action = "overview-open"
+delay_ms = 100
+enabled = true

@@ -1,6 +1,8 @@
+[input]
+tiled_edge_resize = true
+
 [input.keyboard]
 numlock_toggle = true
-
 
 [input.touchpad]
 tap = true
@@ -10,6 +12,9 @@ accel_profile = "flat"
 [input.mouse]
 accel_profile = "flat"
 
+[input.cursor]
+theme = "Bibata-Modern-Ice"
+
 [input.focus]
-follows_mouse = "sloppy"
-hover_raises = false
+follows_mouse = "always"
+hover_raises = true
