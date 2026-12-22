@@ -397,8 +397,6 @@ write_host_default() {
 
   my = {
     username = "${username}";
-    userDescription = "";
-    timeZone = "Asia/Kuala_Lumpur";
     gaming.enable = $gaming;
     boot.secureBoot = $(nix_bool "${MY_SECURE_BOOT:-0}");
   };

@@ -251,6 +251,19 @@ test_boot_fallback_backup_and_copy_failure() (
   assert_eq 'old fallback' "$(cat "$fallback")"
 )
 
+test_generated_host_uses_local_defaults() (
+  local dir
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/fresh-host.XXXXXX")"
+  trap 'rm -rf "$dir"' EXIT
+  # shellcheck source=scripts/lib.sh
+  source "$ROOT/scripts/lib.sh"
+  DETECTED_CPU=intel DETECTED_GPU=amd DETECTED_FORM_FACTOR=desktop \
+    DETECTED_PROFILE=intel-amd write_host_default "$dir" test-host
+  ! grep -qE '^[[:space:]]*(userDescription|timeZone) =' "$dir/default.nix" ||
+    fail "generated host overrides local.nix defaults"
+  grep -q 'username = ".*";' "$dir/default.nix" || fail "generated host lost the username"
+)
+
 tests=(
   test_decimal_answers
   test_cleanup_success_is_idempotent
@@ -260,6 +273,7 @@ tests=(
   test_partition_lock_order
   test_secure_boot_verification
   test_boot_fallback_backup_and_copy_failure
+  test_generated_host_uses_local_defaults
 )
 for test_name in "${tests[@]}"; do
   if "$test_name"; then
