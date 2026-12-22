@@ -4,7 +4,7 @@
     "label": "Terminal",
     "icon": "\u2328\ufe0f",
     "color": "#4b5563",
-    "cmd": "x-terminal-emulator",
+    "cmd": "kitty",
     "toggle": false,
     "cwd": "~"
   },
@@ -84,9 +84,9 @@
     "label": "Screen Off",
     "icon": "\ud83c\udf19",
     "color": "#6366f1",
-    "cmd": "niri",
+    "cmd": "noctalia",
     "toggle": false,
-    "args": "msg action power-off-monitors"
+    "args": "msg dpms-off"
   },
   {
     "id": "lock",
