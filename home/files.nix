@@ -20,7 +20,7 @@ in {
     if [ ! -e "$bookmarks" ]; then
       mkdir -p "$(dirname "$bookmarks")"
       printf 'file://%s/ProtonDrive ProtonDrive\nfile://%s nixos-btw\n' \
-        "${config.home.homeDirectory}" "$repo" > "$bookmarks"
+        "${config.home.homeDirectory}" "${repo}" > "$bookmarks"
       chmod 0644 "$bookmarks"
     fi
     mangohud="${repo}/home/apps/MangoHud/MangoHud.conf"
