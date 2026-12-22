@@ -673,11 +673,11 @@
         "nixpkgs": "nixpkgs_9"
       },
       "locked": {
-        "lastModified": 1797937702,
-        "narHash": "sha256-YdxaxYELORp6277MROwaMJugyokRykEU4EtZ5BLfM58=",
+        "lastModified": 1797948061,
+        "narHash": "sha256-Aj6wsYGQ9cHoLGjUaWvK6/WnIpjbkiSpOHwC40TPhTA=",
         "owner": "zhafribs",
         "repo": "umbriel-settings",
-        "rev": "1612ddd562ed4628df9a0f5c0b2f8dbcb1c21029",
+        "rev": "337c691a424d54cd43c85c9e83fae4df7bfc1c28",
         "type": "github"
       },
       "original": {
