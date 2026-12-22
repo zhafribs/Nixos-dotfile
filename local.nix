@@ -1,7 +1,7 @@
 # Personal identity shared by the hosts.
 #
-# Keep this file tracked with neutral values here, or use your real values in
-# this private repo. Hostnames live in hosts/<name>/default.nix, not here.
+# Shared defaults used by the hosts; hostnames live in
+# hosts/<name>/default.nix, not here.
 {
   username = "zhafrisbs";
   fullName = "Zhafri Syazwi bin Sukri";

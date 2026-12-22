@@ -1,4 +1,4 @@
-# Wayland compositor modules (Umbriel enabled; Niri opt-in per host).
+# Wayland compositor modules (Umbriel and Niri enabled by default).
 {...}: {
   imports = [
     ./common.nix

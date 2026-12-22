@@ -23,7 +23,7 @@
         title = "Fullscreen";
         action = "fullscreen-window";
       };
-      "Mod+Ctrl+V" = {
+      "Mod+Shift+V" = {
         title = "Toggle floating";
         action = "toggle-window-floating";
       };

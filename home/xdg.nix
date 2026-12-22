@@ -1,8 +1,8 @@
 # XDG user directories and MIME defaults.
 #
-# The portal mapping is already set by the NixOS niri module
-# (gnome;gtk, FileChooser=gtk, Secret=gnome-keyring), so it is not repeated
-# here. MIME defaults live in home/apps/mimeapps.list (owned by umbriel-settings).
+# Portal routing lives in modules/compositors/*.nix (Umbriel/Niri backends with
+# Luciole FileChooser). MIME defaults live in home/apps/mimeapps.list (owned by
+# umbriel-settings).
 {pkgs, ...}: {
   xdg.enable = true;
 

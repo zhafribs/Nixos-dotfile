@@ -1,6 +1,7 @@
 # Timezone and locale.
 {config, ...}: {
   time.timeZone = config.my.timeZone;
+  console.keyMap = config.my.keyboardLayout;
 
   i18n.defaultLocale = "en_US.UTF-8";
   i18n.extraLocaleSettings = {

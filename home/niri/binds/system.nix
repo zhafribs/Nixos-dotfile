@@ -17,7 +17,7 @@
       };
       "Mod+Shift+H" = {
         title = "Hibernate";
-        action = ''spawn "systemctl hibernate"'';
+        action = ''spawn "systemctl" "hibernate"'';
       };
       "Ctrl+Alt+Delete" = {
         title = "Quit niri";

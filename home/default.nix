@@ -38,8 +38,4 @@
   };
 
   home.stateVersion = "26.11";
-
-  # nixpkgs-unstable (27.05) with home-manager master: the release check only
-  # compares version strings and would warn spuriously.
-  home.enableNixpkgsReleaseCheck = false;
 }

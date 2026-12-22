@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Repo: ~/nixos-btw
-HEAD at writing: 31dd8ed + flake update and saved audit format
+HEAD at writing: d1a2ba0 + pending audit fixes
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -18,7 +18,7 @@ This is the fast path for a fresh session. Read `README.md`,
   rebuilt and running 5.8.0; laptop pending rebuild).
 - First install can bootstrap from the public repo with
   `bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)`;
-  `install.sh` clones to `~/nixos-btw` (or `NIXOS_DOTFILES_DIR`) and uses
+  `install.sh` clones to `~/nixos-btw` and uses
   `nix-shell -p git` when Git is missing; an existing clone is refreshed with
   `git pull --ff-only` before the local script runs, so re-running the
   one-liner after a crash picks up pushed installer fixes; append `--fresh` on the live ISO for
@@ -419,7 +419,7 @@ This is the fast path for a fresh session. Read `README.md`,
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
   apps, and ports the Niri keymap and window rules.
 - `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
-  installed from the flake input at commit `869be7a`. Its Keybinds editor is
+  installed from the flake input at commit `3b42280`. Its Keybinds editor is
   intentionally removed: keybinds stay Nix-owned in
   `config.d/keybinds.toml`; all other pages remain. Shared overrides are symlinked from
   `home/apps/umbriel/umbriel-settings.toml`; `Mod+Shift+Z` toggles the app
@@ -507,9 +507,9 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### OBS
 
-- `modules/desktop/obs.nix` only sets `programs.obs-studio.enable = true`; OBS
-  comes from the stock nixpkgs package. No custom plugins, ONNX Runtime or
-  CUDA builds.
+- `modules/desktop/obs.nix` enables `programs.obs-studio` with the stock
+  Wayland/GPU capture plugins (`wlrobs`, `obs-vaapi`, `obs-vkcapture`,
+  `obs-pipewire-audio-capture`); OBS itself is the stock nixpkgs package.
 - The old `obs-ai-matting`, `obs-backgroundremoval` overrides, the CUDA
   `onnxruntime`, the gcroots, `scripts/obs-cuda-cache.sh`,
   `docs/obs-cuda-cache.md` and the `cache.nixos-cuda.org` substituter were
@@ -592,7 +592,7 @@ bash -n activate.sh scripts/*.sh
   OpenCode is primary.
 - Hostnames stay `nixos-home`/`nixos-work`; hardware UUIDs are per host.
 - `fresh-install.sh` regenerates the host's `default.nix`; re-apply hand-added
-  per-host settings after a reinstall (desktop: `compositors.niri.enable = true`).
+  per-host settings after a reinstall.
 - PhoneBox UI page/setting/shortcut edits revert on the next rebuild.
 - Changing wallpaper is manual: run `scripts/system/sync-wallpaper.sh` to capture it,
   then `rebuild` to regenerate the Stylix palette, then `push`; on the laptop
@@ -609,18 +609,23 @@ bash -n activate.sh scripts/*.sh
   `.nix` modules are missing from its graph. Use `rg`/`read` for module wiring.
 - HDR env is set by `hdr-env` at login only when `hdr-detect` sees an HDR
   display. On NVIDIA, sysfs EDID is empty, so detection uses the
-  `NV_HDR_STATIC_METADATA` property. Restart the user unit after hot-plugging.
+  `NV_HDR_STATIC_METADATA` property. Re-login/restart the user session after
+  hot-plugging (`hdr-env` runs before both Niri and Umbriel).
 
 ## Pending checks
 
-- After the next rebuild on both hosts: confirm `systemctl --user cat
-  noctalia.service` shows the Home Manager unit (`Type=notify`,
-  `Restart=always`, `RestartSec=5`, wrapped ExecStart), `noctalia config
-  validate` passes, effective wallpaper is `/etc/wallpapers/current.jpg`,
-  greeter auto-sync is off, Nix Monitor's update command updates all flake
-  inputs, `launch_apps_as_systemd_services`/DND/wizard/history-retention keys
-  apply, plugin watchers point at `~/.local/share/noctalia/nix-plugins` (not
-  `/nix/store`), and both Umbriel and Niri sessions start the shell.
+- 2026-12-22 audit fixes activated on the desktop: `/boot` is
+  `fmask=0077,dmask=0077`, keyboard layout renders into Niri/Umbriel/console,
+  ZapFast is NVIDIA-only, `hdr-env` runs before Niri and Umbriel, Niri/Umbriel
+  keybinds are updated, bootloader paths/backups are hardened, local
+  bookmark/MangoHud files are seeded, and `gitleaks` is available for `push`.
+  Laptop still needs a rebuild.
+
+- After the next rebuild on the laptop: confirm the same Noctalia/desktop
+  checks (`noctalia.service` unit, config validation, wallpaper
+  `/etc/wallpapers/current.jpg`, greeter sync off, Nix Monitor update command,
+  plugin watchers in `~/.local/share/noctalia/nix-plugins`, Niri/Umbriel
+  sessions).
 
 - After the next rebuild and reboot on the laptop: confirm greetd still starts
   with the mkstemp greeter hook, `systemctl cat tailscaled-autoconnect` shows
@@ -658,7 +663,7 @@ bash -n activate.sh scripts/*.sh
   still signed in, and that Pywalfox colours apply.
 - After `rebuild`, verify Umbriel 1.1.0 (from the flake input) starts as the
   greeter and session; `umbriel config validate` passed and both toplevels
-  built on 26.11 at flake input `af6474e`.
+  built on 26.11 at flake input `886b5df`.
 - Test wallpaper capture/apply on the laptop (`push`/`pull`).
 - Test PhoneBox Page 4 Discord controls on the phone; pair the laptop and
   enter the per-machine Discord credentials.

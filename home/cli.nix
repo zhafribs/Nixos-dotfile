@@ -219,6 +219,8 @@ in {
 
   home.packages = [
     pkgs.fd
+    pkgs.gitleaks
+    pkgs.imagemagick
     pkgs.ncdu
     (wrapScript "ocr-grab" ../scripts/desktop/ocr-grab [
       pkgs.grim

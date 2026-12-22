@@ -63,7 +63,7 @@ in {
     systemd.user.services.hdr-env = {
       description = "Set HDR environment when an HDR display is connected";
       wantedBy = ["default.target"];
-      before = ["niri.service"];
+      before = ["niri.service" "umbriel.service"];
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${hdrEnv}/bin/hdr-env";

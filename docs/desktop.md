@@ -332,7 +332,8 @@ AMD/Intel, or the NVIDIA HDR static metadata property when sysfs EDID is
 empty, and exports `DXVK_HDR`, `PROTON_ENABLE_HDR` and `ENABLE_HDR_WSI` only
 when an HDR display is connected. `hdr-detect` prints the result. The current
 monitor is SDR, so the variables stay unset. After hot-plugging an HDR
-display, run `systemctl --user restart hdr-env` and relaunch Steam.
+display, restart the user session (re-login) and relaunch Steam;
+`systemctl --user restart hdr-env` only affects future unit activations.
 
 Useful Steam launch options:
 

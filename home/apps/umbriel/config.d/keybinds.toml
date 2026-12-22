@@ -145,7 +145,7 @@
 # Screenshots
 "Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }
 "Mod+Print" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
-"Shift+Print" = { action = "spawn window-shot", repeat = false }
+"Shift+Print" = { action = "spawn noctalia msg screenshot-window", repeat = false }
 
 # Tools
 "Mod+Shift+O" = { action = "spawn ocr-grab", repeat = false }

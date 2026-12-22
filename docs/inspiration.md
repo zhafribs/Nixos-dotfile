@@ -25,8 +25,7 @@ for `~/nixos-btw`.
 1. **`local.nix` with `git update-index --skip-worktree`** — keep personal
    values (username, email, timezone) in a tracked file with safe defaults, but
    hide the real values from commits. `spitfire05/nixos-dotfiles` does this.
-   This repo currently hardcodes `my.username` in each host; a `local.nix`
-   would make it cleaner.
+   This repo now has `local.nix` and hosts inherit its defaults.
 2. **`justfile`** — short commands like `just switch`, `just update`,
    `just check`. `Mohamed-Badry/nixos-dotfiles` has a good one. This repo has
    scripts; a `justfile` is optional sugar.
@@ -45,8 +44,8 @@ for `~/nixos-btw`.
    without risking the real machine.
 7. **Cache comments** — `spitfire05` and `volnixos` explain why `noctalia`
    follows the `cachix` branch and why `niri` does **not** follow nixpkgs.
-   This repo already uses the Noctalia `cachix` branch; add the same comments
-   so a future edit does not accidentally trigger a source build.
+   This repo pins `noctalia`, `noctalia-greeter`, `umbriel`, and `luciole`
+   on their `cachix` branches (no `nixpkgs.follows`) for the same reason.
 8. **`docs/EXTENDING.md` / `docs/THEMES.md`** — `nixeljam` documents how to
    extend and re-theme. This repo has `README.md` and `docs/install.md`; a
    customization page is the next obvious doc.
@@ -127,8 +126,8 @@ through `niri msg action show-hotkey-overlay` if you want a no-plugin fallback.
 ## What not to copy
 
 - **Too many inputs.** Several repos pull 20+ flakes. Each one adds build time
-  and breakage. This repo intentionally keeps `nixpkgs`, `nixos-hardware`,
-  `home-manager`, `noctalia`, `artcraft`, and `proton-drive`.
+  and breakage. This repo intentionally keeps only the inputs wired in
+  `flake.nix` (base system, Noctalia family, local apps).
 - **Dendritic/import-tree for a two-machine repo.** Nice for large configs,
   but the current host/profile split is easier to read.
 - **Conflicting always-on agent plugins.** This repo uses Ponytail as the only

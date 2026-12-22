@@ -2,11 +2,36 @@
 {
   config,
   lib,
+  local,
   pkgs,
   ...
 }: let
   repo = "${config.home.homeDirectory}/nixos-btw";
 in {
+  xdg.configFile."umbriel/input-keyboard.toml".text = ''
+    [input.keyboard]
+    layout = "${local.keyboardLayout}"
+  '';
+
+  # Fresh installs generate the per-user bookmark and MangoHud paths locally
+  # instead of tracking another user's home directory.
+  home.activation.seedLocalUserPaths = lib.hm.dag.entryBefore ["writeBoundary"] ''
+    bookmarks="${repo}/home/apps/gtk-3.0/bookmarks"
+    if [ ! -e "$bookmarks" ]; then
+      mkdir -p "$(dirname "$bookmarks")"
+      printf 'file://%s/ProtonDrive ProtonDrive\nfile://%s nixos-btw\n' \
+        "${config.home.homeDirectory}" "$repo" > "$bookmarks"
+      chmod 0644 "$bookmarks"
+    fi
+    mangohud="${repo}/home/apps/MangoHud/MangoHud.conf"
+    if [ ! -e "$mangohud" ]; then
+      mkdir -p "$(dirname "$mangohud")"
+      sed "s|@HOME@|${config.home.homeDirectory}|g" \
+        "${repo}/home/apps/MangoHud/MangoHud.conf.template" > "$mangohud"
+      chmod 0644 "$mangohud"
+    fi
+  '';
+
   # Keep the wallpaper picker's default folder pointed at the repo copy.
   home.file."Pictures/Wallpapers".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/assets/wallpapers";

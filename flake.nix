@@ -135,6 +135,7 @@
               inherit local noctalia noctalia-official-plugins noctalia-community-plugins;
               inherit (inputs) umbriel;
               hostName = config.networking.hostName;
+              gpu = config.my.hardware.gpu;
             };
           })
         ];
@@ -150,7 +151,11 @@
     hm = hostConfig.home-manager.users.${hostConfig.my.username};
     noctaliaPkg = noctalia.packages.${system}.default;
     umbrielPkg = inputs.umbriel.packages.${system}.default;
-    niriRender = import ./home/niri/render.nix {inherit lib;};
+    niriRender = import ./home/niri/render.nix {
+      inherit lib;
+      inherit (local) keyboardLayout;
+      gpu = hostConfig.my.hardware.gpu;
+    };
     inherit
       ((import ./home/noctalia-plugins.nix {
         inherit pkgs;

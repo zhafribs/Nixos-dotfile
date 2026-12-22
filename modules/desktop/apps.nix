@@ -1,6 +1,7 @@
 # Desktop applications and launchers.
 {
   config,
+  lib,
   pkgs,
   lpc,
   umbrielSettings,
@@ -67,93 +68,95 @@ in {
     binfmt = true;
   };
 
-  environment.systemPackages = with pkgs; [
-    # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
-    kitty
-    luciole
-    # Luciole preview helpers: PDF, 7z, thumbnailer sandbox, image loaders,
-    # and terminal actions.
-    poppler-utils
-    _7zz
-    bubblewrap
-    glycin-loaders
-    xdg-terminal-exec
-    kdePackages.kde-cli-tools
-    gnome-text-editor
-    gnome-notes
-    evolution-data-server
-    gnome-calculator
-    qview
-    imv
-    mpv
-    converseen
-    curtail
-    discord
-    localsend
-    spotify
+  environment.systemPackages = with pkgs;
+    [
+      # CachyOS Noctalia defaults (adapted from cachyos-hypr-noctalia)
+      kitty
+      luciole
+      # Luciole preview helpers: PDF, 7z, thumbnailer sandbox, image loaders,
+      # and terminal actions.
+      poppler-utils
+      _7zz
+      bubblewrap
+      glycin-loaders
+      xdg-terminal-exec
+      kdePackages.kde-cli-tools
+      gnome-text-editor
+      gnome-notes
+      evolution-data-server
+      gnome-calculator
+      qview
+      imv
+      mpv
+      converseen
+      curtail
+      discord
+      localsend
+      spotify
 
-    # Crane lift planner (packaged in zhafribs/lifting-plan-calculator)
-    lpc.packages.${pkgs.stdenv.hostPlatform.system}.default
+      # Crane lift planner (packaged in zhafribs/lifting-plan-calculator)
+      lpc.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-    # Settings GUIs (zhafribs/umbriel-settings, zhafribs/niri-settings)
-    umbrielSettings.packages.${pkgs.stdenv.hostPlatform.system}.default
-    niriSettings.packages.${pkgs.stdenv.hostPlatform.system}.default
+      # Settings GUIs (zhafribs/umbriel-settings, zhafribs/niri-settings)
+      umbrielSettings.packages.${pkgs.stdenv.hostPlatform.system}.default
+      niriSettings.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-    zapfastPkg
-    (writeShellScriptBin "zapfast-nvidia" ''
-      exec ${zapfastCmd} "$@"
-    '')
+      # Office / creative
+      onlyoffice
+      (callPackage ../../pkgs/mailcraft {})
 
-    # Office / creative
-    onlyoffice
-    (callPackage ../../pkgs/mailcraft {})
+      # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
+      proton-drive
 
-    # Proton Drive desktop (GUI + Rust sync engine, official CLI backend)
-    proton-drive
+      # ArtCraft creative suite (prebuilt apps from the community flake)
+      artcraft.photocraft
+      artcraft.vectorcraft
+      artcraft.filmcraft
+      artcraft.lightcraft
+      artcraft.effectcraft
+      artcraft.designcraft
+      artcraft.figcraft
+      artcraft.soundcraft
+      artcraft.pdfcraft
+      artcraft.gridcraft
+      artcraft.wordcraft
+      artcraft.deckcraft
+      artcraft.cadcraft
+      artcraft.craft-anything
 
-    # ArtCraft creative suite (prebuilt apps from the community flake)
-    artcraft.photocraft
-    artcraft.vectorcraft
-    artcraft.filmcraft
-    artcraft.lightcraft
-    artcraft.effectcraft
-    artcraft.designcraft
-    artcraft.figcraft
-    artcraft.soundcraft
-    artcraft.pdfcraft
-    artcraft.gridcraft
-    artcraft.wordcraft
-    artcraft.deckcraft
-    artcraft.cadcraft
-    artcraft.craft-anything
+      # Screenshots / clipboard / hardware
+      grim
+      slurp
+      wl-clipboard
+      brightnessctl
+      ddcutil
+      xwayland-satellite
+      hyprpicker
+      fastfetch
 
-    # Screenshots / clipboard / hardware
-    grim
-    slurp
-    wl-clipboard
-    brightnessctl
-    ddcutil
-    xwayland-satellite
-    hyprpicker
-    fastfetch
+      # Disk tools
+      gparted
+      ventoy-full-qt
+      smartmontools
 
-    # Disk tools
-    gparted
-    ventoy-full-qt
-    smartmontools
+      # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
+      nwg-look
+      qt6Packages.qt6ct
+      adw-gtk3
+      xsettingsd
+      kdePackages.breeze-icons
+      papirus-icon-theme
+      noto-fonts
+      noto-fonts-color-emoji
 
-    # Theming + fonts (Noctalia templates theme kitty/GTK/Qt)
-    nwg-look
-    qt6Packages.qt6ct
-    adw-gtk3
-    xsettingsd
-    kdePackages.breeze-icons
-    papirus-icon-theme
-    noto-fonts
-    noto-fonts-color-emoji
-
-    # Shell/desktop basics
-    bibata-cursors
-    sound-theme-freedesktop
-  ];
+      # Shell/desktop basics
+      bibata-cursors
+      sound-theme-freedesktop
+    ]
+    ++ lib.optionals (config.my.hardware.gpu == "nvidia") [
+      zapfastPkg
+      (pkgs.writeShellScriptBin "zapfast-nvidia" ''
+        exec ${zapfastCmd} "$@"
+      '')
+    ];
 }

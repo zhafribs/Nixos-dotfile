@@ -1,10 +1,18 @@
 # Plain niri settings (no keybinds/window rules). Rendered into
 # ~/.config/niri/config.kdl by ./default.nix.
-{...}: ''
+{
+  keyboardLayout ? "us",
+  gpu ? "nvidia",
+}: let
+  zapfastStartup =
+    if gpu == "nvidia"
+    then ''spawn-at-startup "zapfast-nvidia" "--start-hidden"''
+    else "";
+in ''
   input {
       keyboard {
           xkb {
-              layout "us"
+              layout "${keyboardLayout}"
           }
           numlock
       }
@@ -78,7 +86,7 @@
 
   // ZapFast in the tray. Uses the NVIDIA path: the app's own Intel/Wayland GL
   // context is broken upstream and its built-in autostart has the same bug.
-  spawn-at-startup "zapfast-nvidia" "--start-hidden"
+  ${zapfastStartup}
 
   // File transfer, remote desktop and Proton Drive start hidden in the tray.
   // LocalSend registers its tray item at startup; Noctalia's

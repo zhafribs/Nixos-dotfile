@@ -1,6 +1,10 @@
 # Renders the Niri config from home/niri/*.nix; shared by Home Manager and checks.
-{lib}: let
-  settings = import ./settings.nix {};
+{
+  lib,
+  keyboardLayout ? "us",
+  gpu ? "nvidia",
+}: let
+  settings = import ./settings.nix {inherit keyboardLayout gpu;};
   binds = import ./binds {inherit lib;};
   rules = import ./rules.nix {};
 in {

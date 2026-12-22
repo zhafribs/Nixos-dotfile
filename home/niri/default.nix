@@ -14,10 +14,15 @@
 {
   config,
   lib,
+  local,
+  gpu,
   pkgs,
   ...
 }: let
-  render = import ./render.nix {inherit lib;};
+  render = import ./render.nix {
+    inherit lib gpu;
+    inherit (local) keyboardLayout;
+  };
 in {
   xdg.configFile."niri/config.kdl".text = render.configText;
 

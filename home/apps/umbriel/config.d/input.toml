@@ -1,6 +1,6 @@
 [input.keyboard]
-layout = "us"
 numlock_toggle = true
+
 
 [input.touchpad]
 tap = true
