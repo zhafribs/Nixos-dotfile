@@ -31,6 +31,10 @@
         title = "Text editor";
         action = ''spawn "gnome-text-editor" "--new-window"'';
       };
+      "Mod+Ctrl+S" = {
+        title = "Steam";
+        action = ''spawn "steam"'';
+      };
       "Ctrl+Shift+Escape" = {
         title = "btop";
         action = ''spawn-sh "kitty -e btop"'';
