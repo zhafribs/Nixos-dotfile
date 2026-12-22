@@ -362,8 +362,8 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### Power management
 
-- Noctalia idle: lock after 5 minutes and lock-and-suspend after 30 minutes.
-  `pre_action_fade_seconds = 2`; the behaviors live in
+- Noctalia idle: lock after 5 minutes; no automatic suspend.
+  `pre_action_fade_seconds = 2`; the idle behavior lives in
   `home/apps/noctalia/config.toml`.
 - Keys: `Mod+Shift+S` lock and suspend, `Mod+Shift+H` hibernate.
 - logind: lid close suspends, docked lid is ignored, a short power-button

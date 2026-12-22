@@ -220,7 +220,7 @@ layer**. The full map, wheel pairs and unbound actions are in
 Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`); the
 Noctalia keybind bar widget and the `Mod+Shift+Slash` cheatsheet panel remain.
 
-Power: Noctalia locks at 5 minutes and suspends at 30 minutes. Closing the
+Power: Noctalia locks at 5 minutes and does not suspend on idle. Closing the
 lid suspends (ignored while docked); a short power-button press suspends and
 holding it powers off. `Mod+Shift+S` locks and suspends, and `Mod+Shift+H`
 hibernates. Hibernate resumes through

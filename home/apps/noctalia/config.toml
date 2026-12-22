@@ -102,20 +102,15 @@ settings_show_advanced = true
     shortcut = "6"
     variant = "default"
 
-# Idle timeouts are seconds: lock at 5 min, suspend at 30 min.
+# Idle timeout is seconds: lock at 5 min only.
 [idle]
-behavior_order = [ "lock", "lock-and-suspend" ]
+behavior_order = [ "lock" ]
 pre_action_fade_seconds = 2.0
 
     [idle.behavior.lock]
     action = "lock"
     enabled = true
     timeout = 300
-
-    [idle.behavior.lock-and-suspend]
-    action = "lock_and_suspend"
-    enabled = true
-    timeout = 1800
 
 [lockscreen]
 dnd = true
