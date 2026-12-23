@@ -68,6 +68,18 @@ confirmation it creates GPT partitions, formats and mounts them, activates
 swap if chosen, generates hardware config, runs `nixos-install`, sets the login
 password, copies the repo into the new home, and cleans up mounts.
 
+To keep the live-USB stage small, add `--minimal`:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --minimal
+```
+
+This installs only a bootable base system — the same Limine/Secure Boot setup,
+your user, NetworkManager, `git`, and `curl` — without the desktop, gaming, or
+Home Manager closure. After the reboot, log in on the console and run
+`bash ~/nixos-btw/activate.sh`; the full configuration is then downloaded and
+built on the installed system using the repo's Cachix caches.
+
 No GParted or manual partitioning/mounting is needed. Preview without touching
 a disk:
 

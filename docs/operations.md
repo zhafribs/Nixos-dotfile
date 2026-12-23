@@ -13,6 +13,7 @@ Two scripts, two jobs. `install.sh` is for **setting up a machine once**;
 | --- | --- |
 | First time on an existing NixOS | one-liner below, or `bash install.sh` after cloning |
 | Fresh NixOS from the live ISO | one-liner below with `--fresh` |
+| Minimal fresh stage 1 (finish after reboot) | add `--minimal`: `--fresh --minimal` |
 | Preview fresh install without changing disks | add `--fresh --dry-run` |
 | Any change, `nix flake update`, or normal rebuild | `bash activate.sh` |
 
@@ -37,7 +38,11 @@ The `--fresh` wizard detects disks and prompts for the target disk, filesystem,
 EFI size, optional swap, username, and hostname. It partitions, formats,
 mounts, runs `nixos-install`, and cleans up automatically; nothing changes
 until `ERASE` is typed at the summary. No GParted or manual mounting is needed.
-Add `--dry-run` to preview the prompts and summary safely. Before partitioning,
+Add `--dry-run` to preview the prompts and summary safely. Add `--minimal` to
+install only the bootable base (`modules/bootstrap.nix`) in the live session,
+then reboot and run `bash ~/nixos-btw/activate.sh` to build and switch the full
+config on the installed system; the generated host and repo are copied over,
+so stage 2 uses the same host and Cachix caches. Before partitioning,
 the wizard holds an installer lock and rechecks the selected disk's stable
 identity, size, mounted descendants, and `/mnt`. See the
 [install guide](install.md#b-fresh-install-from-the-nixos-iso) for details,

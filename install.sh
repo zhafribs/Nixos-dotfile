@@ -3,6 +3,7 @@
 #
 #   bash install.sh              # existing NixOS: install skills + switch
 #   bash install.sh --fresh      # from the live ISO: interactive whole-disk install
+#   bash install.sh --fresh --minimal  # stage 1 only: bootable base, finish after reboot
 #   bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh)
 #   bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 #
@@ -65,12 +66,15 @@ source "$REPO/scripts/lib.sh"
 
 usage() {
   cat <<'EOF'
-Usage: install.sh [--fresh] [--dry-run]
+Usage: install.sh [--fresh] [--minimal] [--dry-run]
 
   (no option)  install the OpenCode skills, then rebuild this NixOS system
   --fresh      interactive fresh NixOS install from the live ISO:
                choose disk, filesystem, EFI, swap, username and hostname;
                partitions/formats/mounts automatically, then runs nixos-install
+  --minimal    with --fresh: install only a bootable base (Limine, user,
+               NetworkManager, git/curl) and finish the full config from the
+               installed system with `bash ~/nixos-btw/activate.sh`
   --dry-run    with --fresh: show the plan and prompts without touching disks
 EOF
 }
@@ -82,10 +86,12 @@ die() {
 
 MODE=install
 DRY_RUN=0
+MINIMAL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     "" | --install) MODE=install ;;
     --fresh) MODE=fresh ;;
+    --minimal) MINIMAL=1 ;;
     --dry-run) DRY_RUN=1 ;;
     -h | --help)
       usage
@@ -101,6 +107,9 @@ done
 if [ "$DRY_RUN" = 1 ] && [ "$MODE" != fresh ]; then
   die "--dry-run is only supported with --fresh"
 fi
+if [ "$MINIMAL" = 1 ] && [ "$MODE" != fresh ]; then
+  die "--minimal is only supported with --fresh"
+fi
 
 [ "$(id -u)" -ne 0 ] || die "Run this as your normal user, not root. The script uses sudo when needed."
 command -v nixos-rebuild >/dev/null 2>&1 || die "This is not NixOS. Boot the NixOS ISO first."
@@ -110,6 +119,7 @@ command -v sudo >/dev/null 2>&1 || die "sudo is missing."
 if [ "$MODE" = fresh ]; then
   fresh_args=("$REPO")
   [ "$DRY_RUN" = 1 ] && fresh_args+=(--dry-run)
+  [ "$MINIMAL" = 1 ] && fresh_args+=(--minimal)
   exec bash "$REPO/scripts/repo/fresh-install.sh" "${fresh_args[@]}"
 fi
 

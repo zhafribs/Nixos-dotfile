@@ -129,11 +129,27 @@ activates swap if chosen, generates hardware configuration, runs
 `nixos-install`, asks you to set the login password, copies the repo to the new
 user’s home, and cleans up the mounts.
 
+To install only a small bootable base from the live ISO and build the full
+config after rebooting, add `--minimal`:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --minimal
+```
+
+The prompts are the same. The target gets the same Limine/Secure Boot setup,
+your user, NetworkManager, `git`, and `curl`, but not the desktop, gaming, or
+Home Manager closure. After the reboot, log in on the console and run
+`bash ~/nixos-btw/activate.sh`; the full closure downloads and builds on the
+installed system using the same Cachix caches. The generated host files are
+already in `~/nixos-btw`, so stage 2 switches that same host.
+
 To inspect the prompts and summary without modifying any disk:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --dry-run
 ```
+
+Add `--minimal` before or after `--dry-run` to preview the minimal mode.
 
 If you prefer to clone manually first:
 
@@ -176,6 +192,7 @@ Reboot once more if the kernel or GPU driver changed. After this, use
 | --- | --- | --- |
 | `install.sh` | **once**, on an existing NixOS | Installs the OpenCode skills, then calls `activate.sh`. |
 | `install.sh --fresh` | **once**, from the live ISO | Interactive disk/filesystem/swap/usernames prompts; partitions GPT, formats, mounts, generates hardware config, runs `nixos-install`, sets the password, copies the repo. Nothing changes before `ERASE`. |
+| `install.sh --fresh --minimal` | **once**, from the live ISO | Same wizard, but installs only the bootable base (`modules/bootstrap.nix`); run `activate.sh` after reboot to build the full config on the installed system. |
 | `install.sh --fresh --dry-run` | to preview | Runs the prompts and summary without touching any disk. |
 | `activate.sh` | **every rebuild** after setup | Detects hardware, creates/reuses `hosts/<profile>`, runs `nixos-rebuild switch`. |
 | `scripts/system/clean-bootloaders.sh` | automatically from Limine's install hook | Removes GRUB/systemd-boot so Limine is the only bootloader. See [Bootloader](hosts.md#bootloader). |

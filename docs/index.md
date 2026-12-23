@@ -49,6 +49,14 @@ generates hardware config, runs `nixos-install`, sets the login password,
 copies the repo into the new home, and cleans up mounts. Reboot, log in, then
 run `bash ~/nixos-btw/activate.sh`.
 
+Add `--minimal` to install only a small bootable base (same Limine/Secure Boot
+setup, user, NetworkManager, `git`, `curl`) and build the full config on the
+installed system after reboot:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh --minimal
+```
+
 No GParted or manual mounts are needed.
 
 </details>

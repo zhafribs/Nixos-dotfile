@@ -142,9 +142,25 @@
         ];
       };
 
-    hostDirs = lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts);
+    mkMinimal = modules:
+      lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {inherit local;};
+        modules = modules;
+      };
 
-    nixosConfigurations = lib.mapAttrs' (name: _: lib.nameValuePair name (mkHost name)) hostDirs;
+    mkMinimalHost = name: mkMinimal [./hosts/${name}/bootstrap.nix];
+
+    hostDirs = lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts);
+    minimalHostDirs =
+      lib.filterAttrs (
+        name: _: builtins.pathExists (./hosts + "/${name}/bootstrap.nix")
+      )
+      hostDirs;
+
+    nixosConfigurations =
+      lib.mapAttrs' (name: _: lib.nameValuePair name (mkHost name)) hostDirs
+      // lib.mapAttrs' (name: _: lib.nameValuePair "${name}-minimal" (mkMinimalHost name)) minimalHostDirs;
 
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
@@ -184,6 +200,21 @@
     inherit nixosConfigurations;
 
     checks.${system} = {
+      # Keep the --minimal stage-1 config evaluating in CI as modules change.
+      bootstrap-config =
+        (mkMinimal [
+          ./hosts/intel-nvidia/hardware-configuration.nix
+          ./modules/bootstrap.nix
+          {
+            networking.hostName = "bootstrap-check";
+            system.stateVersion = "26.11";
+            my = {
+              username = local.username;
+              boot.secureBoot = true;
+            };
+          }
+        ]).config.system.build.toplevel;
+
       noctalia-config =
         pkgs.runCommand "check-noctalia-config" {
           nativeBuildInputs = [noctaliaPkg];

@@ -275,6 +275,80 @@ test_default_username_is_valid() (
   if valid_username root; then fail "reserved username 'root' was accepted"; fi
 )
 
+test_minimal_bootstrap_host() (
+  local repo f
+  repo=$(mktemp -d "${TMPDIR:-/tmp}/fresh-minimal.XXXXXX")
+  trap 'rm -rf "$repo"' EXIT
+  load_installer
+  REPO="$repo"
+  NEW_USER=alice NEW_HOST=stage1-box SECURE_BOOT=1
+  write_minimal_host intel-nvidia-test
+  f="$repo/hosts/intel-nvidia-test/bootstrap.nix"
+  [ -f "$f" ] || fail "minimal bootstrap.nix was not written"
+  grep -Fq '    ./hardware-configuration.nix' "$f" || fail "bootstrap.nix lost hardware config import"
+  grep -Fq '    ../../modules/bootstrap.nix' "$f" || fail "bootstrap.nix lost bootstrap module import"
+  grep -Fq '  networking.hostName = "stage1-box";' "$f" || fail "bootstrap.nix lost hostname"
+  grep -Fq '    username = "alice";' "$f" || fail "bootstrap.nix lost username"
+  grep -Fq '    boot.secureBoot = true;' "$f" || fail "bootstrap.nix lost Secure Boot flag"
+
+  NEW_USER=bob NEW_HOST=stage1-bob SECURE_BOOT=0
+  write_minimal_host amd-test
+  f="$repo/hosts/amd-test/bootstrap.nix"
+  grep -Fq '    boot.secureBoot = false;' "$f" || fail "bootstrap.nix did not disable Secure Boot"
+)
+
+test_minimal_summary_mentions_mode() (
+  load_installer
+  SELECTED_DISK=/dev/test-disk
+  ESP_MIB=1024
+  SWAP_GIB=0
+  ROOT_FS=ext4
+  NEW_USER=alice
+  NEW_HOST=stage1-box
+  DETECTED_PROFILE=intel-nvidia
+  SECURE_BOOT=0
+  lsblk() {
+    case "$*" in
+      *"-dnpo SIZE"*) echo 100G ;;
+      *"-dnpo MODEL"*) echo Test ;;
+      *"-dnpo SERIAL"*) echo test ;;
+    esac
+  }
+  local out
+  MINIMAL=1
+  out=$(print_summary)
+  case "$out" in
+    *"Install mode: minimal stage 1"*) ;;
+    *) fail "minimal summary did not mention the stage-1 mode" ;;
+  esac
+  MINIMAL=0
+  out=$(print_summary)
+  case "$out" in
+    *"Install mode:"*) fail "standard summary mentioned the minimal mode" ;;
+  esac
+)
+
+test_install_minimal_requires_fresh() (
+  local out
+  if out=$(bash "$ROOT/install.sh" --minimal 2>&1); then
+    fail "install.sh --minimal without --fresh succeeded"
+  fi
+  case "$out" in
+    *"--minimal is only supported with --fresh"*) ;;
+    *) fail "install.sh --minimal gave the wrong error: $out" ;;
+  esac
+  out=$(bash "$ROOT/install.sh" --help) || fail "install.sh --help failed"
+  case "$out" in
+    *"--minimal"*) ;;
+    *) fail "install.sh --help does not mention --minimal" ;;
+  esac
+  out=$(bash "$ROOT/scripts/repo/fresh-install.sh" --help) || fail "fresh-install.sh --help failed"
+  case "$out" in
+    *"--minimal"*) ;;
+    *) fail "fresh-install.sh --help does not mention --minimal" ;;
+  esac
+)
+
 tests=(
   test_decimal_answers
   test_cleanup_success_is_idempotent
@@ -286,6 +360,9 @@ tests=(
   test_boot_fallback_backup_and_copy_failure
   test_generated_host_uses_local_defaults
   test_default_username_is_valid
+  test_minimal_bootstrap_host
+  test_minimal_summary_mentions_mode
+  test_install_minimal_requires_fresh
 )
 for test_name in "${tests[@]}"; do
   if "$test_name"; then
