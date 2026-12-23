@@ -124,6 +124,7 @@ enabled = [
 ]
 
 [shell]
+settings_show_advanced = false
 umbriel_audio_provider_enabled = true
 
 [theme]
