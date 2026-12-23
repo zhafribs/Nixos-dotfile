@@ -66,7 +66,7 @@ remain live-symlinked.
   presets (`glow`, `trail-path`) are included from
   `/run/current-system/sw/share/umbriel/effects/cursor/`; `trail` is a local
   copy in `home/apps/umbriel/effects/trail/` whose shader is shifted from the
-  pointer hotspot to the cursor tail. The default `[effects] cursor = "trail"`
+  pointer hotspot to the cursor center. The default `[effects] cursor = "trail"`
   lives in `config.d/effects.toml`.
 - **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
   fork of theblack-don's app) provides the GUI for Umbriel settings. Its

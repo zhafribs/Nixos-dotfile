@@ -45,7 +45,7 @@ in {
   xdg.configFile."umbriel/config.d".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d";
 
-  # Local cursor effect presets (trail shifted to start at the cursor tail).
+  # Local cursor effect presets (trail shifted to start at the cursor center).
   xdg.configFile."umbriel/effects".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/effects";
 

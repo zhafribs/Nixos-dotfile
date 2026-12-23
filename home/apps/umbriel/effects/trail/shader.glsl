@@ -1,10 +1,9 @@
 // Adapted from Umbriel's bundled cursor/trail shader: the same Catmull-Rom
-// motion tail, shifted from the hotspot to the bottom/back (tail) of the
-// 24 px Bibata arrow cursor.
+// motion tail, shifted from the hotspot to the center of the cursor.
 const float kLife = 0.3;
 const float kMaxWidth = 3.5;
-// Bibata-Modern-Ice left_ptr (24 px): hotspot (5, 1), tail tip (7, 22).
-const vec2 kTailOffset = vec2(2.0, 20.0);
+// Bibata-Modern-Ice left_ptr (24 px): hotspot (5, 1), image center (11.5, 11.5).
+const vec2 kTailOffset = vec2(6.5, 10.5);
 
 vec3 trailTint(float life) {
   vec3 tint = mix(vec3(0.22, 0.16, 0.38), vec3(0.65, 0.61, 0.91), smoothstep(0.0, 0.65, life));

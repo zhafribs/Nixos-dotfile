@@ -1,5 +1,5 @@
 # Cursor effect preset included from config.toml (local trail starts at the
-# cursor tail; glow and trail-path come from Umbriel's bundled effects).
+# cursor center; glow and trail-path come from Umbriel's bundled effects).
 # Pick Off, Glow, Trail, or Trail path in Umbriel Settings (Cursors page).
 [effects]
 cursor = "trail"
