@@ -9,8 +9,13 @@ files = [
   "config.d/keybinds.toml",
   "config.d/appearance.toml",
   "config.d/animation.toml",
+  "config.d/effects.toml",
   "config.d/hot-corners.toml",
   "config.d/window-rules.toml",
+  # Bundled cursor effect presets from the NixOS Umbriel module.
+  "/run/current-system/sw/share/umbriel/effects/cursor/glow/effect.toml",
+  "/run/current-system/sw/share/umbriel/effects/cursor/trail/effect.toml",
+  "/run/current-system/sw/share/umbriel/effects/cursor/trail-path/effect.toml",
 ]
 
 [include.optional]

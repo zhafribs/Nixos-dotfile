@@ -341,8 +341,9 @@ This is the fast path for a fresh session. Read `README.md`,
   `[brightness] enable_ddcutil = true`. After a new device node or a group
   change, `sudo udevadm trigger --subsystem-match=i2c-dev` and re-login.
 - Cursor defaults to Bibata: `umbriel-settings` owns GTK settings.ini,
-  xsettingsd, Umbriel `input.cursor`, and GSettings; Niri and `XCURSOR_THEME`
-  keep the Nix defaults.
+  xsettingsd, Umbriel `input.cursor`, `effects.cursor`, and GSettings; Niri and
+  `XCURSOR_THEME` keep the Nix defaults. Cursor effects default to the bundled
+  `trail` preset (`glow`, `trail`, `trail-path` are included).
 - Solid `color:#...` wallpapers cannot be captured as the repo image and are
   skipped.
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; stale
@@ -428,9 +429,12 @@ This is the fast path for a fresh session. Read `README.md`,
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
   apps, and ports the Niri keymap and window rules.
 - `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
-  installed from the flake input at commit `3b42280`. Its Keybinds editor is
+  installed from the flake input at commit `43bd487`. Its Keybinds editor is
   intentionally removed: keybinds stay Nix-owned in
-  `config.d/keybinds.toml`; all other pages remain. Shared overrides are symlinked from
+  `config.d/keybinds.toml`; all other pages remain. Its Cursors page now has a
+  Cursor effect dropdown (`Off`, `glow`, `trail`, `trail-path`, plus custom
+  cursor presets/pools from `umbriel effects --json`) that writes
+  `[effects] cursor` to `umbriel-settings.toml`. Shared overrides are symlinked from
   `home/apps/umbriel/umbriel-settings.toml`; `Mod+Shift+Z` toggles the app
   open/closed (re-running it closes the open window) and its window rule floats
   at 1080x920 like Noctalia Settings; Displays has an Auto max button for the
@@ -623,6 +627,10 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- After the next rebuild + `umbriel msg config-reload` (or re-login), open
+  Umbriel Settings (Cursors) and verify the Cursor effect dropdown lists Off,
+  Glow, Trail, and Trail path, that switching applies live, and that the
+  default `trail` draws the tail behind the pointer.
 - 2026-12-22 audit fixes activated on the desktop: `/boot` is
   `fmask=0077,dmask=0077`, keyboard layout renders into Niri/Umbriel/console,
   ZapFast is NVIDIA-only, `hdr-env` runs before Niri and Umbriel, Niri/Umbriel

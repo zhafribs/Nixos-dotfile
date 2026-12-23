@@ -210,6 +210,7 @@
         } ''
           cp -a ${./home/apps/umbriel} umbriel
           chmod -R u+w umbriel
+          sed -i "s|/run/current-system/sw/share/umbriel/effects|${umbrielPkg}/share/umbriel/effects|g" umbriel/config.toml
           if ! umbriel config validate -c umbriel/config.toml >$out 2>&1; then
             cat $out
             exit 1

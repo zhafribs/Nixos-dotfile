@@ -62,7 +62,10 @@ remain live-symlinked.
 - **Umbriel**: the default greeter session. Its config entry point is
   `home/apps/umbriel/config.toml`, with the tables split into
   `home/apps/umbriel/config.d/`; its keymap is in
-  [`docs/umbriel-keybinds.md`](umbriel-keybinds.md).
+  [`docs/umbriel-keybinds.md`](umbriel-keybinds.md). Bundled cursor effect
+  presets (`glow`, `trail`, `trail-path`) are included from
+  `/run/current-system/sw/share/umbriel/effects/cursor/` and the default
+  `[effects] cursor = "trail"` lives in `config.d/effects.toml`.
 - **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
   fork of theblack-don's app) provides the GUI for Umbriel settings. Its
   window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Noctalia's
@@ -74,8 +77,8 @@ remain live-symlinked.
   overrides live in `home/apps/umbriel/umbriel-settings.toml`; per-machine
   display overrides live in `home/apps/umbriel/config.d/outputs.local.toml`
   (also exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,
-  cursor, and default-app edits (GTK/Qt/xsettingsd/GSettings and
-  `home/apps/mimeapps.list`).
+  cursor/effect, and default-app edits (GTK/Qt/xsettingsd/GSettings,
+  `[effects] cursor`, and `home/apps/mimeapps.list`).
 - **Luciole**: the file manager uses Noctalia's built-in `luciole` template
   (`~/.config/luciole/colors.toml`); docx files without embedded previews
   show Breeze-Dark's document icon.

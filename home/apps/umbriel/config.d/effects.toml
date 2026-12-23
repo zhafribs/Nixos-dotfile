@@ -1,0 +1,4 @@
+# Cursor effect preset included from Umbriel's bundled effects in config.toml.
+# Pick Off, Glow, Trail, or Trail path in Umbriel Settings (Cursors page).
+[effects]
+cursor = "trail"
