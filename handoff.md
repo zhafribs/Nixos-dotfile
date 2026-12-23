@@ -174,6 +174,12 @@ This is the fast path for a fresh session. Read `README.md`,
   `/var/log/freeze-heartbeat.log`, flushing with `sync -d` every 5 s;
   `freeze-report` (`scripts/system/freeze-report.sh`, wrapped in
   `home/cli.nix`) collects the previous boot's logs and the heartbeat tail.
+- 2026-12-23 08:19 freeze (8 min after boot, idle): last heartbeat at 08:19:46
+  showed `enp3s0 link=1 gw=1 wan=1 load=0.39/0.56/0.39 memfree=29436MB`; the
+  next sample never ran and the journal stopped at 08:19:53. No new pstore,
+  NVRM/Xid, or kernel error. This rules out a network/ISP outage and DPMS
+  screen-off for this freeze; next checks are the LTS Limine fallback and an
+  older NVIDIA driver branch (plus a hardware/PSU/RAM baseline if those pass).
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
