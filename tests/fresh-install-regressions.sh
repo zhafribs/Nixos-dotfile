@@ -183,7 +183,9 @@ test_secure_boot_verification() (
   load_installer_at "$target"
   trap 'rm -rf "$target"' EXIT
   setup_mode_inactive() { return 0; }
+  : >"$target/sbctl-calls"
   sudo() {
+    printf '%s\n' "$*" >>"$target/sbctl-calls"
     case "$*" in
       *'--json status'*) printf '%s\n' "$SBCTL_STATUS" ;;
       *'--json verify'*) printf '%s\n' "$SBCTL_VERIFY" ;;
@@ -194,6 +196,8 @@ test_secure_boot_verification() (
   SBCTL_STATUS='{"installed":true,"setup_mode":false}'
   SBCTL_VERIFY='[{"is_signed":1},{"is_signed":1}]'
   verify_secure_boot_install "$limine" "$fallback"
+  grep -Eq 'ESP_PATH=/boot.*--json verify' "$target/sbctl-calls" ||
+    fail "sbctl verify did not pin the target ESP"
 
   SBCTL_VERIFY='[{"is_signed":1},{"is_signed":0}]'
   if verify_secure_boot_install "$limine" "$fallback" >/dev/null 2>&1; then

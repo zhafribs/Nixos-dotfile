@@ -740,7 +740,9 @@ verify_secure_boot_install() {
     return 1
   fi
 
-  printf -v sbctl_cmd '%q --json verify %q %q' "$sbctl" "${limine#/mnt}" "${fallback#/mnt}"
+  # nixos-enter does not guarantee lsblk is available inside the target, so
+  # pin the ESP instead of letting sbctl auto-detect it through lsblk.
+  printf -v sbctl_cmd 'ESP_PATH=/boot %q --json verify %q %q' "$sbctl" "${limine#/mnt}" "${fallback#/mnt}"
   if ! verify_output=$(sudo nixos-enter --root /mnt -c "$sbctl_cmd"); then
     echo "Secure Boot verification failed: sbctl could not verify Limine and its fallback." >&2
     return 1

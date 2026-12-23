@@ -142,6 +142,8 @@ class BootRegressionTests(unittest.TestCase):
         self.assertIn("CONFIG_B2SUM_SIGNATURE", text)
         self.assertIn('"verify", "--json"', text)
         self.assertIn('"is_signed"', text)
+        self.assertIn("ESP_PATH=${efiMountPoint}", text)
+        self.assertLess(text.index("ESP_PATH=${efiMountPoint}"), text.index('"verify", "--json"'))
         self.assertLess(text.index("CONFIG_B2SUM_SIGNATURE"), text.index("clean-bootloaders.sh"))
         self.assertNotIn("--apply --remove-systemd-boot --quiet || true", text)
         self.assertIn("lib.optionalString (!config.my.boot.secureBoot)", text)

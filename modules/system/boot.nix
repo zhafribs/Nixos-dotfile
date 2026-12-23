@@ -78,7 +78,10 @@
           # The pinned installer ignores enroll-config/sign failures. Limine has
           # no read-only enrollment check, and sbctl verify exits 0 for unsigned
           # files, so validate the enrolled hash and JSON result before cleanup.
-          ${pkgs.python3}/bin/python3 - \
+          # nixos-install bind-mounts the target root at /mnt, making lsblk
+          # report the ESP as /mnt/boot, so pin ESP_PATH instead of letting
+          # sbctl auto-detect it during fresh installs.
+          ESP_PATH=${efiMountPoint} ${pkgs.python3}/bin/python3 - \
             ${config.boot.loader.limine.secureBoot.sbctl}/bin/sbctl \
             ${limineLoader} ${limineConf} <<'PY'
           import hashlib
