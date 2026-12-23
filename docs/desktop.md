@@ -83,7 +83,11 @@ remain live-symlinked.
   `[effects] cursor`, and `home/apps/mimeapps.list`).
 - **Luciole**: the file manager uses Noctalia's built-in `luciole` template
   (`~/.config/luciole/colors.toml`); docx files without embedded previews
-  show Breeze-Dark's document icon.
+  show Breeze-Dark's document icon. `home/apps/luciole/settings.toml` is
+  symlinked to `~/.config/luciole/settings.toml` (the app follows symlinks on
+  save) and sets the picker to list view, no preview, last folder. Umbriel/Niri
+  open the main window at the middle 0.5 extent and float the picker centered
+  at 50% × 70%.
 - **Niri Settings**: `niri-settings` (`zhafribs/niri-settings`) is the Niri
   equivalent of Umbriel Settings, bound to `Mod+Shift+Z` in Niri. It is built
   with the same vendored Noctalia UI 5.6.0 C++ library, palette, sidebar/cards

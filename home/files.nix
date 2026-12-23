@@ -53,6 +53,10 @@ in {
   xdg.configFile."umbriel/umbriel-settings.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/umbriel-settings.toml";
 
+  # Luciole settings (file picker defaults); the app follows symlinks on save.
+  xdg.configFile."luciole/settings.toml".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/luciole/settings.toml";
+
   # Per-machine display overrides live outside git so they never dirty the
   # flake source tree. Seed the local state from the tracked default once.
   xdg.configFile."umbriel/umbriel-outputs.toml".source =

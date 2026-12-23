@@ -446,7 +446,10 @@ This is the fast path for a fresh session. Read `README.md`,
   palette to `~/.config/umbriel/noctalia-palette.json`, which Umbriel Settings
   reads directly (falling back to `noctalia.toml`). Luciole uses Noctalia's
   built-in `luciole` template (`~/.config/luciole/colors.toml`); docx files
-  without embedded previews show Breeze-Dark's document icon.
+  without embedded previews show Breeze-Dark's document icon. Luciole
+  `settings.toml` is repo-symlinked (`home/apps/luciole/settings.toml`) with
+  picker list view, no preview, last folder; window rules open main at the 0.5
+  extent and float the chooser at 50% × 70%.
   Per-machine display overrides
   resolve `~/.config/umbriel/umbriel-outputs.toml` to the repo's gitignored
   `config.d/outputs.local.toml` (seeded from the tracked `outputs.toml`
@@ -628,6 +631,9 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- After the next rebuild + `umbriel msg config-reload`, open Luciole and verify
+  it opens at the middle 0.5 scrolling extent, and that a file picker opens
+  floating centered at 50% × 70% in list view, no preview, last folder.
 - After the next rebuild + `umbriel msg config-reload` (or re-login), open
   Umbriel Settings (Cursors) and verify the Cursor effect dropdown lists Off,
   Glow, Trail, and Trail path, that switching applies live, and that the

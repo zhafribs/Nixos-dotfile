@@ -34,6 +34,17 @@ match.app_id = '^dev\.noctalia\.UmbrielSettings$'
 default_floating = true
 default_floating_size_px = {width = 1080, height = 920}
 
+# Luciole opens at the middle scrolling extent preset (0.5), matching the
+# middle Mod+R / Mod+Shift+R extent preset. The file picker floats centered.
+[[window_rule]]
+match.app_id = '^dev\.noctalia\.luciole$'
+default_scrolling_extent = 0.5
+
+[[window_rule]]
+match.app_id = '^dev\.noctalia\.luciole-chooser$'
+default_floating = true
+default_floating_size = {width = 0.5, height = 0.7}
+
 # Picture-in-Picture floats without stealing focus.
 [[window_rule]]
 match.title = '^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$'

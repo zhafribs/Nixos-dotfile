@@ -27,6 +27,19 @@
       default-window-height { fixed 920; }
   }
 
+  // Luciole: main window follows the middle column preset; the file picker
+  // floats centered at half width.
+  window-rule {
+      match app-id=r#"^dev\.noctalia\.luciole$"#
+      default-column-width { proportion 0.5; }
+  }
+  window-rule {
+      match app-id=r#"^dev\.noctalia\.luciole-chooser$"#
+      open-floating true
+      default-column-width { proportion 0.5; }
+      default-window-height { proportion 0.7; }
+  }
+
   // Window rules ported from CachyOS Noctalia (Hyprland -> niri).
 
   // Picture-in-Picture floats without stealing focus.
