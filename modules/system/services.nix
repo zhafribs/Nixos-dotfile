@@ -23,6 +23,22 @@
       SyncIntervalSec = "30s";
     };
 
+    # Lightweight heartbeat (network, load, top CPU processes) flushed every
+    # few seconds so the last line before a hard freeze survives a reboot.
+    systemd.services.freeze-heartbeat = {
+      description = "Flush a lightweight freeze-diagnosis heartbeat to /var/log/freeze-heartbeat.log";
+      wantedBy = ["multi-user.target"];
+      after = ["local-fs.target"];
+      path = with pkgs; [bash coreutils gawk iproute2 iputils procps];
+      serviceConfig = {
+        Type = "simple";
+        ExecStart = "${pkgs.bash}/bin/bash ${../../scripts/system/freeze-heartbeat.sh}";
+        Restart = "always";
+        RestartSec = 2;
+        Nice = 10;
+      };
+    };
+
     # App secrets / libsecret (Chromium, Electron, SSH askpass).
     services.gnome.gnome-keyring.enable = true;
     programs.seahorse.enable = true;

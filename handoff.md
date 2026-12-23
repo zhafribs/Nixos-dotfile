@@ -169,8 +169,11 @@ This is the fast path for a fresh session. Read `README.md`,
   `nix.settings.download-buffer-size` is 256 MiB.
 - Freeze diagnostics: `modules/system/kernel.nix` enables panic/lockup
   backtraces and 15 s panic reboot; `journald` keeps persistent logs with 30 s
-  sync; `freeze-report` (`scripts/system/freeze-report.sh`, wrapped in
-  `home/cli.nix`) collects the previous boot's logs.
+  sync; `freeze-heartbeat.service` appends network ping results (gateway and
+  `1.1.1.1`), link carrier, load, free memory, and top CPU processes to
+  `/var/log/freeze-heartbeat.log`, flushing with `sync -d` every 5 s;
+  `freeze-report` (`scripts/system/freeze-report.sh`, wrapped in
+  `home/cli.nix`) collects the previous boot's logs and the heartbeat tail.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
