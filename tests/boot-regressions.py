@@ -112,8 +112,13 @@ class BootRegressionTests(unittest.TestCase):
             mocks.mkdir()
             efibootmgr = mocks / "efibootmgr"
             executable(efibootmgr, "#!/bin/sh\ncat <<'EOF'\n" + firmware + "EOF\n")
-            executable(mocks / "findmnt", "#!/bin/sh\necho /dev/mock-current\n")
-            executable(mocks / "lsblk", f"#!/bin/sh\necho {current}\n")
+            executable(
+                mocks / "findmnt",
+                f"#!/bin/sh\ncase \"$*\" in *PARTUUID*) echo {current} ;; *) echo /dev/mock-current ;; esac\n",
+            )
+            # nixos-install's chroot has no udev database, so lsblk prints
+            # nothing there; clean-bootloaders.sh must not depend on it.
+            executable(mocks / "lsblk", "#!/bin/sh\nexit 0\n")
             env = os.environ.copy()
             env["PATH"] = str(mocks) + os.pathsep + env["PATH"]
             env["ESP_DIR"] = str(esp)
@@ -197,8 +202,11 @@ class BootRegressionTests(unittest.TestCase):
             mocks.mkdir()
             efibootmgr = mocks / "efibootmgr"
             executable(efibootmgr, "#!/bin/sh\ncat <<'EOF'\n" + firmware + "EOF\n")
-            executable(mocks / "findmnt", "#!/bin/sh\necho /dev/mock-current\n")
-            executable(mocks / "lsblk", f"#!/bin/sh\necho {current}\n")
+            executable(
+                mocks / "findmnt",
+                f"#!/bin/sh\ncase \"$*\" in *PARTUUID*) echo {current} ;; *) echo /dev/mock-current ;; esac\n",
+            )
+            executable(mocks / "lsblk", "#!/bin/sh\nexit 0\n")
             env = os.environ.copy()
             env["PATH"] = str(mocks) + os.pathsep + env["PATH"]
             env["ESP_DIR"] = str(esp)

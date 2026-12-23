@@ -91,9 +91,13 @@ efi_output=$("$EFIBOOTMGR" -v) || die "efibootmgr failed; refusing to change the
 
 # The firmware can hold several "Limine" entries (one per disk). Only the one
 # on this ESP may win; the others, e.g. CachyOS on another ESP, stay behind it.
-esp_dev=$(findmnt -no SOURCE "$ESP") || die "cannot find the device for $ESP"
-esp_partuuid=$(lsblk -no PARTUUID "$esp_dev" 2>/dev/null | head -1)
-[ -n "$esp_partuuid" ] || die "cannot read the PARTUUID of $esp_dev"
+# Read PARTUUID from findmnt (kernel sysfs uevent) rather than lsblk, which
+# returns nothing inside the nixos-install chroot where /run/udev is empty.
+esp_partuuid=$(findmnt -no PARTUUID "$ESP" 2>/dev/null | head -1 | tr -d '[:space:]') || true
+if [ -z "$esp_partuuid" ]; then
+  esp_dev=$(findmnt -no SOURCE "$ESP" 2>/dev/null || printf '%s' "$ESP")
+  die "cannot read the PARTUUID of $esp_dev"
+fi
 esp_partuuid=${esp_partuuid,,}
 
 limine_id=""
