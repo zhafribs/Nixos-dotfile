@@ -51,6 +51,10 @@ Boot the NixOS 26.11 ISO in **UEFI mode**, connect to the internet, and run:
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
 
+If Secure Boot is enforcing, the wizard stops before touching the disk. Disable
+Secure Boot in the firmware first, or reset it to Setup Mode so the install can
+sign Limine. See **Secure Boot** in [docs/install.md](docs/install.md).
+
 The wizard asks for:
 
 1. Target disk (model, serial, size shown; live media excluded)

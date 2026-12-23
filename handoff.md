@@ -102,6 +102,13 @@ This is the fast path for a fresh session. Read `README.md`,
   beside settings.toml). Verified: `bash tests/run.sh`, `nix fmt`,
   `nix flake check --no-build`, statix, deadnix, shell syntax, both host
   toplevel drvPath evaluations and the intel-nvidia toplevel build.
+- 2026-12-23 installer guide fixes: `install.sh` continues to `activate.sh`
+  when the pre-rebuild OpenCode skill sync fails and lets the post-switch sync
+  retry; `opencode-skills.sh --vendor-only` and `--check-vendor` parse the
+  manifest with Nix when Node is absent (stock NixOS before the rebuild); the
+  fresh wizard accepts its default `nixos` username again. Covered by
+  `tests/run.sh`; both guide notes in `README.md` and `docs/install.md` now
+  call out the Secure Boot requirement.
 
 ## Current setup
 

@@ -100,6 +100,10 @@ On the live desktop, open a terminal as the normal live user and run:
 bash <(curl -fsSL https://raw.githubusercontent.com/zhafribs/Nixos-dotfile/main/install.sh) --fresh
 ```
 
+If Secure Boot is enforcing, the wizard stops before changing anything. Disable
+Secure Boot in the firmware or reset it to Setup Mode first; see **Secure
+Boot** under Common problems below.
+
 The one-liner clones the repo into the live environment and starts the wizard.
 At every prompt you can type:
 
