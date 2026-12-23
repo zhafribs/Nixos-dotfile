@@ -111,6 +111,23 @@ OpenCode config.
   change, follow `CONTRIBUTING.md` commit style, never stage secrets, and
   report the commits and push result.
 
+## Privileged actions and password prompts
+
+Some work needs root through `pkexec` (Noctalia's polkit agent opens the
+password window) or `sudo`. Before invoking either, tell the user in plain
+text:
+
+1. which privileged command will run,
+2. why it is needed and which part of the work it serves,
+3. that a password prompt will appear for that purpose,
+
+then wait for the user's explicit approval before running it. Ask per privileged
+purpose instead of bundling unrelated steps. Example: "The rebuild will run
+`nixos-rebuild switch` through `pkexec`; this will open a polkit password
+prompt — allow it?" The user enters the password in the polkit window; never
+ask for or handle the password in chat. Use `pkexec` for the polkit window;
+plain `sudo` cannot prompt from the non-interactive shell.
+
 ## Installed skill sources
 
 - Vendor clones: `~/.config/opencode/skills-vendor/`
