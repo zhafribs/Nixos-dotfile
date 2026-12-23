@@ -28,6 +28,24 @@ valid_hostname() {
   [[ "${1:-}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]
 }
 
+valid_full_name() {
+  local name="${1:-}"
+  [ -n "$name" ] || return 1
+  case "$name" in
+    *\"* | *\\* | *'$'* | *$'\n'* | *$'\t'*) return 1 ;;
+  esac
+  return 0
+}
+
+valid_git_email() {
+  local email="${1:-}"
+  [ -z "$email" ] && return 0
+  case "$email" in
+    *[[:space:]]* | *\"* | *\\* | *'$'* | *@*@* | @* | *@) return 1 ;;
+  esac
+  [[ "$email" == *@* ]]
+}
+
 cpu_vendor() {
   local vendor
   vendor=$(awk -F: '/^vendor_id/ { gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit }' \
@@ -365,25 +383,52 @@ ${body}
 EOF
 }
 
+replace_local_field() {
+  local file="$1" field="$2" value="$3"
+  local tmp line found=0 re
+  re="^([[:space:]]*${field}[[:space:]]*=[[:space:]]*)\"[^\"]*\";(.*)$"
+  tmp=$(mktemp)
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ $re ]]; then
+      printf '%s"%s";%s\n' "${BASH_REMATCH[1]}" "$value" "${BASH_REMATCH[2]}" >>"$tmp"
+      found=$((found + 1))
+    else
+      printf '%s\n' "$line" >>"$tmp"
+    fi
+  done <"$file"
+  if [ "$found" -ne 1 ]; then
+    rm -f "$tmp"
+    return 1
+  fi
+  cat "$tmp" >"$file" || {
+    rm -f "$tmp"
+    return 1
+  }
+  rm -f "$tmp"
+}
+
+set_local_identity() {
+  local repo="$1" username="$2" full_name="$3" git_email="$4"
+  local file="$repo/local.nix" field
+  valid_username "$username" || return 1
+  valid_full_name "$full_name" || return 1
+  valid_git_email "$git_email" || return 1
+  [ -f "$file" ] || return 1
+  for field in username fullName gitUserName gitEmail; do
+    grep -qE "^[[:space:]]*${field}[[:space:]]*=" "$file" || return 1
+  done
+  replace_local_field "$file" username "$username" || return 1
+  replace_local_field "$file" fullName "$full_name" || return 1
+  replace_local_field "$file" gitUserName "$full_name" || return 1
+  replace_local_field "$file" gitEmail "$git_email"
+}
+
 set_local_username() {
   local repo="$1" username="$2"
   local file="$repo/local.nix"
   valid_username "$username" || return 1
   [ -f "$file" ] || return 1
-  local tmp
-  tmp=$(mktemp)
-  if ! sed -E "s|^([[:space:]]*username[[:space:]]*=[[:space:]]*)\"[^\"]*\";|\1\"${username}\";|" "$file" >"$tmp"; then
-    rm -f "$tmp"
-    return 1
-  fi
-  if ! cmp -s "$tmp" "$file"; then
-    cat "$tmp" >"$file" || {
-      rm -f "$tmp"
-      return 1
-    }
-  fi
-  rm -f "$tmp"
-  grep -qE "^[[:space:]]*username[[:space:]]*=[[:space:]]*\"${username}\";" "$file"
+  replace_local_field "$file" username "$username"
 }
 
 write_host_default() {

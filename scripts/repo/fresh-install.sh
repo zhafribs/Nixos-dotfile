@@ -18,9 +18,10 @@ usage() {
 Usage: fresh-install.sh <repo-dir> [--dry-run] [--minimal]
 
 Interactive fresh NixOS install on a whole UEFI disk. Options: target disk,
-root filesystem, EFI partition size, optional swap partition, username, and
-hostname. Type 'b' to go back, 'r' to restart choices, or 'q' to cancel at
-any prompt. The disk is not modified until ERASE is typed at the summary.
+root filesystem, EFI partition size, optional swap partition, username, full
+name, optional Git email, and hostname. Type 'b' to go back, 'r' to restart
+choices, or 'q' to cancel at any prompt. The disk is not modified until ERASE
+is typed at the summary.
 
   --minimal   install only the bootable base (Limine, user, NetworkManager,
               git/curl); finish the full config after reboot with
@@ -70,6 +71,8 @@ ROOT_FS=""
 ESP_MIB=""
 SWAP_GIB=""
 NEW_USER=""
+NEW_FULL_NAME=""
+NEW_GIT_EMAIL=""
 NEW_HOST=""
 SECURE_BOOT=0
 BOOT_VERIFY_FAILED=0
@@ -442,6 +445,39 @@ choose_username() {
   done
 }
 
+choose_full_name() {
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Full name for the new user" answer "NixOS User"
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! valid_full_name "$answer"; then
+      echo "Use a non-empty name without quotes, backslashes, or dollar signs."
+      continue
+    fi
+    NEW_FULL_NAME="$answer"
+    return 0
+  done
+}
+
+choose_git_email() {
+  echo "  (optional; leave blank to skip setting Git user identity)"
+  echo "  (b=back, r=restart, q=quit)"
+  while :; do
+    local answer rc
+    read_answer "Git email for commits" answer
+    rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    if ! valid_git_email "$answer"; then
+      echo "Use a simple single-address email, or leave blank."
+      continue
+    fi
+    NEW_GIT_EMAIL="$answer"
+    return 0
+  done
+}
+
 choose_hostname() {
   local default_host="nixos-${DETECTED_PROFILE}"
   echo "  (b=back, r=restart, q=quit)"
@@ -501,6 +537,12 @@ print_summary() {
     echo "Partition 2:  rest, ${ROOT_FS} -> /mnt (no swap)"
   fi
   echo "Username:     $NEW_USER"
+  echo "Full name:    $NEW_FULL_NAME"
+  if [ -n "$NEW_GIT_EMAIL" ]; then
+    echo "Git email:    $NEW_GIT_EMAIL"
+  else
+    echo "Git email:    (not set)"
+  fi
   echo "Hostname:     $NEW_HOST"
   echo "Hardware:     $DETECTED_PROFILE"
   if [ "$MINIMAL" = 1 ]; then
@@ -866,6 +908,10 @@ install_target() {
     host="$profile-$(date +%Y%m%d-%H%M%S)"
   fi
 
+  if ! set_local_identity "$REPO" "$NEW_USER" "$NEW_FULL_NAME" "$NEW_GIT_EMAIL"; then
+    die "could not save user identity to local.nix"
+  fi
+
   NIXOS_ROOT=/mnt MY_USERNAME="$NEW_USER" MY_HOSTNAME="$NEW_HOST" MY_SECURE_BOOT="$SECURE_BOOT" \
     bash "$REPO/scripts/repo/new-host.sh" "$host" "$profile"
 
@@ -942,7 +988,7 @@ perform_install() {
 main() {
   preflight
   local step=1 rc
-  while [ "$step" -le 8 ]; do
+  while [ "$step" -le 10 ]; do
     set +e
     case "$step" in
       1) choose_disk; rc=$? ;;
@@ -950,9 +996,11 @@ main() {
       3) choose_esp_mib; rc=$? ;;
       4) choose_swap_gib; rc=$? ;;
       5) choose_username; rc=$? ;;
-      6) choose_hostname; rc=$? ;;
-      7) choose_secure_boot; rc=$? ;;
-      8) confirm_summary; rc=$? ;;
+      6) choose_full_name; rc=$? ;;
+      7) choose_git_email; rc=$? ;;
+      8) choose_hostname; rc=$? ;;
+      9) choose_secure_boot; rc=$? ;;
+      10) confirm_summary; rc=$? ;;
     esac
     set -e
     case "$rc" in
@@ -971,6 +1019,8 @@ main() {
         ESP_MIB=""
         SWAP_GIB=""
         NEW_USER=""
+        NEW_FULL_NAME=""
+        NEW_GIT_EMAIL=""
         NEW_HOST=""
         SECURE_BOOT=0
         ;;

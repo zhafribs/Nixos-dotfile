@@ -205,15 +205,18 @@ in {
 
     git = {
       enable = true;
-      settings = {
-        user = {
-          name = local.gitUserName;
-          email = local.gitEmail;
+      settings =
+        lib.optionalAttrs (local.gitEmail != "") {
+          user = {
+            name = local.gitUserName;
+            email = local.gitEmail;
+          };
+        }
+        // {
+          # Authenticate git with the token restored from the Ventoy stick, so
+          # a fresh install never needs `gh auth login` or setup-git again.
+          credential."https://github.com".helper = "!f() { test \"$1\" = get && echo \"username=${local.username}\" && echo \"password=$(cat \"$HOME/.config/secrets/github_token\")\"; }; f";
         };
-        # Authenticate git with the token restored from the Ventoy stick, so
-        # a fresh install never needs `gh auth login` or setup-git again.
-        credential."https://github.com".helper = "!f() { test \"$1\" = get && echo \"username=${local.username}\" && echo \"password=$(cat \"$HOME/.config/secrets/github_token\")\"; }; f";
-      };
     };
   };
 

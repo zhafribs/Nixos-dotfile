@@ -280,6 +280,42 @@ test_set_local_username() (
   if set_local_username "$repo" root; then fail "set_local_username accepted reserved root"; fi
 )
 
+test_set_local_identity() (
+  local repo
+  repo="$(mktemp -d "${TMPDIR:-/tmp}/fresh-identity.XXXXXX")"
+  trap 'rm -rf "$repo"' EXIT
+  # shellcheck source=scripts/lib.sh
+  source "$ROOT/scripts/lib.sh"
+  cat >"$repo/local.nix" <<'EOF'
+{
+  username = "zhafrisbs";
+  fullName = "Old Name";
+  timeZone = "Asia/Kuala_Lumpur";
+  keyboardLayout = "us";
+
+  gitUserName = "Old Name";
+  gitEmail = "old@example.com";
+}
+EOF
+  set_local_identity "$repo" alice "Alice Smith" "alice@example.com" ||
+    fail "set_local_identity failed"
+  grep -Fq 'username = "alice";' "$repo/local.nix" || fail "identity username not written"
+  grep -Fq 'fullName = "Alice Smith";' "$repo/local.nix" || fail "identity fullName not written"
+  grep -Fq 'gitUserName = "Alice Smith";' "$repo/local.nix" || fail "identity gitUserName not written"
+  grep -Fq 'gitEmail = "alice@example.com";' "$repo/local.nix" || fail "identity gitEmail not written"
+  grep -Fq 'timeZone = "Asia/Kuala_Lumpur";' "$repo/local.nix" || fail "identity lost timeZone"
+
+  set_local_identity "$repo" alice "Alice Smith" "" || fail "empty Git email was rejected"
+  grep -Fq 'gitEmail = "";' "$repo/local.nix" || fail "empty Git email was not written"
+
+  if set_local_identity "$repo" alice 'Bad "Name"' "a@b.c"; then
+    fail "identity accepted a quoted full name"
+  fi
+  if set_local_identity "$repo" alice "Alice Smith" "not-an-email"; then
+    fail "identity accepted an invalid email"
+  fi
+)
+
 test_generated_hardware_hardens_boot() (
   local dir
   dir="$(mktemp -d "${TMPDIR:-/tmp}/fresh-hw.XXXXXX")"
@@ -319,6 +355,23 @@ test_format_generated_host_targets_host_files() (
   format_generated_host "$repo" "$dir" || fail "format_generated_host failed"
   grep -Fq "fmt -- $dir/hardware-configuration.nix $dir/profile.nix $dir/default.nix" \
     "$repo/nix-args" || fail "formatter was not given only the generated host files"
+)
+
+test_identity_prompts() (
+  load_installer
+  read_answer() {
+    printf -v "$2" '%s' "$TEST_ANSWER"
+    return 0
+  }
+  TEST_ANSWER="Alice Smith"
+  choose_full_name
+  assert_eq "Alice Smith" "$NEW_FULL_NAME"
+  TEST_ANSWER=""
+  choose_git_email
+  assert_eq "" "$NEW_GIT_EMAIL"
+  TEST_ANSWER="alice@example.com"
+  choose_git_email
+  assert_eq "alice@example.com" "$NEW_GIT_EMAIL"
 )
 
 test_default_username_is_valid() (
@@ -413,6 +466,8 @@ tests=(
   test_boot_fallback_backup_and_copy_failure
   test_generated_host_uses_local_defaults
   test_set_local_username
+  test_set_local_identity
+  test_identity_prompts
   test_generated_hardware_hardens_boot
   test_format_generated_host_targets_host_files
   test_default_username_is_valid

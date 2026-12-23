@@ -119,8 +119,11 @@ The wizard asks for:
 4. Swap partition size in GiB (the suggested value matches your RAM so
    hibernation works; `0` = none)
 5. Username (saved to `local.nix`, where hosts inherit it by default)
-6. Hostname
-7. Secure Boot (only offered when the firmware is in Setup Mode): answer `y`
+6. Full name (saved to `local.nix` as the account description and Git name)
+7. Git email (optional; saved to `local.nix`; leave blank to skip setting the
+   Git user identity)
+8. Hostname
+9. Secure Boot (only offered when the firmware is in Setup Mode): answer `y`
    to sign Limine and boot with Secure Boot enabled
 
 It then shows a summary and **does not touch the disk until you type `ERASE`**.
