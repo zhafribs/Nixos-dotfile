@@ -116,7 +116,9 @@ fi
 # -------------------------------------------------------------- install ----
 if command -v opencode >/dev/null 2>&1; then
   echo "Syncing OpenCode skill repositories ..."
-  bash "$REPO/scripts/repo/opencode-skills.sh" --vendor-only
+  if ! bash "$REPO/scripts/repo/opencode-skills.sh" --vendor-only; then
+    echo "warning: could not sync OpenCode skill repositories; continuing (activate.sh retries after the switch)." >&2
+  fi
 else
   echo "opencode is not installed yet; the rebuild will install it."
 fi

@@ -43,35 +43,56 @@ case "${1:-}" in
 esac
 
 [ -f "$MANIFEST" ] || { echo "missing manifest: $MANIFEST" >&2; exit 1; }
-command -v node >/dev/null 2>&1 || {
-  echo "error: node is required to parse $MANIFEST" >&2
-  exit 1
+
+# Parse the manifest with node when present (the repo's NixOS config installs
+# it), or Nix otherwise (pre-rebuild runs on stock NixOS).
+manifest_lines() {
+  local field="$1" expr
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+const m = require(process.argv[1]);
+const field = process.argv[2];
+if (field === "repos") {
+  for (const r of m.repos) console.log(`${r.name}\t${r.url}`);
+} else {
+  for (const s of (m[field] || [])) console.log(s);
+}
+' "$MANIFEST" "$field"
+  elif command -v nix-instantiate >/dev/null 2>&1; then
+    case "$field" in
+      repos)
+        expr='let m = builtins.fromJSON (builtins.readFile (builtins.getEnv "OPENCODE_SKILLS_MANIFEST")); in builtins.concatStringsSep "\n" (map (r: builtins.concatStringsSep "\t" [r.name r.url]) m.repos)'
+        ;;
+      skills)
+        expr='let m = builtins.fromJSON (builtins.readFile (builtins.getEnv "OPENCODE_SKILLS_MANIFEST")); in builtins.concatStringsSep "\n" (m.skills or [])'
+        ;;
+      unhide)
+        expr='let m = builtins.fromJSON (builtins.readFile (builtins.getEnv "OPENCODE_SKILLS_MANIFEST")); in builtins.concatStringsSep "\n" (m.unhide or [])'
+        ;;
+      *) return 1 ;;
+    esac
+    OPENCODE_SKILLS_MANIFEST="$MANIFEST" nix-instantiate --eval --strict --raw --expr "$expr"
+  else
+    echo "error: node or nix-instantiate is required to parse $MANIFEST" >&2
+    return 1
+  fi
 }
 
-repos_text="$(node -e '
-const m = require(process.argv[1]);
-for (const r of m.repos) console.log(`${r.name}\t${r.url}`);
-' "$MANIFEST")" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
+repos_text="$(manifest_lines repos)" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
 mapfile -t REPO_LINES <<<"$repos_text"
 [ "${#REPO_LINES[@]}" -gt 0 ] && [ -n "${REPO_LINES[0]}" ] || {
   echo "error: manifest has no repos: $MANIFEST" >&2
   exit 1
 }
 
-skills_text="$(node -e '
-const m = require(process.argv[1]);
-for (const s of m.skills) console.log(s);
-' "$MANIFEST")" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
+skills_text="$(manifest_lines skills)" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
 mapfile -t SKILL_RELS <<<"$skills_text"
 [ "${#SKILL_RELS[@]}" -gt 0 ] && [ -n "${SKILL_RELS[0]}" ] || {
   echo "error: manifest has no skills: $MANIFEST" >&2
   exit 1
 }
 
-unhide_text="$(node -e '
-const m = require(process.argv[1]);
-for (const s of m.unhide || []) console.log(s);
-' "$MANIFEST")" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
+unhide_text="$(manifest_lines unhide)" || { echo "error: could not parse $MANIFEST" >&2; exit 1; }
 UNHIDE_RELS=()
 if [ -n "$unhide_text" ]; then
   mapfile -t UNHIDE_RELS <<<"$unhide_text"
@@ -186,7 +207,11 @@ check_installed() {
   }
 
   if [ -f "$CFG" ]; then
-    node -e '
+    if ! command -v node >/dev/null 2>&1; then
+      echo "missing: node (needed to validate $CFG)" >&2
+      ok=0
+    else
+      node -e '
 const fs = require("fs");
 const [file, ...skills] = process.argv.slice(1);
 const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -201,6 +226,7 @@ if (problems.length) {
   process.exit(1);
 }
 ' "$CFG" "${SKILL_DIRS[@]}" || ok=0
+    fi
   else
     echo "missing config: $CFG"
     ok=0
@@ -288,6 +314,11 @@ if [ "${MODE:-install}" = "vendor" ]; then
   warn_missing_skills
   echo "OpenCode skill repositories are up to date."
   exit 0
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "error: node is required to edit $CFG; run this after the first NixOS switch." >&2
+  exit 1
 fi
 
 # ------------------------------------------------------- ponytail plugin ----

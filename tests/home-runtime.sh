@@ -307,8 +307,60 @@ test_host_names() {
   expect_failure 'invalid profile' env PATH="$fixture/bin:$PATH" bash "$fixture/activate.sh" --host safe-host --profile '../intel-nvidia'
 }
 
+test_opencode_skills_without_node() {
+  local fixture="$TMP/opencode-skills" bin
+  bin="$fixture/bin"
+  mkdir -p "$fixture/repo/scripts/repo" "$fixture/repo/.opencode/skills/nixos-btw" \
+    "$fixture/home/.config/opencode/skills-vendor/demo" "$bin"
+  cp "$ROOT/scripts/repo/opencode-skills.sh" "$fixture/repo/scripts/repo/opencode-skills.sh"
+  cat >"$fixture/repo/scripts/repo/opencode-skills.json" <<'EOF'
+{"repos":[{"name":"demo","url":"https://example.invalid/demo.git"}],"skills":["demo"],"unhide":[]}
+EOF
+  : >"$fixture/repo/AGENTS.md"
+  : >"$fixture/repo/.opencode/skills/nixos-btw/SKILL.md"
+  ln -s "$(command -v nix-instantiate)" "$bin/nix-instantiate"
+
+  env HOME="$fixture/home" PATH="$bin" "$(command -v bash)" \
+    "$fixture/repo/scripts/repo/opencode-skills.sh" --check-vendor >"$TMP/opencode-skills.out"
+  grep -q 'OpenCode skill repositories are installed.' "$TMP/opencode-skills.out" ||
+    fail "opencode-skills --check-vendor did not parse the manifest without node"
+}
+
+test_install_existing_continues_after_skill_sync_failure() {
+  local fixture="$TMP/install-existing" bin
+  bin="$fixture/bin"
+  mkdir -p "$fixture/scripts/repo" "$bin"
+  cp "$ROOT/install.sh" "$fixture/install.sh"
+  cp "$ROOT/scripts/lib.sh" "$fixture/scripts/lib.sh"
+  : >"$fixture/flake.nix"
+  cat >"$fixture/scripts/repo/opencode-skills.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "simulated skill sync failure" >&2
+exit 1
+EOF
+  cat >"$fixture/activate.sh" <<'EOF'
+#!/usr/bin/env bash
+printf 'activated\n' >"$MARKER"
+EOF
+  for cmd in opencode nixos-rebuild sudo; do
+    printf '#!/bin/sh\nexit 0\n' >"$bin/$cmd"
+    chmod +x "$bin/$cmd"
+  done
+
+  if ! env MARKER="$fixture/activated" PATH="$bin:$PATH" bash "$fixture/install.sh" \
+    >"$TMP/install-existing.out" 2>&1; then
+    cat "$TMP/install-existing.out" >&2
+    fail "install.sh stopped before activate when skill sync failed"
+  fi
+  [ -f "$fixture/activated" ] || fail "install.sh never reached activate.sh"
+  grep -qi 'continuing' "$TMP/install-existing.out" ||
+    fail "install.sh did not explain the skipped skill sync"
+}
+
 if [ "$#" -eq 0 ]; then
-  set -- steam noctalia-secret niri-binds stale-links localsend-alias noctalia-reset noctalia-export freeze-report pdf-compress-guard host-names
+  set -- steam noctalia-secret niri-binds stale-links localsend-alias \
+    noctalia-reset noctalia-export freeze-report pdf-compress-guard host-names \
+    opencode-skills-without-node install-existing-continues-after-skill-sync-failure
 fi
 for test_name in "$@"; do
   "test_${test_name//-/_}"
