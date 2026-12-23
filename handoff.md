@@ -174,8 +174,14 @@ This is the fast path for a fresh session. Read `README.md`,
 - 2026-12-23 freezes at 05:11 and 08:19 happened with screen-off/DPMS actions
   removed and with Ethernet/WAN reachable immediately before the 08:19 freeze
   (an 8-minute-old boot while idle). No new pstore, NVRM/Xid, or kernel error.
-  Network/ISP and DPMS are ruled out; next checks are the LTS Limine fallback
-  and an older NVIDIA driver branch, then hardware/PSU/RAM.
+  Network/ISP and DPMS are ruled out.
+- 2026-12-23 evening: after manual BIOS RAM frequency/timing tweaks, a
+  lock-and-suspend test entered S3, pressing power caused an unclean reboot,
+  and the next boot (18:07) froze about a minute after login (18:08:25) with
+  no pstore/NVRM/Xid either. User reset all BIOS RAM settings to Auto and
+  booted at 18:10. RAM instability is now the leading suspect: keep BIOS RAM
+  at Auto/XMP off, rerun MemTest86+ at that baseline, and monitor for several
+  days before pursuing the LTS kernel or older NVIDIA driver branch.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
