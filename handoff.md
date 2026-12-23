@@ -11,31 +11,6 @@ Hosts:
 This is the fast path for a fresh session. Read `README.md`,
 `docs/ARCHITECTURE.md` and `AGENTS.md` too; this file is the live state.
 
-## Pending one-time laptop action (2026-12-23)
-
-The desktop switched from the revoked fine-grained GitHub PAT to the `gh`
-OAuth token (scopes `gist, read:org, repo`), saved in
-`~/.config/secrets/github_token` and backed up to the Ventoy stick at
-`Nixos Files/secrets/github_token`.
-
-The laptop still has the revoked fine-grained token locally. `restore_secrets`
-does not overwrite an existing `github_token`, so once the Ventoy stick is
-mounted run this on the laptop as `zhafrisbs`:
-
-```bash
-stick=$(ls /run/media/*/Ventoy/"Nixos Files"/secrets/github_token 2>/dev/null | head -n1)
-test -n "$stick" || { echo "Ventoy stick not mounted"; false; }
-install -d -m700 "$HOME/.config/secrets"
-install -m600 "$stick" "$HOME/.config/secrets/github_token"
-test "$(cat "$HOME/.config/secrets/github_token")" = "$(cat "$stick")" && echo "token-updated"
-GH_TOKEN="$(cat "$HOME/.config/secrets/github_token")" gh api user --jq .login
-```
-
-Expected output: `token-updated` and `zhafribs`. Open a new fish shell afterward
-so `GH_TOKEN` reloads. If `git` cannot fetch before this because the old token
-was revoked, pull publicly with `git -c credential.helper= pull --ff-only`,
-then run the block. Delete this section once the laptop token is verified.
-
 ## Snapshot
 
 - NixOS 26.11, Umbriel + Niri + Noctalia 5.8.0 and Greeter 1.7.3 from the
@@ -296,6 +271,12 @@ then run the block. Delete this section once the laptop token is verified.
 - This repo is public: never commit a token. Portable tokens live on the
   Ventoy stick at `Nixos Files/secrets/`: `github_token`,
   `tailscale_authkey`, `opencode-auth.json` and `opencode-go-usage`.
+- On 2026-12-23 the laptop re-authenticated GitHub with `gh auth login`
+  device flow (scopes `gist, read:org, repo`) after the fine-grained PAT was
+  revoked and the Ventoy stick was unavailable. The new laptop token is in
+  `~/.config/secrets/github_token` and `~/.config/gh/hosts.yml`; the Ventoy
+  copy still holds the desktop `gh` token, which remains valid, so no token
+  transfer is needed. Refresh the stick backup when convenient.
 - `activate.sh` copies missing files to `~/.config/secrets/` (mode 600) and
   refreshes `opencode-auth.json` when the stick copy changes;
   `install.sh --fresh` copies them into the new home before the first boot.
