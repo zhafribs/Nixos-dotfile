@@ -99,6 +99,11 @@ if [ -d "$dir" ] && [ "$regen" != 1 ]; then
   fi
 fi
 
+if ! set_local_username "$REPO" "$MY_USERNAME"; then
+  echo "error: invalid username '$MY_USERNAME' (letters, numbers, _ or -; max 32)" >&2
+  exit 1
+fi
+
 if [ ! -d "$dir" ] || [ "$regen" = 1 ]; then
   generate_hardware_config "$dir" "$regen"
 else

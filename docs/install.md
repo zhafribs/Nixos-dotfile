@@ -118,7 +118,7 @@ The wizard asks for:
 3. EFI partition size in MiB
 4. Swap partition size in GiB (the suggested value matches your RAM so
    hibernation works; `0` = none)
-5. Username
+5. Username (saved to `local.nix`, where hosts inherit it by default)
 6. Hostname
 7. Secure Boot (only offered when the firmware is in Setup Mode): answer `y`
    to sign Limine and boot with Secure Boot enabled

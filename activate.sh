@@ -311,6 +311,9 @@ Use --force to switch anyway, or --host <new-name> to create a separate host."
     generate_hardware_config "$host_dir" 1
   fi
 else
+  if ! set_local_username "$REPO" "$MY_USERNAME"; then
+    die "invalid username '$MY_USERNAME' (letters, numbers, _ or -; max 32)"
+  fi
   generate_hardware_config "$host_dir" 0
   write_host_default "$host_dir" "$host"
 fi
@@ -319,6 +322,11 @@ fi
 write_profile_nix "$host_dir" "$profile"
 
 echo "$host" >"$REPO/current-host"
+
+# Format generated host files so the first commit matches CI (best effort).
+if ! format_generated_host "$REPO" "$host_dir" >/dev/null 2>&1; then
+  echo "warning: could not format generated host files; run: nix fmt" >&2
+fi
 
 # A previous layout may have linked ~/.config/<app> straight to the repo.
 # Home Manager writes *through* such a link, which put store links inside the

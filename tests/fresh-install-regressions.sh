@@ -263,9 +263,62 @@ test_generated_host_uses_local_defaults() (
   source "$ROOT/scripts/lib.sh"
   DETECTED_CPU=intel DETECTED_GPU=amd DETECTED_FORM_FACTOR=desktop \
     DETECTED_PROFILE=intel-amd write_host_default "$dir" test-host
-  ! grep -qE '^[[:space:]]*(userDescription|timeZone) =' "$dir/default.nix" ||
+  ! grep -qE '^[[:space:]]*(userDescription|timeZone|username) =' "$dir/default.nix" ||
     fail "generated host overrides local.nix defaults"
-  grep -q 'username = ".*";' "$dir/default.nix" || fail "generated host lost the username"
+)
+
+test_set_local_username() (
+  local repo
+  repo="$(mktemp -d "${TMPDIR:-/tmp}/fresh-local.XXXXXX")"
+  trap 'rm -rf "$repo"' EXIT
+  # shellcheck source=scripts/lib.sh
+  source "$ROOT/scripts/lib.sh"
+  printf '{\n  username = "zhafrisbs";\n  fullName = "Someone";\n}\n' >"$repo/local.nix"
+  set_local_username "$repo" alice || fail "set_local_username failed"
+  grep -Fq 'username = "alice";' "$repo/local.nix" || fail "local.nix username was not updated"
+  grep -Fq 'fullName = "Someone";' "$repo/local.nix" || fail "local.nix lost other fields"
+  if set_local_username "$repo" root; then fail "set_local_username accepted reserved root"; fi
+)
+
+test_generated_hardware_hardens_boot() (
+  local dir
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/fresh-hw.XXXXXX")"
+  trap 'rm -rf "$dir"' EXIT
+  # shellcheck source=scripts/lib.sh
+  source "$ROOT/scripts/lib.sh"
+  sudo() {
+    cat <<'EOF'
+{ config, lib, pkgs, modulesPath, ... }:
+{
+  fileSystems."/boot" =
+    { device = "/dev/disk/by-uuid/AAAA-BBBB";
+      fsType = "vfat";
+      options = [ "fmask=0022" "dmask=0022" ];
+    };
+}
+EOF
+  }
+  generate_hardware_config "$dir" 0 >/dev/null
+  grep -Fq 'fmask=0077' "$dir/hardware-configuration.nix" || fail "generated ESP was not hardened (fmask)"
+  grep -Fq 'dmask=0077' "$dir/hardware-configuration.nix" || fail "generated ESP was not hardened (dmask)"
+  ! grep -Fq '0022' "$dir/hardware-configuration.nix" || fail "generated ESP kept 0022"
+)
+
+test_format_generated_host_targets_host_files() (
+  local repo dir
+  repo="$(mktemp -d "${TMPDIR:-/tmp}/fresh-format.XXXXXX")"
+  trap 'rm -rf "$repo"' EXIT
+  dir="$repo/hosts/test-host"
+  mkdir -p "$dir"
+  touch "$dir/hardware-configuration.nix" "$dir/profile.nix" "$dir/default.nix"
+  # shellcheck source=scripts/lib.sh
+  source "$ROOT/scripts/lib.sh"
+  nix() {
+    printf '%s\n' "$*" >"$repo/nix-args"
+  }
+  format_generated_host "$repo" "$dir" || fail "format_generated_host failed"
+  grep -Fq "fmt -- $dir/hardware-configuration.nix $dir/profile.nix $dir/default.nix" \
+    "$repo/nix-args" || fail "formatter was not given only the generated host files"
 )
 
 test_default_username_is_valid() (
@@ -288,7 +341,7 @@ test_minimal_bootstrap_host() (
   grep -Fq '    ./hardware-configuration.nix' "$f" || fail "bootstrap.nix lost hardware config import"
   grep -Fq '    ../../modules/bootstrap.nix' "$f" || fail "bootstrap.nix lost bootstrap module import"
   grep -Fq '  networking.hostName = "stage1-box";' "$f" || fail "bootstrap.nix lost hostname"
-  grep -Fq '    username = "alice";' "$f" || fail "bootstrap.nix lost username"
+  ! grep -Fq 'username =' "$f" || fail "bootstrap.nix should inherit local.username"
   grep -Fq '    boot.secureBoot = true;' "$f" || fail "bootstrap.nix lost Secure Boot flag"
 
   NEW_USER=bob NEW_HOST=stage1-bob SECURE_BOOT=0
@@ -359,6 +412,9 @@ tests=(
   test_secure_boot_verification
   test_boot_fallback_backup_and_copy_failure
   test_generated_host_uses_local_defaults
+  test_set_local_username
+  test_generated_hardware_hardens_boot
+  test_format_generated_host_targets_host_files
   test_default_username_is_valid
   test_minimal_bootstrap_host
   test_minimal_summary_mentions_mode

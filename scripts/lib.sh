@@ -365,16 +365,32 @@ ${body}
 EOF
 }
 
+set_local_username() {
+  local repo="$1" username="$2"
+  local file="$repo/local.nix"
+  valid_username "$username" || return 1
+  [ -f "$file" ] || return 1
+  local tmp
+  tmp=$(mktemp)
+  if ! sed -E "s|^([[:space:]]*username[[:space:]]*=[[:space:]]*)\"[^\"]*\";|\1\"${username}\";|" "$file" >"$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if ! cmp -s "$tmp" "$file"; then
+    cat "$tmp" >"$file" || {
+      rm -f "$tmp"
+      return 1
+    }
+  fi
+  rm -f "$tmp"
+  grep -qE "^[[:space:]]*username[[:space:]]*=[[:space:]]*\"${username}\";" "$file"
+}
+
 write_host_default() {
   local dir="$1" host="$2"
   [ -f "$dir/default.nix" ] && return 0
 
-  local username="${MY_USERNAME:-$(id -un)}"
   local hostname="${MY_HOSTNAME:-$host}"
-  if ! valid_username "$username"; then
-    echo "error: invalid username '$username' (letters, numbers, _ or -; max 32)" >&2
-    return 1
-  fi
   if ! valid_hostname "$hostname"; then
     echo "error: invalid hostname '$hostname' (letters, numbers or -; max 63)" >&2
     return 1
@@ -396,12 +412,22 @@ write_host_default() {
   system.stateVersion = "26.11";
 
   my = {
-    username = "${username}";
     gaming.enable = $gaming;
     boot.secureBoot = $(nix_bool "${MY_SECURE_BOOT:-0}");
   };
 }
 EOF
+}
+
+format_generated_host() {
+  local repo="$1" dir="$2"
+  local files=(
+    "$dir/hardware-configuration.nix"
+    "$dir/profile.nix"
+  )
+  [ -f "$dir/default.nix" ] && files+=("$dir/default.nix")
+  (cd "$repo" && NIX_CONFIG="experimental-features = nix-command flakes" \
+    nix fmt -- "${files[@]}")
 }
 
 generate_hardware_config() {
@@ -426,6 +452,12 @@ generate_hardware_config() {
     echo "Could not generate hardware-configuration.nix." >&2
     return 1
   fi
+
+  # nixos-generate-config emits a world-readable ESP; match repo hardening.
+  sed -i \
+    -e 's/fmask=0022/fmask=0077/g' \
+    -e 's/dmask=0022/dmask=0077/g' \
+    "$tmp"
 
   if [ -f "$hw" ]; then
     cp "$hw" "$hw.bak-$(date +%Y%m%d-%H%M%S)"

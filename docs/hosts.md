@@ -16,7 +16,9 @@ so it stays the canonical host for this hardware.
 
 `local.nix` holds the shared username, timezone, and Git identity. Each host
 sets its own `networking.hostName`; existing hosts keep their name, and
-`install.sh --fresh` prompts for a name on a new install.
+`install.sh --fresh` prompts for a name on a new install. The fresh wizard
+writes the chosen username into `local.nix`, so generated hosts inherit it
+through `my.username`'s default instead of hard-coding an override.
 
 The desktop uses the production NVIDIA driver with **open** kernel modules.
 The laptop uses **PRIME render offload**: Umbriel and Noctalia run on the Intel GPU,

@@ -851,7 +851,6 @@ write_minimal_host() {
   system.stateVersion = "26.11";
 
   my = {
-    username = "$NEW_USER";
     boot.secureBoot = $(nix_bool "$SECURE_BOOT");
   };
 }
