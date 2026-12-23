@@ -12,9 +12,10 @@ files = [
   "config.d/effects.toml",
   "config.d/hot-corners.toml",
   "config.d/window-rules.toml",
-  # Bundled cursor effect presets from the NixOS Umbriel module.
+  # Bundled cursor effect presets from the NixOS Umbriel module. `trail` is a
+  # local copy in effects/trail with the shader shifted to the cursor tail.
   "/run/current-system/sw/share/umbriel/effects/cursor/glow/effect.toml",
-  "/run/current-system/sw/share/umbriel/effects/cursor/trail/effect.toml",
+  "effects/trail/effect.toml",
   "/run/current-system/sw/share/umbriel/effects/cursor/trail-path/effect.toml",
 ]
 

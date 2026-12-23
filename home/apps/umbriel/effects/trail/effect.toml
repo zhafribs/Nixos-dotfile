@@ -1,0 +1,6 @@
+# Local copy of Umbriel's bundled trail preset, shifted from the pointer
+# hotspot to the cursor tail so the trail emerges from the back of the cursor.
+[effects.preset.trail]
+kind = "cursor"
+shader = "shader.glsl"
+radius = 24

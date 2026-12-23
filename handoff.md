@@ -342,8 +342,9 @@ This is the fast path for a fresh session. Read `README.md`,
   change, `sudo udevadm trigger --subsystem-match=i2c-dev` and re-login.
 - Cursor defaults to Bibata: `umbriel-settings` owns GTK settings.ini,
   xsettingsd, Umbriel `input.cursor`, `effects.cursor`, and GSettings; Niri and
-  `XCURSOR_THEME` keep the Nix defaults. Cursor effects default to the bundled
-  `trail` preset (`glow`, `trail`, `trail-path` are included).
+  `XCURSOR_THEME` keep the Nix defaults. Cursor effects default to `trail`
+  (`glow`, `trail-path` bundled; local `effects/trail` shader shifts the tail
+  from the hotspot to the cursor tail).
 - Solid `color:#...` wallpapers cannot be captured as the repo image and are
   skipped.
 - Noctalia state (`home/apps/noctalia/state/settings.toml`) is shared; stale

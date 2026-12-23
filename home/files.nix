@@ -45,6 +45,10 @@ in {
   xdg.configFile."umbriel/config.d".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d";
 
+  # Local cursor effect presets (trail shifted to start at the cursor tail).
+  xdg.configFile."umbriel/effects".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/effects";
+
   # Shared overrides from umbriel-settings (app follows symlinks when writing).
   xdg.configFile."umbriel/umbriel-settings.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/umbriel-settings.toml";

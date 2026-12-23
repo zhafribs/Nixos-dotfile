@@ -63,9 +63,11 @@ remain live-symlinked.
   `home/apps/umbriel/config.toml`, with the tables split into
   `home/apps/umbriel/config.d/`; its keymap is in
   [`docs/umbriel-keybinds.md`](umbriel-keybinds.md). Bundled cursor effect
-  presets (`glow`, `trail`, `trail-path`) are included from
-  `/run/current-system/sw/share/umbriel/effects/cursor/` and the default
-  `[effects] cursor = "trail"` lives in `config.d/effects.toml`.
+  presets (`glow`, `trail-path`) are included from
+  `/run/current-system/sw/share/umbriel/effects/cursor/`; `trail` is a local
+  copy in `home/apps/umbriel/effects/trail/` whose shader is shifted from the
+  pointer hotspot to the cursor tail. The default `[effects] cursor = "trail"`
+  lives in `config.d/effects.toml`.
 - **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
   fork of theblack-don's app) provides the GUI for Umbriel settings. Its
   window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Noctalia's
