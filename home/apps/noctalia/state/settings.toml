@@ -136,13 +136,13 @@ wallpaper_scheme = "m3-tonal-spot"
     community_ids = [ "steam", "pywalfox", "papirus-icons" ]
 
 [wallpaper.default]
-path = "/etc/wallpapers/current.jpg"
+path = "/home/zhafrisbs/Pictures/Wallpapers/catppuccin-wallpaper.png"
 
 [wallpaper.last]
-path = "/etc/wallpapers/current.jpg"
+path = "/home/zhafrisbs/Pictures/Wallpapers/catppuccin-wallpaper.png"
 
 [wallpaper.monitors.HDMI-A-1]
-path = "/etc/wallpapers/current.jpg"
+path = "/home/zhafrisbs/Pictures/Wallpapers/catppuccin-wallpaper.png"
 
 [widget.bar]
 type = "noctalia/umbriel-companion:bar"
