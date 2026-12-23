@@ -264,6 +264,13 @@ test_generated_host_uses_local_defaults() (
   grep -q 'username = ".*";' "$dir/default.nix" || fail "generated host lost the username"
 )
 
+test_default_username_is_valid() (
+  # shellcheck source=scripts/lib.sh
+  source "$ROOT/scripts/lib.sh"
+  valid_username nixos || fail "fresh-install default username 'nixos' is rejected"
+  if valid_username root; then fail "reserved username 'root' was accepted"; fi
+)
+
 tests=(
   test_decimal_answers
   test_cleanup_success_is_idempotent
@@ -274,6 +281,7 @@ tests=(
   test_secure_boot_verification
   test_boot_fallback_backup_and_copy_failure
   test_generated_host_uses_local_defaults
+  test_default_username_is_valid
 )
 for test_name in "${tests[@]}"; do
   if "$test_name"; then
