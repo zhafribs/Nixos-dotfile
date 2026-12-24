@@ -494,7 +494,19 @@ This is the fast path for a fresh session. Read `README.md`,
   watcher service was enabled and active. At `53141cb`,
   motion presets and Niri defaults reset capture the animation option list by
   value; resetting staged 11 animation removals and Apply removed only the
-  managed `animations {}` block. `drm-lease` and `max-bpc` are intentionally
+  managed `animations {}` block. On 2026-12-25 commit `96a09f7` promoted the
+  managed overrides to Nix defaults: `home/niri/settings.nix` now owns
+  `layout.always-center-single-column` and the six Niri-supported Umbriel
+  motion springs (workspace-switch 450, window-open 500, window-close 750,
+  window-movement 450, window-resize 500, overview-open-close 450; all
+  damping-ratio 1.0, epsilon 0.0001), the installed system switched to
+  `/nix/store/02hd2gjg15ffxs4zcf54jpdcwbj8jwmi-…`, and the seven matching
+  overrides were cleared from `niri-settings.kdl` (managed set empty);
+  `niri validate` passed and no system or user units failed. `/run/booted-system`
+  will sync at the next reboot. Umbriel's cursor trail, zoom style/scale,
+  windows-drag physics, border/opacity-only springs, separate overview
+  workspace curve and global smooth curve are unsupported by Niri and ignored.
+  `drm-lease` and `max-bpc` are intentionally
   omitted because Niri 26.04's `niri validate` rejects those next-release
   output keys. Interactive checks ran under live Niri with `wlrctl` plus local
   `wlrptr`/`wlrkbd` helpers (Niri 26.04 keeps the compositor keymap for `wlrctl
