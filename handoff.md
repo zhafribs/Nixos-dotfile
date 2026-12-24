@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 Repo: ~/nixos-btw
-HEAD at writing: d1a2ba0 + pending audit fixes
+HEAD at writing: f9d439a
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -186,9 +186,18 @@ This is the fast path for a fresh session. Read `README.md`,
   lock-and-suspend test entered S3, pressing power caused an unclean reboot,
   and the next boot (18:07) froze about a minute after login (18:08:25) with
   no pstore/NVRM/Xid either. User reset all BIOS RAM settings to Auto and
-  booted at 18:10. RAM instability is now the leading suspect: keep BIOS RAM
-  at Auto/XMP off, rerun MemTest86+ at that baseline, and monitor for several
-  days before pursuing the LTS kernel or older NVIDIA driver branch.
+  booted at 18:10.
+- 2026-12-24 02:30: user reports every manual RAM setting tried so far
+  crashes on wake from suspend. Testing BIOS RAM config: everything Auto
+  except DRAM Timing Mode = Link, Memory Fast Boot = No Training, and Memory
+  Fast Boot When OC Fail = Enabled (Disabled not tested). The earlier
+  MemTest86+ 4-pass result was on a baseline config and does not cover these
+  timing/training changes. RAM/BIOS memory instability is the leading suspect.
+  GitHub reports corrected and closed: noctalia-dev/umbriel#1333 (retitled,
+  closed as not planned), NVIDIA/open-gpu-kernel-modules#1691 (closed as not
+  planned), and local #1 (closed as completed, mitigated by Noctalia's
+  Restart=always service). Monitor suspend/resume and idle uptime before
+  calling the RAM config stable.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
