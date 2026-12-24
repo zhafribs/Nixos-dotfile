@@ -15,11 +15,8 @@
   config = lib.mkIf config.my.compositors.umbriel.enable {
     programs.umbriel.enable = true;
     # Flake input: uses its upstream nixpkgs so the Noctalia cache matches.
-    # Local patch: sloppy hover refocus after focus keybinds and layout moves.
     programs.umbriel.package =
-      umbriel.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-        patches = (old.patches or []) ++ [../../patches/umbriel-sloppy-hover-focus.patch];
-      });
+      umbriel.packages.${pkgs.stdenv.hostPlatform.system}.default;
     programs.umbriel.portalPackage =
       umbriel.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-umbriel;
 

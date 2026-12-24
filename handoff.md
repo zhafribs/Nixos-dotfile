@@ -456,14 +456,12 @@ This is the fast path for a fresh session. Read `README.md`,
   `home/apps/umbriel/config.d/`, both symlinked under
   `~/.config/umbriel/` by `home/files.nix`. It starts Noctalia and the tray
   apps, and ports the Niri keymap and window rules.
-- Local patch `patches/umbriel-sloppy-hover-focus.patch` (applied in
-  `modules/compositors/umbriel.nix` via `overrideAttrs`) fixes `sloppy`
-  hover focus after keybind focus changes (`Mod+Left/Right`, `Mod+Wheel`) and
-  layout moves: the next pointer motion refocuses the hovered window even inside
-  the same window, invalidation is kept until layout animation settles, and
-  vertical moves/swaps/column-first-last arm it. It changes the Umbriel
-  derivation, so Umbriel compiles locally instead of using the upstream binary
-  cache until upstream ships an equivalent fix (upstream issue #1358).
+- Upstream issue #1358 proposes a fix for `sloppy` hover focus gaps (keybind
+  focus staying inside the same window, missing invalidation on vertical
+  moves/swaps/column-first-last, and invalidation consumed during layout
+  animation). The local patch was dropped after proposing it upstream in commit
+  `49953ad`; Umbriel uses the upstream binary cache again until upstream ships
+  an equivalent fix.
 - `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
   installed from the flake input at commit `43bd487`. Its Keybinds editor is
   intentionally removed: keybinds stay Nix-owned in
