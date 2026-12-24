@@ -5,14 +5,38 @@ curve = "smooth"
 
 [animation.windows_drag]
 physics = true
+stiffness = 44.0
+damping = 8.0
+coupling = 140.0
+pointer_response = 1.2
+max_displacement_px = 120.0
 
 [animation.windows_in]
-curve = "easein"
-duration_ms = 350
-scale = 0.8
+curve = "spring:1,500"
+scale = 0.9
 style = "zoom"
 
 [animation.windows_out]
-curve = "easeout"
-duration_ms = 350
+curve = "spring:1,750"
+scale = 0.9
 style = "zoom"
+
+[animation.windows_move]
+curve = "spring:1,450"
+
+[animation.windows_resize]
+curve = "spring:1,500"
+
+[animation.windows_opacity]
+curve = "spring:1,500"
+
+[animation.workspaces]
+curve = "spring:1,450"
+style = "slide"
+
+[animation.overview]
+curve = "spring:1,450"
+workspace_curve = "spring:1,600"
+
+[animation.border]
+curve = "spring:1,500"
