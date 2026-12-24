@@ -1,5 +1,5 @@
 # Window, workspace, and drag motion. These are the tuned defaults; use
-# Umbriel Settings (Advanced) for per-event raw curves or drag tuning.
+# Umbriel Settings (Advanced) for per-event curves or drag tuning.
 [animation]
 curve = "smooth"
 

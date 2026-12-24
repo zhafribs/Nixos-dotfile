@@ -75,7 +75,11 @@ remain live-symlinked.
   Go back), pending edits survive closing through drafts and Apply opens a
   review screen first, and Rules & Devices / Backups pages cover layer rules,
   scratchpads, input devices, security rules, environment variables and
-  timestamped backup restore/delete. Window Rules and Displays refresh live from `umbriel
+  timestamped backup restore/delete. Animations has structured **Spring**
+  (Damping/Stiffness) and **Cubic Bézier** (x1 y1 x2 y2) curve editors in
+  Advanced, lists named `animation.springs.*`/`animation.beziers.*` presets,
+  and keeps the preset list and raw **Custom…** fallback. Window Rules and
+  Displays refresh live from `umbriel
   outputs`/`umbriel windows` and can pick the focused window or layer
   surfaces. Noctalia's
   built-in `umbriel` template is enabled, so Umbriel's colors follow Noctalia's
