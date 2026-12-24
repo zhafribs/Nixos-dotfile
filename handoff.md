@@ -226,7 +226,7 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### PhoneBox
 
-- Agent 0.12.0 pinned in `pkgs/phonebox-agent`; `update` runs
+- Agent 0.13.0 pinned in `pkgs/phonebox-agent`; `update` runs
   `scripts/repo/update-phonebox.sh`.
 - Service `phonebox.service` from `home/phonebox.nix`; its PATH includes the
   Home Manager profile (fzf/opencode fix) and its `ExecStart` loads `GH_TOKEN`

@@ -20,11 +20,11 @@
 }:
 stdenv.mkDerivation rec {
   pname = "mailcraft";
-  version = "0.18.0";
+  version = "0.19.0";
 
   src = fetchurl {
     url = "https://github.com/UCSLabs/mailcraft/releases/download/v${version}/mailcraft-${version}-linux-x86_64.deb";
-    hash = "sha256-qptN+ZDhivRUV+xN9AWaylBRPSyEtmfkrPfHP5u10jE=";
+    hash = "sha256-JPRgd5nt0YI06ReB3MZPZ09nNOHZjU4i74y0wruTEQM=";
   };
 
   nativeBuildInputs = [
