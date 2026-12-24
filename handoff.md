@@ -452,7 +452,7 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`. At commit `aa5ee7c` it
+  shared `outputs.local.toml` via `niri-output-save`. At commit `53141cb` it
   matches Umbriel Settings' structure: grouped sidebar, overview dashboard
   (status cards, config locations, outputs, build details), page/section search
   with pinned shortcut pills, colourable schema controls with multiline KDL
@@ -467,6 +467,13 @@ This is the fast path for a fresh session. Read `README.md`,
   drafts, review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every
   1.5 s, and the **Backups** page. Ctrl+R reloads and Ctrl+F focuses search;
   trial tokens, drafts and backups live under `$XDG_STATE_HOME/niri-settings/`.
+  At `53141cb`, motion presets and Niri defaults reset capture the animation
+  option list by value; resetting staged 11 animation removals and Apply
+  removed only the managed `animations {}` block. Interactive checks ran under
+  live Niri with `wlrctl` plus local `wlrptr`/`wlrkbd` helpers (Niri 26.04 keeps
+  the compositor keymap for `wlrctl keyboard type`), and a temporary fake-Niri
+  config exercised search, display drag/trial, keybind add, autostart, window
+  rule and gesture apply, and animation reset.
 - Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
   the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
   CI-tested branch), not from nixpkgs 26.11. It keeps its upstream nixpkgs (no
