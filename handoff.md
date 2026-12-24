@@ -551,7 +551,8 @@ This is the fast path for a fresh session. Read `README.md`,
   Its Animations Advanced curves now have structured Spring (Damping
   0.01–5/Stiffness 1–10000) and Cubic Bézier (x1 y1 x2 y2) editors, list
   named `animation.springs.*`/`animation.beziers.*` presets, and keep the
-  preset list and raw Custom… fallback. Its Cursors
+  preset list and raw Custom… fallback. Activated on 2026-12-25 in system
+  `lv9b41cw…` with no failed units. Its Cursors
   page has a
   Cursor effect dropdown (`Off`, `glow`, `trail`, `trail-path`, plus custom
   cursor presets/pools from `umbriel effects --json`) that writes
