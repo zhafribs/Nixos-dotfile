@@ -452,15 +452,21 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`. At commit `a63025d` it
-  also has display **Try** with a detached 30 s automatic rollback (Keep /
-  Go back, restricted to pending `display.*` edits), persistent unsaved drafts,
-  review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every 1.5 s,
-  a **Backups** page (restore reloads Niri and re-syncs shared outputs for
-  `outputs.kdl`; two-step delete), and a Keybinds header button that opens
-  `~/.config/niri/binds.kdl` through GIO. Keybind add/edit/remove stages into
-  the pending review; Ctrl+R reloads and Ctrl+F focuses search; trial tokens,
-  drafts and backups live under `$XDG_STATE_HOME/niri-settings/`.
+  shared `outputs.local.toml` via `niri-output-save`. At commit `aa5ee7c` it
+  matches Umbriel Settings' structure: grouped sidebar, overview dashboard
+  (status cards, config locations, outputs, build details), page/section search
+  with pinned shortcut pills, colourable schema controls with multiline KDL
+  editors and advanced details, a draggable display arrangement canvas with
+  snapping and per-output cards (Auto max mode, scale, rotation, position,
+  focus-at-startup), visual clickable hot corners, animation motion presets
+  with per-animation duration/curve editors, card-based keybind editing (chord
+  badges, inline edit card, staged add/remove, search, GIO file button),
+  tabbed Window/Layer/Workspace rule block editors with inherited-rule copy,
+  and an Autostart list editor for commands and shell commands. It also keeps
+  display **Try** with detached 30 s rollback (Keep / Go back), persisted
+  drafts, review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every
+  1.5 s, and the **Backups** page. Ctrl+R reloads and Ctrl+F focuses search;
+  trial tokens, drafts and backups live under `$XDG_STATE_HOME/niri-settings/`.
 - Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
   the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
   CI-tested branch), not from nixpkgs 26.11. It keeps its upstream nixpkgs (no

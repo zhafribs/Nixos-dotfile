@@ -107,16 +107,24 @@ remain live-symlinked.
   Autostart, and Rules & KDL pages show the active entries from `config.kdl`
   before the managed override editors. Keybinds are editable in
   `~/.config/niri/binds.kdl` (seeded once from `home/niri/binds/*.nix`, then
-  read/written by Niri Settings; search, edit the action, remove, or stage a
-  new bind into the review); startup commands and window/layer rules stay
-  read-only when they come from the Nix-rendered config. Display changes have
-  a **Try** mode with a detached 30 s automatic rollback (Keep / Go back,
-  display-only pending edits), drafts survive closing, Apply opens a review
-  screen (also Ctrl+S), Displays and Keybinds refresh live every 1.5 s, the
-  **Backups** page restores/deletes timestamped snapshots, and the Keybinds
-  header button opens `binds.kdl` through GIO. Its
-  colors use the separate `niri_settings` Noctalia user template rendered to
-  `~/.config/niri/noctalia-palette.json`; Displays
+  read/written by Niri Settings; grouped chord-badge cards, search, inline edit
+  card, staged add/remove into the review); startup commands are edited as
+  managed command/shell lists with drag reorder, delete and add inputs, while
+  inherited commands stay read-only. Rules & KDL has Window/Layer/Workspace
+  tabs with managed block cards (multiline KDL editor, duplicate, reorder,
+  delete) and inherited config.kdl rules with Copy to managed. The app now
+  mirrors Umbriel Settings' structure: grouped sidebar, Overview dashboard,
+  page/section search with pinned shortcut pills, advanced details, color
+  swatches, multiline KDL editors, a draggable display arrangement canvas with
+  snapping and per-output cards (Auto max, scale, rotation, position,
+  focus-at-startup), a visual hot-corners preview, and animation motion presets
+  with per-animation duration/curve editors. Display changes have a **Try**
+  mode with a detached 30 s automatic rollback (Keep / Go back, display-only
+  pending edits), drafts survive closing, Apply opens a review screen (also
+  Ctrl+S), Displays and Keybinds refresh live every 1.5 s, the **Backups** page
+  restores/deletes timestamped snapshots, and the Keybinds file button opens
+  `binds.kdl` through GIO. Its colors use the separate `niri_settings` Noctalia
+  user template rendered to `~/.config/niri/noctalia-palette.json`; Displays
   writes `~/.config/niri/outputs.kdl`.
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch)
   managed by the upstream Home Manager module, which validates `config.toml`
