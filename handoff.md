@@ -1,8 +1,8 @@
 # Handoff
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 Repo: ~/nixos-btw
-HEAD at writing: f9d439a
+HEAD at writing: 55c8954
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -198,6 +198,12 @@ This is the fast path for a fresh session. Read `README.md`,
   planned), and local #1 (closed as completed, mitigated by Noctalia's
   Restart=always service). Monitor suspend/resume and idle uptime before
   calling the RAM config stable.
+- 2026-12-25 04:38-06:08: 2-stick RAM stress passed: stressapptest
+  (20 GB, 1 h) reported 0 errors / 0 hardware incidents, and stress-ng
+  (`--vm 8 --vm-bytes 16G --verify`, 30 min) reported 0 failures. No
+  MCE/EDAC/OOM in the kernel journal. Logs are in
+  `~/ramtest/2stick-20261225-043812/`. Still pending: suspend/resume
+  cycling, mprime, and one-stick-at-a-time isolation.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
