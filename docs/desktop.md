@@ -163,10 +163,18 @@ remain live-symlinked.
   [docs/rustdesk.md](rustdesk.md).
 
 The niri config is generated from `home/niri/*.nix`: `settings.nix` (input,
-output, layout, autostart), `binds/` (keybinds as data), and `rules.nix`
-(window/layer rules). Home Manager renders them to `~/.config/niri/config.kdl`.
-Edit the `.nix` files and rebuild; `home/apps/niri/noctalia.kdl` stays a live
-symlink because Noctalia rewrites the palette and theme values.
+output, layout, motion defaults, autostart), `binds/` (keybinds as data), and
+`rules.nix` (window/layer rules). Home Manager renders them to
+`~/.config/niri/config.kdl`. `settings.nix` owns
+`layout.always-center-single-column` and the Niri-supported Umbriel motion
+springs (workspace-switch, window-open, window-close, window-movement,
+window-resize, overview-open-close; all damping-ratio 1.0, epsilon 0.0001),
+which `niri-settings` layers overrides on top of. Umbriel's cursor trail,
+window-open zoom style/scale, windows-drag physics, border/opacity-only
+springs, separate overview workspace curve and global smooth curve have no
+Niri equivalent and are ignored. Edit the `.nix` files and rebuild;
+`home/apps/niri/noctalia.kdl` stays a live symlink because Noctalia rewrites
+the palette and theme values.
 
 `Mod+Ctrl+D` spawns Discord on the current workspace.
 

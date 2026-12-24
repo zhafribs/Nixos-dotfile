@@ -47,6 +47,7 @@ in ''
   layout {
       gaps 8
       center-focused-column "never"
+      always-center-single-column
 
       preset-column-widths {
           proportion 0.33333
@@ -70,6 +71,28 @@ in ''
           spread 5
           offset x=0 y=5
           color "#0007"
+      }
+  }
+
+  // Motion defaults ported from Umbriel (Niri-supported subset).
+  animations {
+      workspace-switch {
+          spring damping-ratio=1.0 stiffness=450 epsilon=0.0001
+      }
+      window-open {
+          spring damping-ratio=1.0 stiffness=500 epsilon=0.0001
+      }
+      window-close {
+          spring damping-ratio=1.0 stiffness=750 epsilon=0.0001
+      }
+      window-movement {
+          spring damping-ratio=1.0 stiffness=450 epsilon=0.0001
+      }
+      window-resize {
+          spring damping-ratio=1.0 stiffness=500 epsilon=0.0001
+      }
+      overview-open-close {
+          spring damping-ratio=1.0 stiffness=450 epsilon=0.0001
       }
   }
 
