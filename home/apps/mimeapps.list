@@ -1,9 +1,11 @@
 [Added Associations]
+application/toml=org.gnome.TextEditor.desktop;
 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop;ai.storyteller.gridcraft.desktop
 application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffice-desktopeditors.desktop;ai.storyteller.wordcraft.desktop
 text/plain=org.gnome.TextEditor.desktop;
 
 [Default Applications]
+application/toml=org.gnome.TextEditor.desktop
 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=onlyoffice-desktopeditors.desktop
 application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffice-desktopeditors.desktop
 audio/flac=mpv.desktop
