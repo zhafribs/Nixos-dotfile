@@ -56,17 +56,5 @@ in {
 
     # Steam Controller udev rules; harmless without one.
     hardware.steam-hardware.enable = true;
-
-    # Game library drive: any partition labelled "games" mounts where Steam
-    # and udisks expect it. No UUID, nofail + automount so hosts without the
-    # drive still boot.
-    fileSystems."/run/media/${config.my.username}/games" = {
-      label = "games";
-      fsType = "auto";
-      options = ["nofail" "x-systemd.automount" "x-systemd.device-timeout=5"];
-    };
-    systemd.tmpfiles.rules = [
-      "d /run/media/${config.my.username}/games 0755 root root -"
-    ];
   };
 }

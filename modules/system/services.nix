@@ -10,6 +10,18 @@
     services.hardware.bolt.enable = true;
     services.udisks2.enable = true;
 
+    # Let the active local desktop user mount extra internal filesystems via
+    # UDisks/udiskie without a polkit prompt; removable media already uses the
+    # active-user action.
+    security.polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if (action.id == "org.freedesktop.udisks2.filesystem-mount-system" &&
+            subject.local && subject.active && subject.user == ${builtins.toJSON config.my.username}) {
+          return polkit.Result.YES;
+        }
+      });
+    '';
+
     services.avahi = {
       enable = true;
       nssmdns4 = true;

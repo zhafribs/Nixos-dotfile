@@ -383,11 +383,14 @@ On hybrid laptops Steam is wrapped with the PRIME offload variables, so the
 client and every game it launches use the discrete GPU. On machines without
 PRIME the wrapper is a no-op.
 
-A game library partition labelled `games` (any filesystem, no UUID needed) is
-auto-mounted at `/run/media/<username>/games` where Steam expects it. The
-mount is `nofail` and `x-systemd.automount`, so hosts without the drive still
-boot and other users only need to label their own partition `games` and add
-`SteamLibrary` in Steam.
+Unmounted internal filesystems are auto-mounted at login and on hotplug by
+`udiskie`/UDisks at `/run/media/<username>/<label>` (or the filesystem UUID
+when unlabeled); a polkit rule lets the active local user mount
+system-internal filesystems without a prompt. UDisks-ignored partitions (ESP,
+recovery, RAID/LVM), LUKS, and NTFS/HFS filesystems are skipped by default to
+avoid dual-boot/hibernation mount errors. Removable media keeps udiskie's
+normal automount. The current drive labelled `games` therefore still lands at
+`/run/media/<username>/games`, where Steam keeps its `SteamLibrary`.
 
 HDR is auto-detected at login by `hdr-env`: it checks the monitor EDID on
 AMD/Intel, or the NVIDIA HDR static metadata property when sysfs EDID is

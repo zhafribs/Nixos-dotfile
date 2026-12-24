@@ -314,6 +314,33 @@ in {
 
   services.udiskie = {
     enable = true;
-    settings.program_options.file_manager = "${pkgs.luciole}/bin/luciole";
+    settings = {
+      program_options.file_manager = "${pkgs.luciole}/bin/luciole";
+      device_config = [
+        # Never auto-mount encrypted disks or filesystems that commonly fail
+        # on a hibernated/dirty Windows or macOS drive.
+        {
+          is_crypto = true;
+          ignore = true;
+        }
+        {
+          id_type = ["ntfs" "ntfs3" "hfs" "hfsplus"];
+          ignore = true;
+        }
+        # Auto-mount any unmounted internal filesystem that UDisks did not mark
+        # ignored (ESP/recovery/RAID/LVM/swap stay excluded); removable media
+        # keeps udiskie's normal automount handling.
+        {
+          is_systeminternal = true;
+          is_filesystem = true;
+          id_usage = "filesystem";
+          is_crypto = false;
+          is_ignored = false;
+          is_mounted = false;
+          ignore = false;
+          automount = true;
+        }
+      ];
+    };
   };
 }

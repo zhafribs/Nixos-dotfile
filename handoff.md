@@ -218,11 +218,18 @@ This is the fast path for a fresh session. Read `README.md`,
 
 ### Game library drive
 
-- `modules/gaming/steam.nix` mounts any partition labelled `games` at
-  `/run/media/<username>/games` with `nofail` and `x-systemd.automount`.
-  No disk UUID is hardcoded, so the public config works with any user's drive;
-  machines without the partition still boot. The desktop's `sda1` is labelled
-  `games` and its Steam library is `/run/media/zhafrisbs/games/SteamLibrary`.
+- Auto-mount is generic through UDisks/`udiskie` (`home/cli.nix` plus the
+  polkit rule in `modules/system/services.nix`): unmounted internal filesystems
+  mount at login and hotplug under `/run/media/<user>/<label or UUID>`. LUKS,
+  swap, ESP/recovery/RAID/LVM (UDisks-ignored), and NTFS/HFS filesystems are
+  skipped by default; `modules/gaming/steam.nix` only configures
+  Steam/Gamescope. No label, UUID, or host path is hardcoded, so any user's
+  extra drive works. The desktop's `sda1` is labelled `games`, so UDisks still
+  mounts it at `/run/media/zhafrisbs/games` where Steam expects
+  `SteamLibrary`. Activated on the desktop 2026-12-25 (`kgkb3v6...`): in the
+  current boot the stale root-owned `/run/media/zhafrisbs/games` directory
+  from the old tmpfiles rule made UDisks choose `/run/media/zhafrisbs/games1`;
+  a reboot clears `/run` so it should use `games`.
 
 ### PhoneBox
 
@@ -764,6 +771,11 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- After the next reboot (2026-12-25 rebuild already active), confirm
+  `udiskie`/UDisks mounts the labelled `games` partition at
+  `/run/media/zhafrisbs/games` (not `games1`; no fstab entry), LUKS and
+  NTFS/HFS partitions are skipped, and no user service errors; then confirm a
+  hotplug drive mounts automatically.
 - After the next rebuild, verify the keybind cheatsheets in both sessions:
   Niri's bar widget/`Mod+Shift+Slash` shows the live `~/.config/niri/config.kdl`
   (`binds.kdl` edits appear), and an Umbriel login shows
