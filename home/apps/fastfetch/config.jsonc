@@ -20,7 +20,7 @@
         "break",
         {
             "type": "title",
-            "format": "\u001b[1;32mnixos\u001b[0m\u001b[90m@\u001b[0m\u001b[1;35mlocalhost\u001b[0m"
+            "format": "\u001b[1;32m{user-name}\u001b[0m\u001b[90m@\u001b[0m\u001b[1;35m{host-name}\u001b[0m"
         },
         "break",
         {
