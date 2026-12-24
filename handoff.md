@@ -470,9 +470,15 @@ This is the fast path for a fresh session. Read `README.md`,
   `49953ad`; Umbriel uses the upstream binary cache again until upstream ships
   an equivalent fix.
 - `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
-  installed from the flake input at commit `43bd487`. Its Keybinds editor is
+  installed from the flake input at commit `6f1c4a7`. Its Keybinds editor is
   intentionally removed: keybinds stay Nix-owned in
-  `config.d/keybinds.toml`; all other pages remain. Its Cursors page now has a
+  `config.d/keybinds.toml`; all other pages remain. It adds display **Try**
+  with a detached 30 s automatic rollback, persistent unsaved drafts and a
+  review screen before Apply, live picks/refresh through `umbriel outputs`,
+  `umbriel windows`, `umbriel focused-window` and `umbriel layers`, a
+  **Rules & Devices** page for managed layer rules, scratchpads, input devices,
+  security rules and environment variables, and a **Backups** page for restore/delete. Its Cursors
+  page has a
   Cursor effect dropdown (`Off`, `glow`, `trail`, `trail-path`, plus custom
   cursor presets/pools from `umbriel effects --json`) that writes
   `[effects] cursor` to `umbriel-settings.toml`. Shared overrides are symlinked from

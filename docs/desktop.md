@@ -70,7 +70,14 @@ remain live-symlinked.
   lives in `config.d/effects.toml`.
 - **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
   fork of theblack-don's app) provides the GUI for Umbriel settings. Its
-  window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Noctalia's
+  window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Display
+  changes have a **Try** mode with a detached 30 s automatic rollback (Keep /
+  Go back), pending edits survive closing through drafts and Apply opens a
+  review screen first, and Rules & Devices / Backups pages cover layer rules,
+  scratchpads, input devices, security rules, environment variables and
+  timestamped backup restore/delete. Window Rules and Displays refresh live from `umbriel
+  outputs`/`umbriel windows` and can pick the focused window or layer
+  surfaces. Noctalia's
   built-in `umbriel` template is enabled, so Umbriel's colors follow Noctalia's
   wallpaper palette; the `umbriel_settings` user template renders Noctalia's
   full palette to `~/.config/umbriel/noctalia-palette.json`, which Umbriel
