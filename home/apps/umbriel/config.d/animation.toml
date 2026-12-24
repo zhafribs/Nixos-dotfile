@@ -9,7 +9,8 @@ physics = true
 [animation.windows_in]
 curve = "easein"
 duration_ms = 350
-style = "fade"
+scale = 0.8
+style = "zoom"
 
 [animation.windows_out]
 curve = "easeout"
