@@ -1,0 +1,96 @@
+--- a/src/input/cursor.cpp
++++ b/src/input/cursor.cpp
+@@ -1573,13 +1573,16 @@
+     const bool always = config().input.focus.followsMouse == FollowsMouse::Always;
+     const bool layoutMoving =
+         (workspace != nullptr && workspace->layoutMotionActive()) || m_server->gestures()->movingContent();
+-    // Consume the invalidation only after every hover-focus eligibility gate. PointerHover never arms it, so layout
+-    // motion caused by this focus cannot turn into another focus on the next input event. Sloppy hover refreshes only
+-    // when the scene put another window under the pointer: focus given to a window elsewhere stays while the pointer
+-    // remains over the window it was already on. Always hover refocuses on any motion while the layout is at rest.
+-    const bool invalidated = std::exchange(m_hoverFocusInvalidated, false);
++    // Consume the one-shot invalidation only once layout motion has settled; consuming it
++    // over the old scene loses the refresh when the new window arrives under the pointer.
++    // In sloppy mode, a keybind focus change is also handed back to the hovered view on
++    // the next pointer motion, even when the pointer stayed inside the same window.
++    const bool invalidated = m_hoverFocusInvalidated && !layoutMoving;
++    if (invalidated) {
++      m_hoverFocusInvalidated = false;
++    }
+     const View* lastHovered = std::exchange(m_hoverView, view);
+-    const bool refocus = always ? !layoutMoving : (scrollRefocus || invalidated) && view != lastHovered;
++    const bool refocus = always ? !layoutMoving : invalidated || (scrollRefocus && view != lastHovered);
+     bool entered = refocus && !hoverKeepsFocus(*view, scrollRefocus);
+     // Nothing changed the scene since `view` was found, so the old position only matters when the pointer moved.
+     if (!entered && (oldX != m_cursor->x || oldY != m_cursor->y)) {
+--- a/src/server/actions.cpp
++++ b/src/server/actions.cpp
+@@ -1195,7 +1195,7 @@
+     bool actionMoveColumnFirst(Server& server, const Keybind& /*bind*/, std::string* /*error*/) {
+       if (Workspace* workspace = windowActionWorkspace(server)) {
+         const FocusedMove move = beginFocusedMove(server);
+-        workspace->moveFocusedColumnFirst();
++        invalidateHoverFocusAfterSceneChange(server, workspace->moveFocusedColumnFirst());
+         finishFocusedMove(server, move);
+       }
+       return true;
+@@ -1204,7 +1204,7 @@
+     bool actionMoveColumnLast(Server& server, const Keybind& /*bind*/, std::string* /*error*/) {
+       if (Workspace* workspace = windowActionWorkspace(server)) {
+         const FocusedMove move = beginFocusedMove(server);
+-        workspace->moveFocusedColumnLast();
++        invalidateHoverFocusAfterSceneChange(server, workspace->moveFocusedColumnLast());
+         finishFocusedMove(server, move);
+       }
+       return true;
+@@ -1218,6 +1218,7 @@
+         const bool moved = focused != nullptr && focused->floating() ? workspace->moveFocusedHorizontal(Direction)
+                                                                      : workspace->moveFocusedColumn(Direction);
+         if (moved) {
++          invalidateHoverFocusAfterSceneChange(server, true);
+           finishFocusedMove(server, move);
+           return true;
+         }
+@@ -1234,6 +1235,7 @@
+       const FocusedMove move = beginFocusedMove(server);
+       if (Workspace* workspace = windowActionWorkspace(server);
+           workspace != nullptr && workspace->moveFocusedVertical(Direction)) {
++        invalidateHoverFocusAfterSceneChange(server, true);
+         finishFocusedMove(server, move);
+         return true;
+       }
+@@ -1246,7 +1248,7 @@
+     template <int Direction> bool actionMoveVertical(Server& server, const Keybind& /*bind*/, std::string* /*error*/) {
+       if (Workspace* workspace = windowActionWorkspace(server)) {
+         const FocusedMove move = beginFocusedMove(server);
+-        workspace->moveFocusedVertical(Direction);
++        invalidateHoverFocusAfterSceneChange(server, workspace->moveFocusedVertical(Direction));
+         finishFocusedMove(server, move);
+       }
+       return true;
+@@ -1282,6 +1284,7 @@
+       const FocusedMove move = beginFocusedMove(server);
+       Workspace* source = windowActionWorkspace(server);
+       if (source != nullptr && source->moveFocusedVertical(Direction)) {
++        invalidateHoverFocusAfterSceneChange(server, true);
+         finishFocusedMove(server, move);
+       } else if (source != nullptr) {
+         Workspace* origin = inventoryWorkspace(*source);
+@@ -1554,7 +1557,7 @@
+     template <int Direction> bool actionSwapCycle(Server& server, const Keybind& /*bind*/, std::string* /*error*/) {
+       if (Workspace* workspace = windowActionWorkspace(server)) {
+         const FocusedMove move = beginFocusedMove(server);
+-        workspace->swapFocusedInCycle(Direction);
++        invalidateHoverFocusAfterSceneChange(server, workspace->swapFocusedInCycle(Direction));
+         finishFocusedMove(server, move);
+       }
+       return true;
+@@ -1564,7 +1567,7 @@
+     bool actionSwapDirectional(Server& server, const Keybind& /*bind*/, std::string* /*error*/) {
+       if (Workspace* workspace = windowActionWorkspace(server)) {
+         const FocusedMove move = beginFocusedMove(server);
+-        workspace->swapFocusedInDirection(Horizontal, Direction);
++        invalidateHoverFocusAfterSceneChange(server, workspace->swapFocusedInDirection(Horizontal, Direction));
+         finishFocusedMove(server, move);
+       }
+       return true;
