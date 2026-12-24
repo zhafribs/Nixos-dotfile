@@ -463,7 +463,7 @@ This is the fast path for a fresh session. Read `README.md`,
   the same window, invalidation is kept until layout animation settles, and
   vertical moves/swaps/column-first-last arm it. It changes the Umbriel
   derivation, so Umbriel compiles locally instead of using the upstream binary
-  cache until upstream ships an equivalent fix.
+  cache until upstream ships an equivalent fix (upstream issue #1358).
 - `umbriel-settings` (zhafribs fork of theblack-don/umbriel-settings) is
   installed from the flake input at commit `43bd487`. Its Keybinds editor is
   intentionally removed: keybinds stay Nix-owned in
