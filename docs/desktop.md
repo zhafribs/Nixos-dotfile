@@ -262,6 +262,10 @@ layer**. The full map, wheel pairs and unbound actions are in
 Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`);
 Noctalia's `soul/umbriel-keybinds` plugin provides the keybind bar widget and
 the `Mod+Shift+Slash` panel, reading the live Umbriel config and includes.
+In the Niri session, config.toml includes `sessions/${XDG_CURRENT_DESKTOP}.toml`
+so the bar widget becomes `kenn/keybind-cheatsheet:keybinds` and
+`Mod+Shift+Slash` opens `kenn/keybind-cheatsheet:cheatsheet`, reading the live
+`~/.config/niri/config.kdl` (including `binds.kdl` and `niri-settings.kdl`).
 
 Power: Noctalia locks at 5 minutes and does not suspend on idle. Closing the
 lid suspends (ignored while docked); a short power-button press suspends and

@@ -103,10 +103,13 @@ cursor warping, use `warp-mouse-to-focus mode="center-xy"` instead of plain
 | MateusAquino/nixconf | `blackbartblues/keymap` Noctalia panel on `F1`, plus per-bind overlay titles |
 | Mohamed-Badry/nixos-dotfiles | `kenn/keybind-cheatsheet` Noctalia panel (Niri-only parser) |
 
-This repo uses the maintained `soul/umbriel-keybinds` community Noctalia plugin,
-which reads the live `~/.config/umbriel/config.toml` and its includes
-(`scan_includes = true`), so the panel follows Umbriel's actual keymap and
-Umbriel Settings groups. The `# Umbriel Config GUI keybind groups:` marker in
+This repo uses `kenn/keybind-cheatsheet` for Niri (reads the live
+`~/.config/niri/config.kdl` and its includes) and the maintained
+`soul/umbriel-keybinds` community Noctalia plugin for Umbriel (reads the live
+`~/.config/umbriel/config.toml` and its includes with `scan_includes = true`),
+so each session's panel follows its own keymap and Umbriel Settings groups.
+Noctalia picks the bar widget from `sessions/${XDG_CURRENT_DESKTOP}.toml`.
+The `# Umbriel Config GUI keybind groups:` marker in
 `home/apps/umbriel/config.toml` carries the group/order mapping; keep it in
 sync with `config.d/keybinds.toml`. The native niri overlay is still available
 through `niri msg action show-hotkey-overlay` if you want a no-plugin fallback.

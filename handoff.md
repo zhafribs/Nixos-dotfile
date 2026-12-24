@@ -569,14 +569,20 @@ This is the fast path for a fresh session. Read `README.md`,
 - `docs/umbriel-keybinds.md` is the current Umbriel keymap and lists where the
   Niri bindings differ or omit unsupported actions. `docs/ARCHITECTURE.md`
   points here.
-- Noctalia's cheatsheet is the pinned community plugin
-  `soul/umbriel-keybinds` (copied into the local plugin dir by
-  `home/noctalia-plugins.nix`); it reads
-  `~/.config/umbriel/config.toml` with `scan_includes = true`, so it follows
-  `config.d/keybinds.toml`. The `# Umbriel Config GUI keybind groups:` marker
-  in `home/apps/umbriel/config.toml` carries the group/order mapping and must
-  be updated when moving binds between groups. `~/.config/niri/binds.kdl` is
-  reseeded if missing or empty.
+- Noctalia's cheatsheet uses two pinned community plugins: in Niri,
+  `kenn/keybind-cheatsheet` (patched locally in `home/noctalia-plugins.nix`
+  for Niri `optional=true` includes) reads
+  `~/.config/niri/config.kdl` and its includes (`binds.kdl`,
+  `niri-settings.kdl`); in Umbriel, `soul/umbriel-keybinds` reads
+  `~/.config/umbriel/config.toml` with `scan_includes = true`, following
+  `config.d/keybinds.toml`. `config.toml` includes
+  `sessions/${XDG_CURRENT_DESKTOP}.toml` to select the bar widget (fallback
+  `sessions/.toml` is Umbriel), and `widget.keybinds` must stay out of
+  `state/settings.toml` so the session include wins. The `# Umbriel Config GUI
+  keybind groups:` marker in `home/apps/umbriel/config.toml` carries the
+  group/order mapping and must be updated when moving binds between groups.
+  `~/.config/niri/binds.kdl` is reseeded if missing or empty and migrates the
+  old Umbriel-cheatsheet shortcut to `kenn/keybind-cheatsheet`.
 - Validate with `umbriel config validate -c home/apps/umbriel/config.toml`;
   reload normal rules with `umbriel msg config-reload`; autostart and
   `[[workspace]]` changes need a session restart.
@@ -737,6 +743,11 @@ bash -n activate.sh scripts/*.sh
 
 ## Pending checks
 
+- After the next rebuild, verify the keybind cheatsheets in both sessions:
+  Niri's bar widget/`Mod+Shift+Slash` shows the live `~/.config/niri/config.kdl`
+  (`binds.kdl` edits appear), and an Umbriel login shows
+  `soul/umbriel-keybinds` reading `config.d/keybinds.toml`. Confirm the Niri
+  panel stays responsive on the laptop (no PTI budget patch restored yet).
 - After the next rebuild + `umbriel msg config-reload`, open Luciole and verify
   it opens at the middle 0.5 scrolling extent, and that a file picker opens
   floating centered at 50% × 70% in list view, no preview, last folder.
