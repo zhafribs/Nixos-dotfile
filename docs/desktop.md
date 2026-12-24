@@ -129,7 +129,8 @@ remain live-symlinked.
   with preview/backup/rollback, a first-run **Welcome** page, a **Check** page
   (and backend `--check`) for validation/include/duplicate-chord/missing-program
   diagnostics with fix hints, a visual hot-corners preview, animation motion
-  presets with per-animation duration/curve editors, and Backups **Diff**
+  presets with per-animation duration/easing, cubic-bezier and spring editors
+  (damping-ratio/stiffness/epsilon), and Backups **Diff**
   previews with the newest 30 snapshots kept per file. Display
   changes have a **Try** mode with a detached 30 s automatic rollback (Keep / Go
   back, display-only pending edits), drafts survive closing, Apply opens a

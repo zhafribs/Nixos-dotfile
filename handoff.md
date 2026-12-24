@@ -452,7 +452,7 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`. At commit `befe77b` it
+  shared `outputs.local.toml` via `niri-output-save`. At commit `8dd2695` it
   matches Umbriel Settings' structure: grouped sidebar, overview dashboard
   (status cards, config locations, outputs, build details), page/section search
   with pinned shortcut pills, colourable schema controls with multiline KDL
@@ -462,7 +462,8 @@ This is the fast path for a fresh session. Read `README.md`,
   colors, per-output hot corners), saved display profiles (manual Apply when
   the same monitor set is connected, plus an Auto-switch watcher), visual
   clickable hot corners, animation motion presets with per-animation
-  duration/curve editors, card-based keybind editing (chord badges, inline edit
+  duration/easing, cubic-bezier point editors and spring damping/stiffness/
+  epsilon editors (raw KDL fallback for custom shaders), card-based keybind editing (chord badges, inline edit
   card, staged add/remove, search, GIO file button, shortcut recorder,
   duplicate-chord conflict badges, niri action picker, and bind properties:
   overlay title/`null`, repeat, allow-when-locked, allow-inhibiting, cooldown),
