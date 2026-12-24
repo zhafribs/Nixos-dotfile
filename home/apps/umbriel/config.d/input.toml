@@ -16,5 +16,5 @@ accel_profile = "flat"
 theme = "Bibata-Modern-Ice"
 
 [input.focus]
-follows_mouse = "always"
+follows_mouse = "sloppy"
 hover_raises = true
