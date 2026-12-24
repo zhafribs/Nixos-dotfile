@@ -38,7 +38,7 @@ in {
         rebuild = ''
           set -l cache ~/.cache/nixos-btw
           mkdir -p $cache
-          bash ~/nixos-btw/activate.sh 2>&1 | tee $cache/last.log
+          bash ~/nixos-btw/activate.sh 2>&1 | tee $cache/last.log | python3 ~/nixos-btw/scripts/repo/rebuild-output.py
           set -l rc $pipestatus[1]
           if test $rc -ne 0
             cp $cache/last.log $cache/last-failure.log

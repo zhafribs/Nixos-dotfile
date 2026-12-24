@@ -602,7 +602,11 @@ OpenCode maintenance agent: `.opencode/agents/maintenance.md` plus commands
 `/fix`, `/update`, `/pull`, `/push`, `/verify` in `.opencode/commands/`.
 `rebuild`, `update`, `pull`, and `push` save output to
 `~/.cache/nixos-btw/last.log` and keep failures in `last-failure.log`; run `fix`
-in fish to attach that log to the maintenance agent. `/push` runs pre-push
+in fish to attach that log to the maintenance agent. `rebuild` also pipes its
+terminal output through `scripts/repo/rebuild-output.py` for the formatted view
+(the saved logs stay raw); preview a saved log with
+`python3 scripts/repo/rebuild-output.py --color=always ~/.cache/nixos-btw/last.log`.
+`/push` runs pre-push
 verification, then commits by logical change and pushes. The agent can run
 `git add`/`commit`/`push` when the task asks for it; it still cannot run
 `sudo`, `activate.sh`, `nixos-rebuild`, `scripts/repo/git-sync.sh`, or

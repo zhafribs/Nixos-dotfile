@@ -5,6 +5,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
+python3 scripts/repo/rebuild-output.py --self-test
 python3 tests/boot-regressions.py
 bash tests/fresh-install-regressions.sh
 bash tests/home-runtime.sh
