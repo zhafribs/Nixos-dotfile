@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: {
   config = {
@@ -123,6 +124,31 @@
           done
         ''
       );
+    };
+
+    # Tailscale 1.106 can keep reusing a dead control TCP connection after a
+    # network blip; reset it once the coordination warning is active and the
+    # control endpoint is reachable.
+    systemd.services.tailscale-watchdog = {
+      description = "Restart tailscaled when its control connection is stuck";
+      path = [
+        config.services.tailscale.package
+        pkgs.jq
+        pkgs.curl
+        pkgs.systemd
+      ];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        exec ${pkgs.bash}/bin/bash ${../../scripts/system/tailscale-watchdog.sh}
+      '';
+    };
+
+    systemd.timers.tailscale-watchdog = {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = "*-*-* *:*:00";
+        AccuracySec = "10s";
+      };
     };
 
     # LocalSend discovery/transfer (LAN TCP + UDP, including multicast).

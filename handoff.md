@@ -292,6 +292,13 @@ This is the fast path for a fresh session. Read `README.md`,
   browser login. For non-interactive login, put the key in
   `Nixos Files/secrets/tailscale_authkey` on the Ventoy stick; `activate.sh`
   restores it and `network.nix` uses it as `authKeyFile`.
+- `tailscale-watchdog` (`scripts/system/tailscale-watchdog.sh`) runs every
+  minute: if `tailscaled` is `Running` with the "Unable to connect to the
+  Tailscale coordination server" health warning and HTTPS to
+  `controlplane.tailscale.com` succeeds, it restarts `tailscaled`. Added
+  2026-12-24 after tailscaled 1.106.3 reused a dead control TCP socket for
+  ~15 min after a network blip; a restart cleared it. Restart briefly drops
+  active Tailscale SSH sessions.
 
 ### Secrets (Ventoy stick)
 
@@ -745,6 +752,8 @@ bash -n activate.sh scripts/*.sh
   (`100.100.239.6`) with key expiry disabled. On a fresh install,
   `activate.sh` restores `tailscale_authkey` from the Ventoy stick, so the
   desktop logs in with no manual `tailscale up`.
+- After the next rebuild: verify `tailscale-watchdog.timer` is active and
+  `tailscale-watchdog.service` has run cleanly.
 
 ## Next project: second-hand server
 

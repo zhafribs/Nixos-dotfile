@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NETWORK = ROOT / "modules/system/network.nix"
+WATCHDOG = ROOT / "scripts/system/tailscale-watchdog.sh"
 
 
 def executable(path, text):
@@ -187,6 +188,78 @@ class TailscaleRegressionTests(unittest.TestCase):
                 (root / "captured-key").read_text(), "fake-tailscale-key" + params
             )
             self.assertEqual(list(root.glob("tmp.*")), [], "temporary auth key leaked")
+
+    def run_watchdog(self, root, status_ok=True, backend="Running", stuck=True, curl_rc=0):
+        mocks = root / "bin"
+        mocks.mkdir()
+        executable(
+            mocks / "tailscale",
+            "#!/bin/sh\n[ \"$MOCK_STATUS_OK\" = 1 ] || exit 1\nprintf '{}\\n'\n",
+        )
+        executable(
+            mocks / "jq",
+            textwrap.dedent(
+                """\
+                #!/bin/sh
+                case "$*" in
+                  *BackendState*) printf '%s\\n' "$MOCK_BACKEND" ;;
+                  *Health*) [ "$MOCK_STUCK" = 1 ] ;;
+                  *) exit 1 ;;
+                esac
+                """
+            ),
+        )
+        executable(mocks / "curl", "#!/bin/sh\nexit \"$MOCK_CURL_RC\"\n")
+        executable(
+            mocks / "systemctl",
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >>\"$MOCK_LOG\"\n",
+        )
+        log = root / "restart"
+        env = os.environ.copy()
+        env.update(
+            {
+                "PATH": str(mocks) + os.pathsep + env["PATH"],
+                "MOCK_STATUS_OK": "1" if status_ok else "0",
+                "MOCK_BACKEND": backend,
+                "MOCK_STUCK": "1" if stuck else "0",
+                "MOCK_CURL_RC": str(curl_rc),
+                "MOCK_LOG": str(log),
+            }
+        )
+        result = subprocess.run(
+            ["bash", str(WATCHDOG)],
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        restarted = log.read_text() if log.exists() else ""
+        return result, restarted
+
+    def test_watchdog_restarts_only_when_stuck_and_control_reachable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result, restarted = self.run_watchdog(Path(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(restarted.strip(), "restart tailscaled.service")
+
+        for name, kwargs in {
+            "healthy": {"stuck": False},
+            "not running": {"backend": "Stopped"},
+            "control unreachable": {"curl_rc": 22},
+            "status unavailable": {"status_ok": False},
+        }.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                result, restarted = self.run_watchdog(Path(tmp), **kwargs)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(restarted, "")
+
+    def test_nix_wires_watchdog_timer_and_path(self):
+        text = NETWORK.read_text()
+        self.assertIn("systemd.timers.tailscale-watchdog", text)
+        self.assertIn("tailscale-watchdog.sh", text)
+        self.assertIn('OnCalendar = "*-*-* *:*:00";', text)
+        self.assertIn("pkgs.curl", text)
 
 
 if __name__ == "__main__":
