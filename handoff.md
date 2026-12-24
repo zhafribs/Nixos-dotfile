@@ -452,7 +452,7 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`. At commit `e6aeb8c` it
+  shared `outputs.local.toml` via `niri-output-save`. At commit `befe77b` it
   matches Umbriel Settings' structure: grouped sidebar, overview dashboard
   (status cards, config locations, outputs, build details), page/section search
   with pinned shortcut pills, colourable schema controls with multiline KDL
@@ -485,7 +485,12 @@ This is the fast path for a fresh session. Read `README.md`,
   `$XDG_STATE_HOME/niri-settings/`. `home/niri/default.nix` runs a per-user
   `niri-settings-profiles.service` (`--backend-profile-watch-persistent`) so
   auto-switch survives reboot; `flake.nix` passes `niriSettings` into Home
-  Manager and `nix/package.nix` exposes `passthru.backend`. At `53141cb`,
+  Manager and `nix/package.nix` exposes `passthru.backend`. The watcher
+  discovers `/run/user/$UID/niri.*.sock` itself when the user service starts
+  before Niri exports `NIRI_SOCKET` (fixed in `befe77b`). After the 2026-12-25
+  reboot, `/run/booted-system` matched `/run/current-system`, no system or user
+  units failed, `niri-settings` and its backend self-test/check passed, and the
+  watcher service was enabled and active. At `53141cb`,
   motion presets and Niri defaults reset capture the animation option list by
   value; resetting staged 11 animation removals and Apply removed only the
   managed `animations {}` block. `drm-lease` and `max-bpc` are intentionally

@@ -223,11 +223,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798134185,
-        "narHash": "sha256-8Z0wt8JgWvfl34LrPS+WAEqqiZcgPCPpJuUDUBCPSVk=",
+        "lastModified": 1798134889,
+        "narHash": "sha256-NsJY2+1tX9ksT+65C+3nFJa7Mi8MbmIdu3qO6wrTkUI=",
         "owner": "zhafribs",
         "repo": "niri-settings",
-        "rev": "e6aeb8c48d42bf77d9e9405a831860c0dea0373b",
+        "rev": "befe77b1808fb60aee55d068da4aca3e51f78b97",
         "type": "github"
       },
       "original": {
