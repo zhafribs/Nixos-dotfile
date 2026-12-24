@@ -452,7 +452,15 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`.
+  shared `outputs.local.toml` via `niri-output-save`. At commit `a63025d` it
+  also has display **Try** with a detached 30 s automatic rollback (Keep /
+  Go back, restricted to pending `display.*` edits), persistent unsaved drafts,
+  review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every 1.5 s,
+  a **Backups** page (restore reloads Niri and re-syncs shared outputs for
+  `outputs.kdl`; two-step delete), and a Keybinds header button that opens
+  `~/.config/niri/binds.kdl` through GIO. Keybind add/edit/remove stages into
+  the pending review; Ctrl+R reloads and Ctrl+F focuses search; trial tokens,
+  drafts and backups live under `$XDG_STATE_HOME/niri-settings/`.
 - Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
   the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
   CI-tested branch), not from nixpkgs 26.11. It keeps its upstream nixpkgs (no

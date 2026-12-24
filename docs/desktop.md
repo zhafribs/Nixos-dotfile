@@ -107,9 +107,14 @@ remain live-symlinked.
   Autostart, and Rules & KDL pages show the active entries from `config.kdl`
   before the managed override editors. Keybinds are editable in
   `~/.config/niri/binds.kdl` (seeded once from `home/niri/binds/*.nix`, then
-  read/written by Niri Settings; search, edit the action, or remove a bind);
-  startup commands and window/layer rules stay read-only when they come from
-  the Nix-rendered config. Its
+  read/written by Niri Settings; search, edit the action, remove, or stage a
+  new bind into the review); startup commands and window/layer rules stay
+  read-only when they come from the Nix-rendered config. Display changes have
+  a **Try** mode with a detached 30 s automatic rollback (Keep / Go back,
+  display-only pending edits), drafts survive closing, Apply opens a review
+  screen (also Ctrl+S), Displays and Keybinds refresh live every 1.5 s, the
+  **Backups** page restores/deletes timestamped snapshots, and the Keybinds
+  header button opens `binds.kdl` through GIO. Its
   colors use the separate `niri_settings` Noctalia user template rendered to
   `~/.config/niri/noctalia-palette.json`; Displays
   writes `~/.config/niri/outputs.kdl`.
