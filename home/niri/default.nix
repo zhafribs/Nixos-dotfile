@@ -17,11 +17,13 @@
   lib,
   gpu,
   pkgs,
+  niriSettings,
   ...
 }: let
   render = import ./render.nix {
     inherit lib gpu keyboardLayout;
   };
+  niriSettingsPkg = niriSettings.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in {
   xdg.configFile."niri/config.kdl".text = render.configText;
 
@@ -55,4 +57,26 @@ in {
   home.activation.niriOutputs = lib.hm.dag.entryAfter ["writeBoundary"] ''
     ${pkgs.python3}/bin/python3 ${../../scripts/desktop/niri-output-save} --render
   '';
+
+  # Persistent display-profile watcher: stays idle until an auto-switch profile
+  # matches a newly connected display set, so plugging/unplugging works after
+  # reboot without opening Niri Settings first.
+  systemd.user.services.niri-settings-profiles = {
+    Unit = {
+      Description = "Niri Settings display profile auto-switch watcher";
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${niriSettingsPkg.backend}/bin/niri-settings-backend --backend-profile-watch-persistent --config ${config.xdg.configHome}/niri/config.kdl --managed ${config.xdg.configHome}/niri/niri-settings.kdl --outputs ${config.xdg.configHome}/niri/outputs.kdl";
+      Restart = "on-failure";
+      RestartSec = 5;
+      Environment = [
+        "HOME=${config.home.homeDirectory}"
+        "XDG_CONFIG_HOME=${config.xdg.configHome}"
+        "XDG_STATE_HOME=${config.xdg.stateHome}"
+        "PATH=/run/current-system/sw/bin:${config.home.profileDirectory}/bin:/run/wrappers/bin:/usr/bin:/bin"
+      ];
+    };
+    Install.WantedBy = ["default.target"];
+  };
 }

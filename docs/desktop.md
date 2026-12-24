@@ -119,11 +119,18 @@ remain live-symlinked.
   snapping and per-output cards (Auto max, scale, rotation, position,
   focus-at-startup, VRR off/on/on-demand, backdrop/background colors,
   per-output hot corners) plus saved display profiles (Apply when the matching
-  monitor set is connected, or an Auto-switch watcher when displays plug/unplug),
-  keybind shortcut recording with duplicate-chord conflict badges, a **Check**
-  page (and backend `--check`) for validation/include/duplicate-chord/missing-
-  program diagnostics with fix hints, a visual hot-corners preview, and
-  animation motion presets with per-animation duration/curve editors. Display
+  monitor set is connected, or an Auto-switch watcher when displays plug/unplug;
+  a systemd user service `niri-settings-profiles.service` keeps the watcher
+  running after reboot). Keybinds add shortcut recording, duplicate-chord
+  conflict badges, a niri action picker and bind-property controls (overlay
+  title, repeat, allow-when-locked, allow-inhibiting, cooldown). Rules & KDL
+  adds open-window/layer pickers and a rule builder. There is a **Config files**
+  page (read-only for Nix-store symlinks), an **Import & Export** bundle page
+  with preview/backup/rollback, a first-run **Welcome** page, a **Check** page
+  (and backend `--check`) for validation/include/duplicate-chord/missing-program
+  diagnostics with fix hints, a visual hot-corners preview, animation motion
+  presets with per-animation duration/curve editors, and Backups **Diff**
+  previews with the newest 30 snapshots kept per file. Display
   changes have a **Try** mode with a detached 30 s automatic rollback (Keep / Go
   back, display-only pending edits), drafts survive closing, Apply opens a
   review screen (also Ctrl+S), Displays and Keybinds refresh live every 1.5 s,

@@ -134,6 +134,7 @@
             home-manager.extraSpecialArgs = {
               inherit local noctalia noctalia-official-plugins noctalia-community-plugins;
               inherit (inputs) umbriel;
+              niriSettings = inputs.niri-settings;
               hostName = config.networking.hostName;
               gpu = config.my.hardware.gpu;
               keyboardLayout = config.my.keyboardLayout;
@@ -146,7 +147,7 @@
       lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {inherit local;};
-        modules = modules;
+        inherit modules;
       };
 
     mkMinimalHost = name: mkMinimal [./hosts/${name}/bootstrap.nix];
@@ -209,7 +210,7 @@
             networking.hostName = "bootstrap-check";
             system.stateVersion = "26.11";
             my = {
-              username = local.username;
+              inherit (local) username;
               boot.secureBoot = true;
             };
           }

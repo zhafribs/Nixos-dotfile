@@ -452,7 +452,7 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`. At commit `5d74738` it
+  shared `outputs.local.toml` via `niri-output-save`. At commit `e6aeb8c` it
   matches Umbriel Settings' structure: grouped sidebar, overview dashboard
   (status cards, config locations, outputs, build details), page/section search
   with pinned shortcut pills, colourable schema controls with multiline KDL
@@ -463,30 +463,48 @@ This is the fast path for a fresh session. Read `README.md`,
   the same monitor set is connected, plus an Auto-switch watcher), visual
   clickable hot corners, animation motion presets with per-animation
   duration/curve editors, card-based keybind editing (chord badges, inline edit
-  card, staged add/remove, search, GIO file button, shortcut recorder and
-  duplicate-chord conflict badges), tabbed Window/Layer/Workspace rule block
-  editors with inherited-rule copy, an Autostart list editor for commands and
-  shell commands, and a **Check** page (also `niri-settings-backend --check
-  [--json]`) for `niri validate`, include problems, unloaded `.kdl` files,
-  duplicate chords and missing programs with fix hints. It also keeps display
-  **Try** with detached 30 s rollback (Keep / Go back), persisted drafts,
-  review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every 1.5 s,
-  and the **Backups** page. Ctrl+R reloads and Ctrl+F focuses search; trial
-  tokens, drafts, backups and `display-profiles.json` live under
-  `$XDG_STATE_HOME/niri-settings/`. At `53141cb`, motion presets and Niri
-  defaults reset capture the animation option list by value; resetting staged
-  11 animation removals and Apply removed only the managed `animations {}`
-  block. `drm-lease` and `max-bpc` are intentionally omitted because Niri
-  26.04's `niri validate` rejects those next-release output keys. Interactive
-  checks ran under live Niri with `wlrctl` plus local `wlrptr`/`wlrkbd` helpers
-  (Niri 26.04 keeps the compositor keymap for `wlrctl keyboard type`), and a
-  temporary fake-Niri config exercised search, display drag/trial, keybind
-  add/recorded chord + conflict badges, autostart, window rule and gesture
-  apply, animation reset, profile save/apply/delete, VRR/backdrop-color staging
-  and Apply, and the Check page. A real `niri validate` accepted generated
-  outputs with VRR on-demand, backdrop/background colors and per-output hot
-  corners; the Auto-switch watcher applied a saved profile when fake outputs
-  changed and exited cleanly after the last auto profile was removed.
+  card, staged add/remove, search, GIO file button, shortcut recorder,
+  duplicate-chord conflict badges, niri action picker, and bind properties:
+  overlay title/`null`, repeat, allow-when-locked, allow-inhibiting, cooldown),
+  tabbed Window/Layer/Workspace rule block editors with open-window/layer
+  pickers, a rule builder (match app-id/title or namespace, floating/maximized/
+  fullscreen, place-within-backdrop, opacity) and inherited-rule copy, an
+  Autostart list editor for commands and shell commands, a **Config files**
+  page (include tree, editable writable files, read-only Nix-store symlinks,
+  validate/backup/reload on save), an **Import & Export** page (JSON bundle of
+  managed/binds/outputs/profiles with preview, backup and validation rollback),
+  a **Welcome** first-run page, and a **Check** page (also
+  `niri-settings-backend --check [--json]`) for `niri validate`, include
+  problems, unloaded `.kdl` files, duplicate chords and missing programs with
+  fix hints. It also keeps display **Try** with detached 30 s rollback
+  (Keep / Go back), persisted drafts, review-before-Apply via Ctrl+S, live
+  Displays/Keybinds refresh every 1.5 s, and the **Backups** page (newest 30
+  per file, unified diff preview against current file, restore/delete). Ctrl+R
+  reloads and Ctrl+F focuses search; trial tokens, drafts, backups,
+  `display-profiles.json`, watcher pid/state and `welcome.dismissed` live under
+  `$XDG_STATE_HOME/niri-settings/`. `home/niri/default.nix` runs a per-user
+  `niri-settings-profiles.service` (`--backend-profile-watch-persistent`) so
+  auto-switch survives reboot; `flake.nix` passes `niriSettings` into Home
+  Manager and `nix/package.nix` exposes `passthru.backend`. At `53141cb`,
+  motion presets and Niri defaults reset capture the animation option list by
+  value; resetting staged 11 animation removals and Apply removed only the
+  managed `animations {}` block. `drm-lease` and `max-bpc` are intentionally
+  omitted because Niri 26.04's `niri validate` rejects those next-release
+  output keys. Interactive checks ran under live Niri with `wlrctl` plus local
+  `wlrptr`/`wlrkbd` helpers (Niri 26.04 keeps the compositor keymap for `wlrctl
+  keyboard type`), and a temporary fake-Niri config exercised search, display
+  drag/trial, keybind add/recorded chord + conflict badges/action picker/props,
+  autostart, window rule/gesture apply, animation reset, profile save/apply/
+  delete, VRR/backdrop-color staging and Apply, the Check page, Welcome
+  dismissal, Config files, Rules builder/open-window picker and Transfer
+  export/preview. A real `niri validate` accepted generated outputs with VRR
+  on-demand, backdrop/background colors and per-output hot corners; the
+  Auto-switch watcher applied a saved profile when fake outputs changed and
+  exited cleanly after the last auto profile was removed. Backend self-tests
+  cover advanced outputs, profiles, checks, keybind props, config file save,
+  backup diffs, bundle export/preview/import, welcome dismissal and output
+  write round-trips; `statix check .` now exits 0 after fixing the two
+  `manual_inherit` warnings.
 - Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
   the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
   CI-tested branch), not from nixpkgs 26.11. It keeps its upstream nixpkgs (no
