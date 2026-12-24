@@ -67,6 +67,21 @@ in {
   xdg.configFile."noctalia/niri-settings-palette.json".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/noctalia/niri-settings-palette.json";
 
+  # Per-session keybind bar widget; config.toml includes
+  # sessions/${XDG_CURRENT_DESKTOP}.toml and falls back to sessions/.toml.
+  xdg.configFile."noctalia/sessions/niri.toml".text = ''
+    [widget.keybinds]
+    type = "kenn/keybind-cheatsheet:keybinds"
+  '';
+  xdg.configFile."noctalia/sessions/umbriel.toml".text = ''
+    [widget.keybinds]
+    type = "soul/umbriel-keybinds:bar"
+  '';
+  xdg.configFile."noctalia/sessions/.toml".text = ''
+    [widget.keybinds]
+    type = "soul/umbriel-keybinds:bar"
+  '';
+
   # Runtime settings (enabled plugins, widget state) live in this repo, so a GUI
   # change survives a reinstall without touching Nix.
   xdg.stateFile."noctalia/settings.toml".source =
@@ -135,6 +150,7 @@ in {
     enabled = [
         "avivbintangaringga/nix-monitor",
         "tmelik/system-monitor",
+        "kenn/keybind-cheatsheet",
         "soul/umbriel-keybinds",
         "noctalia/umbriel-companion",
         "muhammadessam/umbriel-monitor-control",
@@ -169,6 +185,16 @@ in {
     [plugin_settings."avivbintangaringga/nix-monitor"]
     branch = "nixos-26.11"
     update_command = 'cd ~/nixos-btw && nix flake update --flake ~/nixos-btw && direnv export fish >/dev/null 2>&1 && bash ~/nixos-btw/activate.sh'
+
+    # Keybind Cheatsheet: read the live Niri config and its includes for the
+    # Niri session (the bar widget is selected by sessions/niri.toml).
+    [plugin_settings."kenn/keybind-cheatsheet"]
+    niri_config = "${config.home.homeDirectory}/.config/niri/config.kdl"
+    compositor = "niri"
+    columns = 2
+    merge_sequential = true
+    show_actions = true
+    show_undescribed = true
 
     # Umbriel Keybinds: read the live Umbriel config and its includes
     # (`config.d/keybinds.toml`) instead of parsing the Niri mirror.

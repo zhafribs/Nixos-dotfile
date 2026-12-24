@@ -183,9 +183,12 @@
       ;
 
     noctaliaConfigDir = pkgs.runCommand "noctalia-config-check-dir" {} ''
-      mkdir -p $out
+      mkdir -p $out/sessions
       cp ${hm.xdg.configFile."noctalia/config.toml".source} $out/config.toml
       cp ${pkgs.writeText "90-plugins.toml" hm.xdg.configFile."noctalia/90-plugins.toml".text} $out/90-plugins.toml
+      cp ${pkgs.writeText "session-niri.toml" hm.xdg.configFile."noctalia/sessions/niri.toml".text} $out/sessions/niri.toml
+      cp ${pkgs.writeText "session-umbriel.toml" hm.xdg.configFile."noctalia/sessions/umbriel.toml".text} $out/sessions/umbriel.toml
+      cp ${pkgs.writeText "session-fallback.toml" hm.xdg.configFile."noctalia/sessions/.toml".text} $out/sessions/.toml
     '';
 
     niriConfigDir = pkgs.runCommand "niri-config-check-dir" {} ''
@@ -220,10 +223,12 @@
         pkgs.runCommand "check-noctalia-config" {
           nativeBuildInputs = [noctaliaPkg];
         } ''
-          if ! noctalia config validate ${noctaliaConfigDir} >$out 2>&1; then
-            cat $out
-            exit 1
-          fi
+          for desktop in niri umbriel ""; do
+            if ! XDG_CURRENT_DESKTOP=$desktop noctalia config validate ${noctaliaConfigDir} >$out 2>&1; then
+              cat $out
+              exit 1
+            fi
+          done
         '';
 
       niri-config =

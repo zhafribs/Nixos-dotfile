@@ -115,6 +115,7 @@ hide_delay_ms = 700
 enabled = [
     "avivbintangaringga/nix-monitor",
     "tmelik/system-monitor",
+    "kenn/keybind-cheatsheet",
     "soul/umbriel-keybinds",
     "noctalia/umbriel-companion",
     "muhammadessam/umbriel-monitor-control",
@@ -151,9 +152,6 @@ type = "zumik3-del/opencode-go-usage:bar"
 
 [widget.clock]
 format = "{:%H:%M %A %d/%m/%Y}"
-
-[widget.keybinds]
-type = "soul/umbriel-keybinds:bar"
 
 [widget.launcher]
 enabled = false

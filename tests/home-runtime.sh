@@ -77,6 +77,7 @@ PY
   printf '    Mod+Shift+H hotkey-overlay-title="Hibernate" { spawn "systemctl hibernate"; }\n' >>"$target"
   printf '    Mod+Shift+P hotkey-overlay-title="Power off monitors" { power-off-monitors; }\n' >>"$target"
   printf '    Mod+Shift+Ctrl+P hotkey-overlay-title="Power on monitors" { power-on-monitors; }\n' >>"$target"
+  printf '    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle soul/umbriel-keybinds:panel"; }\n' >>"$target"
   printf '    Mod+Custom hotkey-overlay-title="Keep me" { custom; }\n' >>"$target"
   bash -euo pipefail "$block"
   grep -qF 'Mod+Shift+V hotkey-overlay-title="Toggle floating" { toggle-window-floating; }' "$target" ||
@@ -86,6 +87,10 @@ PY
     fail "niriBinds did not split the hibernate command"
   ! grep -qF 'power-off-monitors' "$target" || fail "niriBinds kept the monitor-off keybind"
   ! grep -qF 'power-on-monitors' "$target" || fail "niriBinds kept the monitor-on keybind"
+  grep -qF 'kenn/keybind-cheatsheet:cheatsheet' "$target" ||
+    fail "niriBinds did not update the keybind cheatsheet"
+  ! grep -qF 'soul/umbriel-keybinds:panel' "$target" ||
+    fail "niriBinds kept the Umbriel keybind cheatsheet in Niri"
   grep -qF 'Mod+Custom' "$target" || fail "niriBinds lost a custom keybind"
 
   printf '    Mod+Custom hotkey-overlay-title="Keep me" { custom; }\n' >"$target"

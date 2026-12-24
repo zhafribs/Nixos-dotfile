@@ -3,6 +3,11 @@
 # Runtime Settings state takes priority; run scripts/system/noctalia-reset.sh
 # once after changing this file to drop stale overrides.
 
+# Pick the session's keybind bar widget; sessions/ also carries a fallback for
+# an unset XDG_CURRENT_DESKTOP (sessions/.toml).
+[include]
+files = ["sessions/${XDG_CURRENT_DESKTOP}.toml"]
+
 [accessibility]
 ui_scale = 1.0
 
@@ -173,9 +178,6 @@ show_label = false
 [widget.clock]
 color = "secondary"
 format = "{:%H:%M %A %d/%m/%Y}"
-
-[widget.keybinds]
-type = "soul/umbriel-keybinds:bar"
 
 [widget.launcher]
 color = "secondary"

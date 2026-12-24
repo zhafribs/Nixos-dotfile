@@ -1,0 +1,14 @@
+diff --git a/service.luau b/service.luau
+--- a/service.luau
++++ b/service.luau
+@@ -725,7 +725,9 @@
+         local closing = content:find(quote, opening + 1, true)
+         local lineEnd = content:find("\n", opening + 1, true) or (#content + 1)
+         if closing ~= nil and closing < lineEnd and closing > opening + 1 then
+-          table.insert(includes, { path = content:sub(opening + 1, closing - 1), optional = false, line = lineAt(found) })
++          local tail = content:sub(closing + 1, lineEnd - 1)
++          local optional = tail:match("optional%s*=%s*true") ~= nil
++          table.insert(includes, { path = content:sub(opening + 1, closing - 1), optional = optional, line = lineAt(found) })
+         end
+       end
+     end

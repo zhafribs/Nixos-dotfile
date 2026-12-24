@@ -50,6 +50,13 @@ in {
         -e '/^    Mod+Shift+Ctrl+P hotkey-overlay-title="Power on monitors" { power-on-monitors; }$/d' \
         "$target"
     fi
+    if [ -f "$target" ] && ${pkgs.gnugrep}/bin/grep -qF \
+      'Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle soul/umbriel-keybinds:panel"; }' \
+      "$target"; then
+      ${pkgs.gnused}/bin/sed -i \
+        -e 's|^    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle soul/umbriel-keybinds:panel"; }$|    Mod+Shift+Slash hotkey-overlay-title="Keybind cheatsheet" { spawn-sh "noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet"; }|' \
+        "$target"
+    fi
   '';
 
   # Output blocks are a live include so Niri Displays changes can be saved to
