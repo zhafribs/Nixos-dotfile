@@ -117,15 +117,21 @@ remain live-symlinked.
   page/section search with pinned shortcut pills, advanced details, color
   swatches, multiline KDL editors, a draggable display arrangement canvas with
   snapping and per-output cards (Auto max, scale, rotation, position,
-  focus-at-startup), a visual hot-corners preview, and animation motion presets
-  with per-animation duration/curve editors. Display changes have a **Try**
-  mode with a detached 30 s automatic rollback (Keep / Go back, display-only
-  pending edits), drafts survive closing, Apply opens a review screen (also
-  Ctrl+S), Displays and Keybinds refresh live every 1.5 s, the **Backups** page
-  restores/deletes timestamped snapshots, and the Keybinds file button opens
-  `binds.kdl` through GIO. Its colors use the separate `niri_settings` Noctalia
-  user template rendered to `~/.config/niri/noctalia-palette.json`; Displays
-  writes `~/.config/niri/outputs.kdl`.
+  focus-at-startup, VRR off/on/on-demand, backdrop/background colors,
+  per-output hot corners) plus saved display profiles (Apply when the matching
+  monitor set is connected, or an Auto-switch watcher when displays plug/unplug),
+  keybind shortcut recording with duplicate-chord conflict badges, a **Check**
+  page (and backend `--check`) for validation/include/duplicate-chord/missing-
+  program diagnostics with fix hints, a visual hot-corners preview, and
+  animation motion presets with per-animation duration/curve editors. Display
+  changes have a **Try** mode with a detached 30 s automatic rollback (Keep / Go
+  back, display-only pending edits), drafts survive closing, Apply opens a
+  review screen (also Ctrl+S), Displays and Keybinds refresh live every 1.5 s,
+  the **Backups** page restores/deletes timestamped snapshots, and the Keybinds
+  file button opens `binds.kdl` through GIO. Its colors use the separate
+  `niri_settings` Noctalia user template rendered to
+  `~/.config/niri/noctalia-palette.json`; Displays writes
+  `~/.config/niri/outputs.kdl`.
 - **Shell**: Noctalia (`github:noctalia-dev/noctalia`, `cachix` branch)
   managed by the upstream Home Manager module, which validates `config.toml`
   and wraps the package with plugin PATH deps. Started as a systemd user

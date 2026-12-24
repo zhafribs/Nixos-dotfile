@@ -452,28 +452,41 @@ This is the fast path for a fresh session. Read `README.md`,
   `Mod+Shift+Z` to it, it validates and writes
   `~/.config/niri/niri-settings.kdl` (optional include in
   `home/niri/default.nix`) and its Displays page updates `outputs.kdl` plus the
-  shared `outputs.local.toml` via `niri-output-save`. At commit `53141cb` it
+  shared `outputs.local.toml` via `niri-output-save`. At commit `5d74738` it
   matches Umbriel Settings' structure: grouped sidebar, overview dashboard
   (status cards, config locations, outputs, build details), page/section search
   with pinned shortcut pills, colourable schema controls with multiline KDL
   editors and advanced details, a draggable display arrangement canvas with
   snapping and per-output cards (Auto max mode, scale, rotation, position,
-  focus-at-startup), visual clickable hot corners, animation motion presets
-  with per-animation duration/curve editors, card-based keybind editing (chord
-  badges, inline edit card, staged add/remove, search, GIO file button),
-  tabbed Window/Layer/Workspace rule block editors with inherited-rule copy,
-  and an Autostart list editor for commands and shell commands. It also keeps
-  display **Try** with detached 30 s rollback (Keep / Go back), persisted
-  drafts, review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every
-  1.5 s, and the **Backups** page. Ctrl+R reloads and Ctrl+F focuses search;
-  trial tokens, drafts and backups live under `$XDG_STATE_HOME/niri-settings/`.
-  At `53141cb`, motion presets and Niri defaults reset capture the animation
-  option list by value; resetting staged 11 animation removals and Apply
-  removed only the managed `animations {}` block. Interactive checks ran under
-  live Niri with `wlrctl` plus local `wlrptr`/`wlrkbd` helpers (Niri 26.04 keeps
-  the compositor keymap for `wlrctl keyboard type`), and a temporary fake-Niri
-  config exercised search, display drag/trial, keybind add, autostart, window
-  rule and gesture apply, and animation reset.
+  focus-at-startup, variable refresh rate off/on/on-demand, backdrop/background
+  colors, per-output hot corners), saved display profiles (manual Apply when
+  the same monitor set is connected, plus an Auto-switch watcher), visual
+  clickable hot corners, animation motion presets with per-animation
+  duration/curve editors, card-based keybind editing (chord badges, inline edit
+  card, staged add/remove, search, GIO file button, shortcut recorder and
+  duplicate-chord conflict badges), tabbed Window/Layer/Workspace rule block
+  editors with inherited-rule copy, an Autostart list editor for commands and
+  shell commands, and a **Check** page (also `niri-settings-backend --check
+  [--json]`) for `niri validate`, include problems, unloaded `.kdl` files,
+  duplicate chords and missing programs with fix hints. It also keeps display
+  **Try** with detached 30 s rollback (Keep / Go back), persisted drafts,
+  review-before-Apply via Ctrl+S, live Displays/Keybinds refresh every 1.5 s,
+  and the **Backups** page. Ctrl+R reloads and Ctrl+F focuses search; trial
+  tokens, drafts, backups and `display-profiles.json` live under
+  `$XDG_STATE_HOME/niri-settings/`. At `53141cb`, motion presets and Niri
+  defaults reset capture the animation option list by value; resetting staged
+  11 animation removals and Apply removed only the managed `animations {}`
+  block. `drm-lease` and `max-bpc` are intentionally omitted because Niri
+  26.04's `niri validate` rejects those next-release output keys. Interactive
+  checks ran under live Niri with `wlrctl` plus local `wlrptr`/`wlrkbd` helpers
+  (Niri 26.04 keeps the compositor keymap for `wlrctl keyboard type`), and a
+  temporary fake-Niri config exercised search, display drag/trial, keybind
+  add/recorded chord + conflict badges, autostart, window rule and gesture
+  apply, animation reset, profile save/apply/delete, VRR/backdrop-color staging
+  and Apply, and the Check page. A real `niri validate` accepted generated
+  outputs with VRR on-demand, backdrop/background colors and per-output hot
+  corners; the Auto-switch watcher applied a saved profile when fake outputs
+  changed and exited cleanly after the last auto profile was removed.
 - Umbriel and its portal (`umbriel` + `xdg-desktop-portal-umbriel`) come from
   the `umbriel` flake input (`github:noctalia-dev/umbriel/cachix`, the
   CI-tested branch), not from nixpkgs 26.11. It keeps its upstream nixpkgs (no
