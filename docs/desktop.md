@@ -87,9 +87,12 @@ remain live-symlinked.
   full palette to `~/.config/umbriel/noctalia-palette.json`, which Umbriel
   Settings reads directly (falling back to `noctalia.toml` when missing).
   Shared
-  overrides live in `home/apps/umbriel/umbriel-settings.toml`; per-machine
-  display overrides live in `home/apps/umbriel/config.d/outputs.local.toml`
-  (also exposed as `~/.config/umbriel/umbriel-outputs.toml`). It also owns icon,
+  overrides live in `home/apps/umbriel/umbriel-settings.toml` and stay empty
+  so Reset falls back to the base defaults in `home/apps/umbriel/config.d/`
+  (tuned animation springs, effects, input, cursor and hot corners);
+  per-machine display overrides live in
+  `home/apps/umbriel/config.d/outputs.local.toml` (also exposed as
+  `~/.config/umbriel/umbriel-outputs.toml`; not shared defaults). It also owns icon,
   cursor/effect, and default-app edits (GTK/Qt/xsettingsd/GSettings,
   `[effects] cursor`, and `home/apps/mimeapps.list`).
 - **Luciole**: the file manager uses Noctalia's built-in `luciole` template
