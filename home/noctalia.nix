@@ -135,7 +135,7 @@ in {
     enabled = [
         "avivbintangaringga/nix-monitor",
         "tmelik/system-monitor",
-        "kenn/keybind-cheatsheet",
+        "soul/umbriel-keybinds",
         "noctalia/umbriel-companion",
         "muhammadessam/umbriel-monitor-control",
         "raycursive/niri-displays",
@@ -170,14 +170,11 @@ in {
     branch = "nixos-26.11"
     update_command = 'cd ~/nixos-btw && nix flake update --flake ~/nixos-btw && direnv export fish >/dev/null 2>&1 && bash ~/nixos-btw/activate.sh'
 
-    # Keybind cheatsheet: force the niri parser and show what each key does.
-    [plugin_settings."kenn/keybind-cheatsheet"]
-    niri_config = "${config.home.homeDirectory}/.config/niri/config.kdl"
-    compositor = "niri"
-    columns = 2
-    merge_sequential = true
-    show_actions = true
-    show_undescribed = true
+    # Umbriel Keybinds: read the live Umbriel config and its includes
+    # (`config.d/keybinds.toml`) instead of parsing the Niri mirror.
+    [plugin_settings."soul/umbriel-keybinds"]
+    config_path = "${config.home.homeDirectory}/.config/umbriel/config.toml"
+    scan_includes = true
 
     # Umbriel monitor-control widget follows the shared outputs state.
     [plugin_settings."muhammadessam/umbriel-monitor-control"]

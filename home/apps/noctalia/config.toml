@@ -175,7 +175,7 @@ color = "secondary"
 format = "{:%H:%M %A %d/%m/%Y}"
 
 [widget.keybinds]
-type = "kenn/keybind-cheatsheet:keybinds"
+type = "soul/umbriel-keybinds:bar"
 
 [widget.launcher]
 color = "secondary"

@@ -226,8 +226,9 @@ rule: **Mod looks, Ctrl moves, Alt handles tabs/floats, Shift is the workspace
 layer**. The full map, wheel pairs and unbound actions are in
 [`docs/umbriel-keybinds.md`](umbriel-keybinds.md).
 
-Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`); the
-Noctalia keybind bar widget and the `Mod+Shift+Slash` cheatsheet panel remain.
+Umbriel's own startup keybind overlay is off (`show_cheatsheet = false`);
+Noctalia's `soul/umbriel-keybinds` plugin provides the keybind bar widget and
+the `Mod+Shift+Slash` panel, reading the live Umbriel config and includes.
 
 Power: Noctalia locks at 5 minutes and does not suspend on idle. Closing the
 lid suspends (ignored while docked); a short power-button press suspends and

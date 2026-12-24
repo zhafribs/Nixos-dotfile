@@ -101,12 +101,14 @@ cursor warping, use `warp-mouse-to-focus mode="center-xy"` instead of plain
 | MonkyMars/dotfiles | native overlay with `hotkey-overlay-title="Show Hotkeys"` |
 | Atemo-C/NixOS-configuration | native overlay on `Super+H` |
 | MateusAquino/nixconf | `blackbartblues/keymap` Noctalia panel on `F1`, plus per-bind overlay titles |
-| Mohamed-Badry/nixos-dotfiles | `kenn/keybind-cheatsheet` Noctalia panel (same as this repo had) |
+| Mohamed-Badry/nixos-dotfiles | `kenn/keybind-cheatsheet` Noctalia panel (Niri-only parser) |
 
-This repo keeps the maintained `kenn/keybind-cheatsheet` plugin and tunes it
-(`compositor = "niri"`, `show_actions = true`, 2 columns, merged numbered runs).
-`nixconf`'s `blackbartblues/keymap` panel is richer, but it is marked deprecated
-upstream, so it is not the default. The native niri overlay is still available
+This repo uses the maintained `soul/umbriel-keybinds` community Noctalia plugin,
+which reads the live `~/.config/umbriel/config.toml` and its includes
+(`scan_includes = true`), so the panel follows Umbriel's actual keymap and
+Umbriel Settings groups. The `# Umbriel Config GUI keybind groups:` marker in
+`home/apps/umbriel/config.toml` carries the group/order mapping; keep it in
+sync with `config.d/keybinds.toml`. The native niri overlay is still available
 through `niri msg action show-hotkey-overlay` if you want a no-plugin fallback.
 
 ## Bigger features, only if needed

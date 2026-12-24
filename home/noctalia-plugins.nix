@@ -16,16 +16,6 @@
       patch -d $out -p1 --fuzz=0 < ${../patches/noctalia-niri-displays.patch}
     '';
 
-  keybindCheatsheet =
-    pkgs.runCommand "noctalia-plugin-keybind-cheatsheet" {
-      nativeBuildInputs = [pkgs.patch];
-    } ''
-      cp -a ${noctalia-community-plugins}/keybind-cheatsheet $out
-      chmod -R u+w $out
-      patch -d $out -p1 --fuzz=0 < ${../patches/noctalia-keybind-cheatsheet-optional.patch}
-      patch -d $out -p1 --fuzz=0 < ${../patches/noctalia-keybind-cheatsheet-budget.patch}
-    '';
-
   localPlugins = pkgs.runCommand "noctalia-local-plugins" {} ''
     mkdir -p $out
     cp -a ${noctalia-official-plugins}/umbriel-companion $out/umbriel-companion
@@ -34,8 +24,8 @@
     cp -a ${noctalia-community-plugins}/umbriel-monitor-control $out/umbriel-monitor-control
     cp -a ${noctalia-community-plugins}/opencode-go-usage $out/opencode-go-usage
     cp -a ${niriDisplays} $out/niri-displays
-    cp -a ${keybindCheatsheet} $out/keybind-cheatsheet
+    cp -a ${noctalia-community-plugins}/umbriel-keybinds $out/umbriel-keybinds
   '';
 in {
-  inherit niriDisplays keybindCheatsheet localPlugins;
+  inherit niriDisplays localPlugins;
 }

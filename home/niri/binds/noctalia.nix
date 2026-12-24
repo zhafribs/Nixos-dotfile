@@ -41,7 +41,7 @@
       };
       "Mod+Shift+Slash" = {
         title = "Keybind cheatsheet";
-        action = ''spawn-sh "noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet"'';
+        action = ''spawn-sh "noctalia msg panel-toggle soul/umbriel-keybinds:panel"'';
       };
       "Mod+Alt+Period" = {
         title = "Emoji picker";
