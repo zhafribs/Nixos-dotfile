@@ -6,6 +6,10 @@ Before doing anything in a fresh session, read `handoff.md` at the repo root.
 It holds the current state, recent decisions and pending checks. `README.md`
 and `docs/ARCHITECTURE.md` are background.
 
+Keep `handoff.md` live-state only: current state, active investigations, and
+genuinely unchecked items. Do not append resolved history; put durable details
+in `docs/` or rely on git history, and compact the file when it grows.
+
 ## Before changing anything
 
 Run this preflight first:
