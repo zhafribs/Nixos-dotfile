@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-25
 Repo: ~/nixos-btw
-HEAD at writing: 969c73e
+HEAD at writing: 326745d
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -229,12 +229,6 @@ This is the fast path for a fresh session. Read `README.md`,
   reboot; no new `/var/lib/systemd/pstore` entry. This is another
   unexplained hard lockup/self-reset with RustDesk active; test a long
   run with `rustdesk.service` stopped next.
-- 2026-12-25 13:01: RustDesk-off hard-lockup test started:
-  `rustdesk.service` stopped (inactive, no rustdesk processes).
-  `systemctl disable` failed because `/etc/systemd/system` is read-only;
-  the unit remains enabled and will start on reboot, and the sleep hook's
-  resume command starts it on resume. Re-stop after any reboot/resume; target
-  24 h without RustDesk.
 - 2026-12-25 12:42: RustDesk sleep hook rebuilt and activated (`969c73e`;
   current system `yyim6val...`): sleep-actions stops `rustdesk.service`
   before sleep and starts it after resume. Direct `rtcwake -m mem` bypasses
@@ -247,6 +241,19 @@ This is the fast path for a fresh session. Read `README.md`,
   `...-124347` got one clean cycle then hit "suspend already in progress"
   because logind returns before the delayed suspend. Hook verified; hard
   lockups remain open.
+- 2026-12-25 13:01: RustDesk-off hard-lockup test started:
+  `rustdesk.service` stopped (inactive, no rustdesk processes).
+  `systemctl disable` failed because `/etc/systemd/system` is read-only;
+  the unit remains enabled and will start on reboot, and the sleep hook's
+  resume command starts it on resume. Re-stop after any reboot/resume; target
+  24 h without RustDesk.
+- 2026-12-25 13:07-13:48: GPU stress passed with RustDesk inactive:
+  30 min vkmark Vulkan on RTX 4060 (driver 620.73.04, 1280x720 immediate)
+  + 10 min ffmpeg 1080p60 h264_nvenc. nvidia-smi every 2 s: max temp
+  55.41 C, GPU util up to 94%, P0 clocks 2760/8501 MHz, throttle 0x400
+  under load; vkmark score 22603. No NVRM/Xid/DRM/kernel errors. Logs:
+  `~/gputest/gpu-20261225-130757/`. RustDesk remained inactive; 24 h
+  hard-lockup watch continues.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
