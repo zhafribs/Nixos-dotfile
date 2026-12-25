@@ -100,8 +100,9 @@ short and current (no resolved history; use git history and docs for that).
   `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`); DTS/Windows Sonic buttons
   stay Windows-only and firmware updates are excluded. Its NixOS integration
   (flake input/lock, desktop-host enable, Niri/Umbriel autostart) is
-  committed and pushed (`845dc1b`); the Cachix workflow line was left
-  unchanged because the GitHub token lacks `workflow` scope.
+  committed and pushed (`845dc1b`, handoff `88899c7`). The Cachix workflow
+  also builds `.#packages.x86_64-linux.hyperx-cloud3s` (`59f31b9`), and the
+  run after that push succeeded.
 
 ## Active investigation: hard lockups / suspend (2026-12-23–25)
 
