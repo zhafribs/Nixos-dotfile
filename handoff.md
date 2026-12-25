@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-25
 Repo: ~/nixos-btw
-HEAD at writing: 55c8954
+HEAD at writing: 969c73e
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -221,6 +221,24 @@ This is the fast path for a fresh session. Read `README.md`,
   respawned `--server` was blocking suspend via `nvidia_uvm`; RAM is cleared
   for this failure mode. Next: stop/start RustDesk automatically around sleep
   and retest; the separate hard-lockup cause remains open.
+- 2026-12-25 12:14: previous boot ended abruptly at 12:14:49 (last entry
+  nix-daemon accepted a connection; no shutdown or kernel error) after
+  RustDesk had been restarted at 12:05:53; next boot at 12:16:03. 13
+  zero-byte `.drv` files created around 12:14:39 were removed from the
+  store. This looks like another unexplained hard lockup (unless the user
+  rebooted manually).
+- 2026-12-25 12:42: RustDesk sleep hook rebuilt and activated (`969c73e`;
+  current system `yyim6val...`): sleep-actions stops `rustdesk.service`
+  before sleep and starts it after resume. Direct `rtcwake -m mem` bypasses
+  the logind hooks, so hook tests use `systemctl suspend` instead.
+- 2026-12-25 12:46-12:55: 20/20 `systemctl suspend` cycles with RustDesk
+  active before each cycle passed: every cycle woke from S3, sleep-actions
+  stopped and restarted RustDesk (new MainPID after each resume), and the
+  kernel log had no freeze/NVRM/DRM errors. Logs:
+  `~/ramtest/suspend-hook-20261225-124616/`. First timing attempt at
+  `...-124347` got one clean cycle then hit "suspend already in progress"
+  because logind returns before the delayed suspend. Hook verified; hard
+  lockups remain open.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
