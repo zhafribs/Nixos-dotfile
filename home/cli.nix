@@ -225,6 +225,7 @@ in {
     pkgs.gitleaks
     pkgs.imagemagick
     pkgs.ncdu
+    pkgs.yt-dlp
     (wrapScript "ocr-grab" ../scripts/desktop/ocr-grab [
       pkgs.grim
       pkgs.slurp
@@ -272,6 +273,11 @@ in {
     ])
     (wrapPython "mic-toggle" ../scripts/desktop/mic-toggle [pkgs.pulseaudio])
     (wrapPython "niri-output-save" ../scripts/desktop/niri-output-save [pkgs.niri pkgs.coreutils])
+    (wrapScript "ytmp3" ../scripts/desktop/ytmp3 [
+      pkgs.yt-dlp
+      pkgs.ffmpeg
+      pkgs.coreutils
+    ])
     (wrapScript "noctalia-export" ../scripts/system/noctalia-export [
       pkgs.gnugrep
       config.programs.noctalia.package

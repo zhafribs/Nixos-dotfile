@@ -1,0 +1,367 @@
+#!/usr/bin/env bash
+# Interactive yt-dlp wizard: download YouTube audio as MP3 with saved settings.
+set -euo pipefail
+
+settings_file() {
+  printf '%s/ytmp3/settings\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
+}
+
+expand_path() {
+  local path="$1"
+  if [[ $path == "~" ]]; then
+    printf '%s\n' "$HOME"
+  elif [[ $path == "~/"* ]]; then
+    printf '%s/%s\n' "$HOME" "${path#\~/}"
+  else
+    printf '%s\n' "$path"
+  fi
+}
+
+valid_url() {
+  [[ $1 =~ ^https?://[^[:space:]]+$ ]]
+}
+
+valid_quality() {
+  [[ $1 =~ ^([0-9]|10|[0-9]{2,4}[Kk])$ ]]
+}
+
+flip() {
+  if [[ $1 == yes ]]; then printf 'no'; else printf 'yes'; fi
+}
+
+reset_settings() {
+  download_dir="$(expand_path '~/Music')"
+  audio_quality="0"
+  embed_tags="yes"
+  playlist="no"
+  cookies_firefox="no"
+}
+
+load_settings() {
+  local file line key value
+  reset_settings
+  file="$(settings_file)"
+  [[ -r $file ]] || return 0
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ -z $line || $line == '#'* ]] && continue
+    [[ $line == *=* ]] || continue
+    key=${line%%=*}
+    value=${line#*=}
+    case $key in
+      download_dir)
+        [[ -n $value ]] && download_dir="$(expand_path "$value")"
+        ;;
+      audio_quality)
+        valid_quality "$value" && audio_quality="$value"
+        ;;
+      embed_tags | playlist | cookies_firefox)
+        if [[ $value == yes || $value == no ]]; then
+          printf -v "$key" '%s' "$value"
+        fi
+        ;;
+    esac
+  done <"$file"
+}
+
+save_settings() {
+  local file dir tmp
+  file="$(settings_file)"
+  dir=${file%/*}
+  mkdir -p "$dir"
+  tmp="$(mktemp "$dir/.settings.XXXXXX")"
+  {
+    printf 'download_dir=%s\n' "$download_dir"
+    printf 'audio_quality=%s\n' "$audio_quality"
+    printf 'embed_tags=%s\n' "$embed_tags"
+    printf 'playlist=%s\n' "$playlist"
+    printf 'cookies_firefox=%s\n' "$cookies_firefox"
+  } >"$tmp"
+  mv -f "$tmp" "$file"
+}
+
+build_command() {
+  local url="$1"
+  CMD=(yt-dlp -x --audio-format mp3 --audio-quality "$audio_quality")
+  if [[ $embed_tags == yes ]]; then
+    CMD+=(--embed-metadata --embed-thumbnail --convert-thumbnails jpg)
+  fi
+  if [[ $playlist == yes ]]; then
+    CMD+=(--yes-playlist)
+  else
+    CMD+=(--no-playlist)
+  fi
+  if [[ $cookies_firefox == yes ]]; then
+    CMD+=(--cookies-from-browser firefox)
+  fi
+  CMD+=(-o "$download_dir/%(title)s.%(ext)s" "$url")
+}
+
+clear_screen() {
+  printf '\033[2J\033[H'
+}
+
+pause() {
+  read -r -p 'Press Enter to continue...' _ || true
+}
+
+show_menu() {
+  clear_screen
+  printf 'ytmp3 - YouTube to MP3 (yt-dlp)\n'
+  printf '================================\n'
+  printf 'Download folder : %s\n' "$download_dir"
+  printf 'Audio quality   : %s\n' "$audio_quality"
+  printf 'Embed tags+art  : %s\n' "$embed_tags"
+  printf 'Playlist mode   : %s\n' "$playlist"
+  printf 'Firefox cookies : %s\n\n' "$cookies_firefox"
+  printf '1) Download MP3 from URL\n'
+  printf '2) Change download folder\n'
+  printf '3) Change audio quality\n'
+  printf '4) Toggle embed tags + cover art (%s)\n' "$embed_tags"
+  printf '5) Toggle playlist mode (%s)\n' "$playlist"
+  printf '6) Toggle Firefox cookies (%s)\n' "$cookies_firefox"
+  printf 'q) Quit\n\n'
+}
+
+download_url() {
+  local url rc=0
+  clear_screen
+  read -r -p 'YouTube URL (blank to cancel): ' url || return 0
+  url="${url#"${url%%[![:space:]]*}"}"
+  url="${url%"${url##*[![:space:]]}"}"
+  [[ -z $url ]] && return 0
+  if ! valid_url "$url"; then
+    printf '\nNot a valid http(s) URL: %s\n' "$url"
+    pause
+    return 0
+  fi
+  if ! mkdir -p "$download_dir"; then
+    printf '\nCannot create download folder: %s\n' "$download_dir"
+    pause
+    return 0
+  fi
+  build_command "$url"
+  clear_screen
+  printf 'Downloading as MP3 to: %s\n' "$download_dir"
+  printf 'Command: '
+  printf '%q ' "${CMD[@]}"
+  printf '\n\n'
+  "${CMD[@]}" || rc=$?
+  printf '\n'
+  if ((rc == 0)); then
+    printf 'Done. Files saved in: %s\n' "$download_dir"
+  else
+    printf 'yt-dlp failed (exit %d).\n' "$rc"
+    printf 'If YouTube asked for sign-in or a bot check, enable Firefox cookies (option 6).\n'
+  fi
+  pause
+}
+
+change_folder() {
+  local input path
+  clear_screen
+  read -r -p "New download folder [$download_dir]: " input || return 0
+  [[ -z $input ]] && return 0
+  path="$(expand_path "$input")"
+  [[ $path == /* ]] || path="$PWD/$path"
+  if ! mkdir -p "$path"; then
+    printf 'Cannot create folder: %s\n' "$path"
+    pause
+    return 0
+  fi
+  download_dir="$path"
+  save_settings
+  printf 'Download folder set to %s\n' "$download_dir"
+  pause
+}
+
+change_quality() {
+  local input
+  clear_screen
+  printf 'Audio quality:\n'
+  printf '  0                 best VBR (default)\n'
+  printf '  128K, 192K, 320K  fixed MP3 bitrate\n\n'
+  read -r -p "New audio quality [$audio_quality]: " input || return 0
+  [[ -z $input ]] && return 0
+  if [[ $input =~ ^[0-9]{2,4}[Kk]$ ]]; then
+    input="${input%?}K"
+  fi
+  if ! valid_quality "$input"; then
+    printf 'Invalid quality: %s\n' "$input"
+    pause
+    return 0
+  fi
+  audio_quality="$input"
+  save_settings
+  printf 'Audio quality set to %s\n' "$audio_quality"
+  pause
+}
+
+main_menu() {
+  local choice
+  load_settings
+  while true; do
+    show_menu
+    read -r -p 'Choose: ' choice || break
+    case $choice in
+      1) download_url ;;
+      2) change_folder ;;
+      3) change_quality ;;
+      4)
+        embed_tags="$(flip "$embed_tags")"
+        save_settings
+        ;;
+      5)
+        playlist="$(flip "$playlist")"
+        save_settings
+        ;;
+      6)
+        cookies_firefox="$(flip "$cookies_firefox")"
+        save_settings
+        ;;
+      q | Q | quit | exit) break ;;
+      '') ;;
+      *)
+        printf 'Unknown option: %s\n' "$choice"
+        pause
+        ;;
+    esac
+  done
+  clear_screen
+}
+
+assert_eq() {
+  if [[ $1 != "$2" ]]; then
+    printf 'self-test failed: expected %q, got %q\n' "$2" "$1" >&2
+    exit 1
+  fi
+}
+
+cmd_has() {
+  local want="$1" arg
+  for arg in "${CMD[@]}"; do
+    [[ $arg == "$want" ]] && return 0
+  done
+  return 1
+}
+
+cmd_lacks() {
+  ! cmd_has "$1"
+}
+
+assert_true() {
+  if ! "$@"; then
+    printf 'self-test failed: expected success: %s\n' "$*" >&2
+    exit 1
+  fi
+}
+
+assert_false() {
+  if "$@"; then
+    printf 'self-test failed: expected failure: %s\n' "$*" >&2
+    exit 1
+  fi
+}
+
+self_test() {
+  local home file
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  home="$tmp/home"
+  mkdir -p "$home"
+  export HOME="$home"
+  export XDG_CONFIG_HOME="$tmp/config"
+
+  reset_settings
+  assert_eq "$download_dir" "$home/Music"
+  assert_eq "$audio_quality" "0"
+  assert_eq "$embed_tags" "yes"
+  assert_eq "$playlist" "no"
+  assert_eq "$cookies_firefox" "no"
+
+  download_dir="$home/My Music"
+  audio_quality="192K"
+  embed_tags="no"
+  playlist="yes"
+  cookies_firefox="yes"
+  save_settings
+  reset_settings
+  load_settings
+  assert_eq "$download_dir" "$home/My Music"
+  assert_eq "$audio_quality" "192K"
+  assert_eq "$embed_tags" "no"
+  assert_eq "$playlist" "yes"
+  assert_eq "$cookies_firefox" "yes"
+
+  file="$(settings_file)"
+  printf 'download_dir=%s\naudio_quality=bogus\nembed_tags=maybe\nplaylist=no\n' "$home/Other Music" >"$file"
+  load_settings
+  assert_eq "$download_dir" "$home/Other Music"
+  assert_eq "$audio_quality" "0"
+  assert_eq "$embed_tags" "yes"
+  assert_eq "$playlist" "no"
+
+  assert_eq "$(expand_path '~/Music')" "$home/Music"
+  assert_eq "$(expand_path "$tmp/raw")" "$tmp/raw"
+  assert_eq "$(expand_path '~')" "$home"
+
+  assert_true valid_url "https://www.youtube.com/watch?v=abc"
+  assert_true valid_url "http://youtu.be/abc"
+  assert_false valid_url "youtube.com/watch?v=abc"
+  assert_false valid_url "javascript:alert(1)"
+  assert_true valid_quality "0"
+  assert_true valid_quality "10"
+  assert_true valid_quality "192K"
+  assert_true valid_quality "192k"
+  assert_false valid_quality "11"
+  assert_false valid_quality "loud"
+
+  reset_settings
+  build_command "https://youtu.be/abc"
+  assert_eq "${CMD[0]}" "yt-dlp"
+  assert_true cmd_has "-x"
+  assert_true cmd_has "mp3"
+  assert_true cmd_has "--embed-metadata"
+  assert_true cmd_has "--embed-thumbnail"
+  assert_true cmd_has "--no-playlist"
+  assert_true cmd_lacks "--yes-playlist"
+  assert_true cmd_lacks "--cookies-from-browser"
+  assert_true cmd_has "$home/Music/%(title)s.%(ext)s"
+  assert_eq "${CMD[$((${#CMD[@]} - 1))]}" "https://youtu.be/abc"
+
+  embed_tags="no"
+  playlist="yes"
+  cookies_firefox="yes"
+  build_command "https://youtu.be/abc"
+  assert_true cmd_lacks "--embed-metadata"
+  assert_true cmd_lacks "--embed-thumbnail"
+  assert_true cmd_has "--yes-playlist"
+  assert_true cmd_lacks "--no-playlist"
+  assert_true cmd_has "--cookies-from-browser"
+  assert_true cmd_has "firefox"
+
+  printf 'ytmp3 self-test passed\n'
+}
+
+usage() {
+  cat <<'EOF'
+Usage: ytmp3
+
+Interactive YouTube-to-MP3 downloader backed by yt-dlp. Settings (download
+folder, audio quality, tags/cover art, playlist mode, Firefox cookies) are
+stored in ~/.config/ytmp3/settings and edited from the menu.
+
+  ytmp3             open the interactive menu
+  ytmp3 --self-test run built-in checks
+  ytmp3 --help      show this help
+EOF
+}
+
+case "${1:-}" in
+  --self-test) self_test ;;
+  --help | -h) usage ;;
+  '') main_menu ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

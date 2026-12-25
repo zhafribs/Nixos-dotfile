@@ -14,3 +14,4 @@ python3 tests/network-tailscale.py
 python3 tests/greeter-config.py
 python3 tests/desktop-compress.py
 python3 scripts/desktop/niri-output-save --self-test
+bash scripts/desktop/ytmp3 --self-test
