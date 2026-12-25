@@ -34,4 +34,5 @@ jobs:
             .#packages.x86_64-linux.umbriel-settings \
             .#packages.x86_64-linux.niri-settings \
             .#packages.x86_64-linux.lifting-plan-calculator \
-            .#packages.x86_64-linux.proton-drive
+            .#packages.x86_64-linux.proton-drive \
+            .#packages.x86_64-linux.hyperx-cloud3s
