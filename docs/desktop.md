@@ -69,7 +69,8 @@ remain live-symlinked.
   pointer hotspot to the cursor center. The default `[effects] cursor = "trail"`
   lives in `config.d/effects.toml`.
 - **Umbriel Settings**: `umbriel-settings` (our `zhafribs/umbriel-settings`
-  fork of theblack-don's app) provides the GUI for Umbriel settings. Its
+  fork of theblack-don's app) provides the GUI for Umbriel settings and builds
+  against the vendored Noctalia UI 5.8.0 C++ library. Its
   window floats at 1080×920 and `Mod+Shift+Z` toggles it open/closed. Display
   changes have a **Try** mode with a detached 30 s automatic rollback (Keep /
   Go back), pending edits survive closing through drafts and Apply opens a
@@ -104,8 +105,8 @@ remain live-symlinked.
   at 50% × 70%.
 - **Niri Settings**: `niri-settings` (`zhafribs/niri-settings`) is the Niri
   equivalent of Umbriel Settings, bound to `Mod+Shift+Z` in Niri. It is built
-  with the same vendored Noctalia UI 5.6.0 C++ library, palette, sidebar/cards
-  layout, and controls as Umbriel Settings, and covers the
+  with the vendored Noctalia UI 5.6.0 C++ library, palette, sidebar/cards
+  layout, and controls matching Umbriel Settings, and covers the
   full Niri 26.04 config schema (input, layout, appearance, animations,
   gestures, recent windows, environment, debug), plus outputs, autostart and
   managed KDL sections (window/layer rules, workspaces, keybinds). It validates

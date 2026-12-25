@@ -146,8 +146,8 @@ tailnet/secret notes are in [docs/hosts.md](docs/hosts.md).
 - **Compositors:** Umbriel is the default greeter session; Niri is also
   enabled. Noctalia provides the bar, launcher, notifications, lock screen, and
   OSD.
-- **Settings GUIs:** `umbriel-settings` and `niri-settings` (Noctalia UI 5.6).
-  `Mod+Shift+Z` opens the matching settings window.
+- **Settings GUIs:** `umbriel-settings` (Noctalia UI 5.8) and `niri-settings`
+  (Noctalia UI 5.6). `Mod+Shift+Z` opens the matching settings window.
 - **File manager:** Luciole, themed from Noctalia's palette.
 - **Session config:** `home/apps/umbriel/`, `home/apps/noctalia/`, and
   `modules/compositors/niri.nix` plus `home/niri/`.
