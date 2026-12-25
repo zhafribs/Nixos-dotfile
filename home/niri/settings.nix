@@ -112,20 +112,19 @@ in ''
   ${zapfastStartup}
 
   // File transfer, remote desktop and Proton Drive start hidden in the tray.
-  // LocalSend registers its tray item at startup; Noctalia's
-  // StatusNotifierWatcher may not be ready yet, so wait for the bus name.
-  spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden"
+  // start-in-tray waits for Noctalia's StatusNotifierWatcher before launching.
+  spawn-at-startup "start-in-tray" "localsend_app" "--hidden"
   // spawn-at-startup "rustdesk" "--tray"  // disabled for hard-lockup test
   // Proton Drive also needs the StatusNotifierWatcher to exist before it
   // starts, otherwise it gives up on the tray and opens its window.
   // Keep ONE launcher: do not also enable the app's own Settings ->
   // "Open Proton Drive when I log in". Two launches make the second one
   // poke the first with show-request, which opens the window.
-  spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec proton-drive-gui"
+  spawn-at-startup "start-in-tray" "proton-drive-gui"
 
   // HyperX Cloud III S Wireless - Unofficial starts hidden in the tray once the
   // StatusNotifierWatcher is ready, so the headset tray icon appears on connect.
-  spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec Ungenuity --minimized"
+  spawn-at-startup "start-in-tray" "Ungenuity" "--minimized"
 
   // Allows notification actions / window activation from Noctalia.
   debug {

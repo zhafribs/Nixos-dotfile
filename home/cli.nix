@@ -306,6 +306,15 @@ in {
     (pkgs.writeShellScriptBin "phonebox-save" ''
       exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/desktop/phonebox-save "$@"
     '')
+    (pkgs.writeShellScriptBin "start-in-tray" ''
+      i=0
+      until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do
+        i=$((i+1))
+        [ "$i" -ge 20 ] && break
+        sleep 0.5
+      done
+      exec "$@"
+    '')
   ];
 
   # Keep the user-only Flatpak path out of the system-wide XDG_DATA_DIRS:
