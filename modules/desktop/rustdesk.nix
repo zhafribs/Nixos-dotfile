@@ -88,4 +88,13 @@ in {
       RestartSec = 5;
     };
   };
+
+  # RustDesk's respawned --server blocks suspend in nvidia_uvm while the
+  # kernel freezes tasks; stop it before sleep and start it after resume.
+  powerManagement.powerDownCommands = ''
+    ${config.systemd.package}/bin/systemctl stop rustdesk.service
+  '';
+  powerManagement.resumeCommands = ''
+    ${config.systemd.package}/bin/systemctl start rustdesk.service
+  '';
 }
