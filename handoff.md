@@ -225,8 +225,10 @@ This is the fast path for a fresh session. Read `README.md`,
   nix-daemon accepted a connection; no shutdown or kernel error) after
   RustDesk had been restarted at 12:05:53; next boot at 12:16:03. 13
   zero-byte `.drv` files created around 12:14:39 were removed from the
-  store. This looks like another unexplained hard lockup (unless the user
-  rebooted manually).
+  store. User confirms the machine hard-rebooted itself, not a manual
+  reboot; no new `/var/lib/systemd/pstore` entry. This is another
+  unexplained hard lockup/self-reset with RustDesk active; test a long
+  run with `rustdesk.service` stopped next.
 - 2026-12-25 12:42: RustDesk sleep hook rebuilt and activated (`969c73e`;
   current system `yyim6val...`): sleep-actions stops `rustdesk.service`
   before sleep and starts it after resume. Direct `rtcwake -m mem` bypasses
