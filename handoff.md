@@ -204,6 +204,16 @@ This is the fast path for a fresh session. Read `README.md`,
   MCE/EDAC/OOM in the kernel journal. Logs are in
   `~/ramtest/2stick-20261225-043812/`. Still pending: suspend/resume
   cycling, mprime, and one-stick-at-a-time isolation.
+- 2026-12-25 11:43-11:53 suspend/resume loops (`rtcwake -m mem -s 15`):
+  run1 had 5 clean S3 cycles and run2 had 4; the next cycle in both aborted
+  suspend with `Freezing user space processes failed after 20.007 seconds`
+  on a dying `rustdesk` stuck in `nvidia_uvm` (`uvm_va_space_mm_shutdown`).
+  `rustdesk.service` respawns sudo'ed `rustdesk --server` on every DRM
+  pause/resume. Run1 cycle 6 was also this abort, not a successful resume.
+  Logs: `~/ramtest/suspend-loop-20261225-114141/` and
+  `~/ramtest/suspend-loop-20261225-114630-run2/`. This is a stronger lead for
+  suspend failures than RAM; next is the same loop with `rustdesk.service`
+  stopped/restarted.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
