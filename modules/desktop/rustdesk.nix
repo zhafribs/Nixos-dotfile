@@ -6,6 +6,7 @@
 # and also works at the greetd login screen.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -45,7 +46,8 @@ in {
 
   systemd.services.rustdesk = {
     description = "RustDesk remote desktop (unattended Wayland/DRM)";
-    wantedBy = ["multi-user.target"];
+    # Disabled for the hard-lockup test; restore ["multi-user.target"] to re-enable.
+    wantedBy = lib.mkForce [];
     requires = ["network.target"];
     after = ["systemd-user-sessions.service" "network.target"];
     environment = {
@@ -90,11 +92,20 @@ in {
   };
 
   # RustDesk's respawned --server blocks suspend in nvidia_uvm while the
-  # kernel freezes tasks; stop it before sleep and start it after resume.
+  # kernel freezes tasks; stop it before sleep and restart it afterward only
+  # if it was active before sleep.
   powerManagement.powerDownCommands = ''
+    if ${config.systemd.package}/bin/systemctl is-active --quiet rustdesk.service; then
+      ${pkgs.coreutils}/bin/touch /run/rustdesk-was-active
+    else
+      ${pkgs.coreutils}/bin/rm -f /run/rustdesk-was-active
+    fi
     ${config.systemd.package}/bin/systemctl stop rustdesk.service
   '';
   powerManagement.resumeCommands = ''
-    ${config.systemd.package}/bin/systemctl start rustdesk.service
+    if [ -e /run/rustdesk-was-active ]; then
+      ${pkgs.coreutils}/bin/rm -f /run/rustdesk-was-active
+      ${config.systemd.package}/bin/systemctl start rustdesk.service
+    fi
   '';
 }
