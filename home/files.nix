@@ -7,6 +7,7 @@
   ...
 }: let
   repo = "${config.home.homeDirectory}/nixos-btw";
+  repoLink = path: config.lib.file.mkOutOfStoreSymlink "${repo}/${path}";
 in {
   xdg.configFile."umbriel/input-keyboard.toml".text = ''
     [input.keyboard]
@@ -34,33 +35,33 @@ in {
 
   # Keep the wallpaper picker's default folder pointed at the repo copy.
   home.file."Pictures/Wallpapers".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/assets/wallpapers";
+    repoLink "assets/wallpapers";
 
   # Umbriel session config (ported from the Niri/Noctalia setup).
   xdg.configFile."umbriel/config.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.toml";
+    repoLink "home/apps/umbriel/config.toml";
 
   # The included tables. Machine-local display state is outputs.local.toml
   # (gitignored, seeded from the tracked outputs.toml default below).
   xdg.configFile."umbriel/config.d".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d";
+    repoLink "home/apps/umbriel/config.d";
 
   # Local cursor effect presets (trail shifted to start at the cursor center).
   xdg.configFile."umbriel/effects".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/effects";
+    repoLink "home/apps/umbriel/effects";
 
   # Shared overrides from umbriel-settings (app follows symlinks when writing).
   xdg.configFile."umbriel/umbriel-settings.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/umbriel-settings.toml";
+    repoLink "home/apps/umbriel/umbriel-settings.toml";
 
   # Luciole settings (file picker defaults); the app follows symlinks on save.
   xdg.configFile."luciole/settings.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/luciole/settings.toml";
+    repoLink "home/apps/luciole/settings.toml";
 
   # Per-machine display overrides live outside git so they never dirty the
   # flake source tree. Seed the local state from the tracked default once.
   xdg.configFile."umbriel/umbriel-outputs.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/umbriel/config.d/outputs.local.toml";
+    repoLink "home/apps/umbriel/config.d/outputs.local.toml";
 
   home.activation.seedLocalOutputs = lib.hm.dag.entryBefore ["writeBoundary"] ''
     target="${repo}/home/apps/umbriel/config.d/outputs.local.toml"
@@ -106,28 +107,28 @@ in {
 
   # Default apps are owned by umbriel-settings; keep the file in the repo.
   xdg.configFile."mimeapps.list".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/mimeapps.list";
+    repoLink "home/apps/mimeapps.list";
 
   # Goverlay writes here; edits land in ~/nixos-btw/home/apps/MangoHud.
   xdg.configFile."MangoHud".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/MangoHud";
+    repoLink "home/apps/MangoHud";
 
   # CachyOS app configs. Noctalia's theme templates write into these dirs
   # (kitty theme, btop theme, GTK css, Qt colors), so keep them in the repo.
   xdg.configFile."kitty".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/kitty";
+    repoLink "home/apps/kitty";
   xdg.configFile."btop".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/btop";
+    repoLink "home/apps/btop";
   xdg.configFile."fastfetch".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/fastfetch";
+    repoLink "home/apps/fastfetch";
   xdg.configFile."gtk-3.0".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/gtk-3.0";
+    repoLink "home/apps/gtk-3.0";
   xdg.configFile."gtk-4.0".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/gtk-4.0";
+    repoLink "home/apps/gtk-4.0";
   xdg.configFile."qt6ct".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/qt6ct";
+    repoLink "home/apps/qt6ct";
   xdg.configFile."xsettingsd".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/xsettingsd";
+    repoLink "home/apps/xsettingsd";
 
   # OnlyOffice owns its config (open folder, window position, printer), so it
   # stays out of git. The system title bar and the built-in Modern Dark theme
@@ -187,16 +188,16 @@ in {
 
   # Root-level config files from CachyOS (KDE apps).
   xdg.configFile."kdeglobals".source =
-    config.lib.file.mkOutOfStoreSymlink "${repo}/home/config/kdeglobals";
+    repoLink "home/config/kdeglobals";
 
   # Examples — uncomment when you install/tweak these apps:
   #
   # xdg.configFile."lutris".source =
-  #   config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/lutris";
+  #   repoLink "home/apps/lutris";
   #
   # xdg.configFile."heroic".source =
-  #   config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/heroic";
+  #   repoLink "home/apps/heroic";
   #
   # xdg.configFile."someapp/config.toml".source =
-  #   config.lib.file.mkOutOfStoreSymlink "${repo}/home/apps/someapp/config.toml";
+  #   repoLink "home/apps/someapp/config.toml";
 }
