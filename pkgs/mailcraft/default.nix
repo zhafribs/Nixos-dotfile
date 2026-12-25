@@ -17,25 +17,8 @@
   libxrandr,
   libxcb,
   xdg-utils,
-}:
-stdenv.mkDerivation rec {
-  pname = "mailcraft";
-  version = "0.19.0";
-
-  src = fetchurl {
-    url = "https://github.com/UCSLabs/mailcraft/releases/download/v${version}/mailcraft-${version}-linux-x86_64.deb";
-    hash = "sha256-JPRgd5nt0YI06ReB3MZPZ09nNOHZjU4i74y0wruTEQM=";
-  };
-
-  nativeBuildInputs = [
-    dpkg
-    autoPatchelfHook
-    makeWrapper
-  ];
-
-  # The binary dlopens Vulkan, Wayland and X11 at runtime, so put them on
-  # LD_LIBRARY_PATH instead of relying on the host's loader path.
-  buildInputs = [
+}: let
+  runtimeLibs = [
     stdenv.cc.cc.lib
     libxkbcommon
     libGL
@@ -47,40 +30,48 @@ stdenv.mkDerivation rec {
     libxrandr
     libxcb
   ];
+in
+  stdenv.mkDerivation rec {
+    pname = "mailcraft";
+    version = "0.19.0";
 
-  unpackPhase = "dpkg -x $src .";
+    src = fetchurl {
+      url = "https://github.com/UCSLabs/mailcraft/releases/download/v${version}/mailcraft-${version}-linux-x86_64.deb";
+      hash = "sha256-JPRgd5nt0YI06ReB3MZPZ09nNOHZjU4i74y0wruTEQM=";
+    };
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p $out
-    cp -r usr/* $out/
+    nativeBuildInputs = [
+      dpkg
+      autoPatchelfHook
+      makeWrapper
+    ];
 
-    for bin in mailcraft mailcraft-cli; do
-      wrapProgram $out/bin/$bin \
-        --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [
-      stdenv.cc.cc.lib
-      libxkbcommon
-      libGL
-      vulkan-loader
-      wayland
-      libx11
-      libxcursor
-      libxi
-      libxrandr
-      libxcb
-    ]} \
-        --prefix PATH : ${lib.makeBinPath [xdg-utils]}
-    done
-    runHook postInstall
-  '';
+    # The binary dlopens Vulkan, Wayland and X11 at runtime, so put them on
+    # LD_LIBRARY_PATH instead of relying on the host's loader path.
+    buildInputs = runtimeLibs;
 
-  meta = {
-    description = "Open-source native mail, calendar, contacts and tasks program";
-    homepage = "https://mailcraft.work/";
-    downloadPage = "https://github.com/UCSLabs/mailcraft/releases";
-    license = lib.licenses.mit;
-    sourceProvenance = [lib.sourceTypes.binaryNativeCode];
-    platforms = ["x86_64-linux"];
-    mainProgram = "mailcraft";
-  };
-}
+    unpackPhase = "dpkg -x $src .";
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out
+      cp -r usr/* $out/
+
+      for bin in mailcraft mailcraft-cli; do
+        wrapProgram $out/bin/$bin \
+          --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs} \
+          --prefix PATH : ${lib.makeBinPath [xdg-utils]}
+      done
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Open-source native mail, calendar, contacts and tasks program";
+      homepage = "https://mailcraft.work/";
+      downloadPage = "https://github.com/UCSLabs/mailcraft/releases";
+      license = lib.licenses.mit;
+      sourceProvenance = [lib.sourceTypes.binaryNativeCode];
+      platforms = ["x86_64-linux"];
+      mainProgram = "mailcraft";
+    };
+  }
