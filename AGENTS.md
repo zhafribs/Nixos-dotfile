@@ -49,16 +49,14 @@ Load the relevant installed skill before acting:
 | Git / commits | `git-workflow`, `conventional-commit-review` |
 | MCP config | `mcp-dependency-review` before approving MCP servers |
 | Skills | `skill-scout` before creating a skill |
-| Understand the codebase | `graphify` or `understand` when it is worth the setup |
+| Understand the codebase | `graphify` when it is worth the setup |
 | Diagrams | `archify` |
-| UI/design (only for UI work) | `impeccable`, `ui-ux-pro-max` |
 | Web research / scrape | Firecrawl MCP (keyless scrape/search/parse); `api-anything` for site APIs |
-| Desktop GUI automation | `agent-desktop` (needs its CLI) |
 
-Do not load UI/design, desktop-automation, or spec-kit skills for ordinary NixOS
-work. Do not load a skill just because it exists.
+Do not load a skill just because it exists.
 
-The Matt Pocock collection is installed in full (stable skills). It is
+The Matt Pocock vendor repo is cloned in full, but only the curated skills in
+`scripts/repo/opencode-skills.json` are linked. It is
 TypeScript/React/issue-tracker/PR/TDD oriented; for this repo use only the rows
 above. The upstream `in-progress` folder stays unsymlinked.
 
@@ -68,9 +66,9 @@ beta and is not used.
 
 ### Hidden / on-demand skills
 
-Every curated skill is registered and visible to the model — including the 16
+Every curated skill is registered and visible to the model — including the ones
 that upstream ships with `disable-model-invocation: true` (`implement`,
-`to-spec`, `triage`, `handoff`, …). That flag is dropped in the copy under
+`handoff`, …). That flag is dropped in the copy under
 `skills-vendor/.unhidden/` that `scripts/repo/opencode-skills.sh --vendor-only`
 refreshes at activation, and `home/opencode.nix` links that copy. The model
 picks them like any other skill; the user does not have to name them. The list
@@ -83,11 +81,8 @@ OpenCode config.
 ### Tool-backed skills
 
 - `graphify` uses `uv` (installed) and `~/.local/bin/graphify`.
-- `understand` uses `node` and `pnpm` (installed).
-- `ui-ux-pro-max` uses `python3` (installed).
-- `impeccable` and `archify` use their bundled scripts with `node`.
+- `archify` uses its bundled scripts with `node`.
 - `api-anything` uses `npx`.
-- `agent-desktop` needs its CLI; ask before installing it.
 - Spec Kit CLI: `~/.local/bin/specify`; docs in
   `~/.config/opencode/skills-vendor/spec-kit/docs/integrations/opencode.md`.
   Do not run `specify init --here --force` in this repo without confirmation.

@@ -7,8 +7,7 @@
 - Inside `~/nixos-btw`, load the `nixos-btw` project skill and follow its
   policy. That project requires Ponytail on every coding task.
 - When a task matches a skill in the available list, load it with the `skill`
-  tool before acting. Do not load UI/design, desktop-automation, or spec-kit
-  skills unless the task is actually about those areas.
+  tool before acting. Do not load a skill just because it exists.
 - Tool-backed skills: `uv`, `python3`, and `pnpm` are installed. `specify` and
   `graphify` are at `~/.local/bin/`; use the full path or add that directory to
   PATH when a skill needs them.

@@ -26,9 +26,8 @@ editing.
   - `ponytail-review` or `code-review` before finishing
   - `security-audit` / `security-and-hardening` for security work
   - `documentation-and-adrs` / `humanizer` for docs
-  - `graphify` or `understand` for codebase understanding
+  - `graphify` for codebase understanding
   - `archify` for diagrams
-  - `impeccable` / `ui-ux-pro-max` only for UI work
 - Read `README.md`, `modules/hardware/`, `profiles/`, and the target host
   before changing hardware logic.
 

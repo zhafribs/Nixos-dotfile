@@ -38,7 +38,7 @@ NixOS failures.
   `home/opencode-AGENTS.md`.
 - **Skills** — `~/.config/opencode/skills/<id>` symlinks to the curated
   vendor repos. The complete repos live in
-  `~/.config/opencode/skills-vendor/`. The 16 skills that upstream marks
+  `~/.config/opencode/skills-vendor/`. The skills that upstream marks
   user-invoked only are linked from `skills-vendor/.unhidden/`, a stripped
   copy that `scripts/repo/opencode-skills.sh --vendor-only` rewrites, so the model
   can pick them too. The module never inspects the vendor tree: the flake is
@@ -60,11 +60,11 @@ Archify, Impeccable, Humanizer, Agent Desktop, Addy Osmani Agent Skills,
 Cloudflare Security Audit, RTK, and ECC (curated portable skills only).
 
 Superpowers and the other collections are installed as skills only, not as
-always-on plugins, so they do not fight Ponytail's ruleset. The Matt Pocock
-collection is installed in full (stable skills), but it is TypeScript and
-issue-tracker heavy; use only the entries relevant to this repo from the
-`AGENTS.md` skill table. ECC is a full harness; only its portable skills are
-installed, not its agents, commands, hooks, or beta OpenCode adapter.
+always-on plugins, so they do not fight Ponytail's ruleset. Vendor repos are
+cloned in full, but only the skills listed in
+`scripts/repo/opencode-skills.json` are linked. ECC is a full harness; only its
+portable skills are installed, not its agents, commands, hooks, or beta
+OpenCode adapter.
 
 The skill list is checked in at `scripts/repo/opencode-skills.json`. Home Manager
 owns the config and skill symlinks; `scripts/repo/opencode-skills.sh --vendor-only`
