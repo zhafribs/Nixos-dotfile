@@ -1,11 +1,22 @@
 schema_version = 1
 
 [browser]
+accessed_column_width = 156
 chooser_show_preview = false
 chooser_start_folder = "last"
 chooser_view_mode = "list"
+created_column_width = 156
 grid_icon_size = 64
+group_column_width = 128
+items_column_width = 96
+location_column_width = 260
+modified_column_width = 156
+name_column_width = 437
+owner_column_width = 128
+permissions_column_width = 112
 preview_width = 254
-show_preview = true
+show_preview = false
 show_sidebar = true
-view_mode = "grid"
+size_column_width = 118
+type_column_width = 152
+view_mode = "list"
