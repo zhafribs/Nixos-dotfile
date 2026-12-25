@@ -212,8 +212,15 @@ This is the fast path for a fresh session. Read `README.md`,
   pause/resume. Run1 cycle 6 was also this abort, not a successful resume.
   Logs: `~/ramtest/suspend-loop-20261225-114141/` and
   `~/ramtest/suspend-loop-20261225-114630-run2/`. This is a stronger lead for
-  suspend failures than RAM; next is the same loop with `rustdesk.service`
-  stopped/restarted.
+  suspend failures than RAM.
+- 2026-12-25 11:58-12:05: repeated the 20-cycle loop with
+  `rustdesk.service` stopped: 20/20 S3 cycles completed, 20 S3 wakeups, and
+  RustDesk restarted afterward. No freeze failures or NVRM errors, only
+  nvidia-drm flip-event timeout warnings on some resumes. Logs:
+  `~/ramtest/suspend-loop-20261225-115735-norustdesk/`. Confirms RustDesk's
+  respawned `--server` was blocking suspend via `nvidia_uvm`; RAM is cleared
+  for this failure mode. Next: stop/start RustDesk automatically around sleep
+  and retest; the separate hard-lockup cause remains open.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
