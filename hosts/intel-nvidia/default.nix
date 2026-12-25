@@ -15,4 +15,9 @@
     # rebuilds only re-sign.
     boot.secureBoot = true;
   };
+
+  # HyperX Cloud III S Wireless - Unofficial: only installed on the desktop
+  # host where the 03f0:06be dongle is attached (VID/PID detected on this
+  # machine); the laptop stays clean when the headset is not plugged there.
+  hardware.hyperx-cloud3s-unofficial.enable = true;
 }

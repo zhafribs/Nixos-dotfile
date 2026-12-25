@@ -185,6 +185,26 @@
         "type": "github"
       }
     },
+    "hyperx-cloud3s": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798214706,
+        "narHash": "sha256-2d+Irnp/sdssBT/gTfCkYj6JzyEzUmdEUGt05LMLZXE=",
+        "owner": "zhafribs",
+        "repo": "HyperX-Cloud-III-S-Wireless-Unofficial",
+        "rev": "f001e413d4df665a9f3f57165b2880bb42d5bf34",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhafribs",
+        "repo": "HyperX-Cloud-III-S-Wireless-Unofficial",
+        "type": "github"
+      }
+    },
     "lifting-plan-calculator": {
       "inputs": {
         "nixpkgs": "nixpkgs"
@@ -523,6 +543,7 @@
       "inputs": {
         "artcraft": "artcraft",
         "home-manager": "home-manager",
+        "hyperx-cloud3s": "hyperx-cloud3s",
         "lifting-plan-calculator": "lifting-plan-calculator",
         "luciole": "luciole",
         "niri-settings": "niri-settings",

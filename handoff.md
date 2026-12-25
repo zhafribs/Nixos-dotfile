@@ -80,6 +80,27 @@ short and current (no resolved history; use git history and docs for that).
 - Future project (not started): a second-hand server needs a server host
   type/module that skips desktop/gaming/home wiring; `profiles/intel-none` and
   `amd-none` already cover CPUs without a GPU, and Tailscale SSH is available.
+- HyperX Cloud III S Wireless - Unofficial app is installed from flake input
+  `hyperx-cloud3s` (`zhafribs/HyperX-Cloud-III-S-Wireless-Unofficial`, locked at
+  `f001e41`). Enabled only on `hosts/intel-nvidia` where the `03f0:06be`
+  dongle is detected (laptop config no longer installs package, udev rule or
+  quirk). `70-hyperx-cloud3s.rules` is installed via udev packages (uaccess
+  ACL verified on `/dev/hidraw6`), kernel quirk
+  `usbcore.quirks=03f0:06be:r,03f0:02cc:r` is active, and Niri + Umbriel start
+  `Ungenuity --minimized` hidden after the tray watcher is ready. HID controls,
+  PipeWire playback EQ and mic DSP (RNNoise/high-pass/EQ/gain), live mic meter,
+  and CLI actions
+  (`hyprx-cloud3s --toggle-mic-mute|--toggle-sidetone|--toggle-eq-bypass|--toggle-rnnoise|--quit`)
+  work. Tuned Linux preferences are the repo defaults (Flat and Competitive FPS:
+  HeSuVi at `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`, auto-off Never,
+  voice prompts on, hardware EQ on, neutral mic EQ; Competitive FPS active;
+  missing HRIR falls back to normal stereo/EQ). HeSuVi 7.1 HRTF convolution
+  works on Linux with a 14-channel `hrir.wav`; a bundled copy lives in the
+  repo/package (`hrir/dtshx.wav`, fallback for the local file at
+  `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`); DTS/Windows Sonic buttons
+  stay Windows-only and firmware updates are excluded. Its NixOS integration
+  (flake input/lock, desktop-host enable, Niri/Umbriel autostart, Cachix
+  workflow) is committed.
 
 ## Active investigation: hard lockups / suspend (2026-12-23–25)
 

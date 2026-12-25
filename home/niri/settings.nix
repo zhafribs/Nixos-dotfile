@@ -123,6 +123,10 @@ in ''
   // poke the first with show-request, which opens the window.
   spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec proton-drive-gui"
 
+  // HyperX Cloud III S Wireless - Unofficial starts hidden in the tray once the
+  // StatusNotifierWatcher is ready, so the headset tray icon appears on connect.
+  spawn-at-startup "sh" "-c" "i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec Ungenuity --minimized"
+
   // Allows notification actions / window activation from Noctalia.
   debug {
       honor-xdg-activation-with-invalid-serial

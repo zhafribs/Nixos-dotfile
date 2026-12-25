@@ -76,6 +76,14 @@
       url = "github:zhafribs/niri-settings";
     };
 
+    # HyperX Cloud III S Wireless - Unofficial (native Linux control panel +
+    # PipeWire DSP). Follows nixpkgs so its udev rules and package share the
+    # system runtime.
+    hyperx-cloud3s = {
+      url = "github:zhafribs/HyperX-Cloud-III-S-Wireless-Unofficial";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Pinned Noctalia plugin repositories (flake = false: plain source trees).
     noctalia-official-plugins = {
       url = "github:noctalia-dev/official-plugins";
@@ -127,6 +135,7 @@
             ];
           }
           nix-index-database.nixosModules.default
+          inputs.hyperx-cloud3s.nixosModules.default
           noctalia.nixosModules.default
           noctalia-greeter.nixosModules.default
           stylix.nixosModules.stylix
@@ -274,6 +283,7 @@
       niri-settings = inputs.niri-settings.packages.${system}.default;
       lifting-plan-calculator = lpc.packages.${system}.default;
       proton-drive = inputs.proton-drive.packages.${system}.default;
+      hyperx-cloud3s = inputs.hyperx-cloud3s.packages.${system}.default;
     };
 
     formatter.x86_64-linux = let
