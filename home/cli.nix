@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   local,
   ...
@@ -17,6 +18,24 @@
       export PATH="${pkgs.lib.makeBinPath bins}:$PATH"
       exec ${pkgs.python3}/bin/python3 ${script} "$@"
     '';
+
+  repoLog = {
+    filterOutput ? false,
+    body,
+  }: ''
+    set -l cache ~/.cache/nixos-btw
+    mkdir -p $cache
+    begin
+      ${body}
+    end 2>&1 | tee $cache/last.log${lib.optionalString filterOutput " | python3 ~/nixos-btw/scripts/repo/rebuild-output.py"}
+    set -l rc $pipestatus[1]
+    if test $rc -ne 0
+      cp $cache/last.log $cache/last-failure.log
+    else
+      rm -f $cache/last-failure.log
+    end
+    return $rc
+  '';
 
   ytDlpNames = wrapPython "ytmp3-names" ../scripts/desktop/ytmp3-names [pkgs.ffmpeg];
 
@@ -37,18 +56,12 @@ in {
       };
 
       functions = {
-        rebuild = ''
-          set -l cache ~/.cache/nixos-btw
-          mkdir -p $cache
-          bash ~/nixos-btw/activate.sh 2>&1 | tee $cache/last.log | python3 ~/nixos-btw/scripts/repo/rebuild-output.py
-          set -l rc $pipestatus[1]
-          if test $rc -ne 0
-            cp $cache/last.log $cache/last-failure.log
-          else
-            rm -f $cache/last-failure.log
-          end
-          return $rc
-        '';
+        rebuild = repoLog {
+          filterOutput = true;
+          body = ''
+            bash ~/nixos-btw/activate.sh
+          '';
+        };
         fix = ''
           cd ~/nixos-btw
           set -l fail ~/.cache/nixos-btw/last-failure.log
@@ -60,59 +73,39 @@ in {
             opencode run --agent maintenance "Run the repository verification and check for current issues. Read handoff.md, do not switch or push."
           end
         '';
-        pull = ''
-          cd ~/nixos-btw
-          set -l cache ~/.cache/nixos-btw
-          mkdir -p $cache
-          begin
-            git status
-            and git pull --ff-only
-            and begin
-              direnv export fish >/dev/null 2>&1
-              bash ~/nixos-btw/activate.sh
+        pull = repoLog {
+          body = ''
+            cd ~/nixos-btw
+            begin
+              git status
+              and git pull --ff-only
+              and begin
+                direnv export fish >/dev/null 2>&1
+                bash ~/nixos-btw/activate.sh
+              end
             end
-          end 2>&1 | tee $cache/last.log
-          set -l rc $pipestatus[1]
-          if test $rc -ne 0
-            cp $cache/last.log $cache/last-failure.log
-          else
-            rm -f $cache/last-failure.log
-          end
-          return $rc
-        '';
-        push = ''
-          set -l cache ~/.cache/nixos-btw
-          mkdir -p $cache
-          bash ~/nixos-btw/scripts/repo/git-sync.sh 2>&1 | tee $cache/last.log
-          set -l rc $pipestatus[1]
-          if test $rc -ne 0
-            cp $cache/last.log $cache/last-failure.log
-          else
-            rm -f $cache/last-failure.log
-          end
-          return $rc
-        '';
-        update = ''
-          cd ~/nixos-btw
-          set -l cache ~/.cache/nixos-btw
-          mkdir -p $cache
-          begin
-            bash ~/nixos-btw/scripts/repo/update-phonebox.sh
-            and bash ~/nixos-btw/scripts/repo/update-mailcraft.sh
-            and nix flake update --flake ~/nixos-btw
-            and begin
-              direnv export fish >/dev/null 2>&1
-              bash ~/nixos-btw/activate.sh
+          '';
+        };
+        push = repoLog {
+          body = ''
+            bash ~/nixos-btw/scripts/repo/git-sync.sh
+          '';
+        };
+        update = repoLog {
+          filterOutput = true;
+          body = ''
+            cd ~/nixos-btw
+            begin
+              bash ~/nixos-btw/scripts/repo/update-phonebox.sh
+              and bash ~/nixos-btw/scripts/repo/update-mailcraft.sh
+              and nix flake update --flake ~/nixos-btw
+              and begin
+                direnv export fish >/dev/null 2>&1
+                bash ~/nixos-btw/activate.sh
+              end
             end
-          end 2>&1 | tee $cache/last.log | python3 ~/nixos-btw/scripts/repo/rebuild-output.py
-          set -l rc $pipestatus[1]
-          if test $rc -ne 0
-            cp $cache/last.log $cache/last-failure.log
-          else
-            rm -f $cache/last-failure.log
-          end
-          return $rc
-        '';
+          '';
+        };
         # Restore the saved OpenCode credentials and chat once per machine,
         # and import missing integrations whenever the auth file changes.
         opencode = ''
@@ -224,7 +217,6 @@ in {
 
   home.packages = [
     pkgs.fd
-    pkgs.gitleaks
     pkgs.imagemagick
     pkgs.ncdu
     pkgs.yt-dlp
@@ -319,13 +311,10 @@ in {
 
   # Keep the user-only Flatpak path out of the system-wide XDG_DATA_DIRS:
   # the greeter user cannot read this home, and dbus-daemon logs a permission
-  # error for it. The user session gets it here instead.
+  # error for it. Prepend it to the system list in the user session instead.
   home.sessionVariables.XDG_DATA_DIRS = lib.concatStringsSep ":" [
     "${config.home.homeDirectory}/.local/share/flatpak/exports/share"
-    "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
-    "/var/lib/flatpak/exports/share"
-    "${config.home.profileDirectory}/share"
-    "/run/current-system/sw/share"
+    osConfig.environment.sessionVariables.XDG_DATA_DIRS
   ];
 
   # zoxide's startup doctor warns about its own fish init order; the hook works.
