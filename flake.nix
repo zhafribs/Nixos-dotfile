@@ -34,7 +34,8 @@
     };
 
     stylix = {
-      url = "github:nix-community/stylix";
+      # Match the NixOS/Home Manager release so Stylix release checks pass.
+      url = "github:nix-community/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
