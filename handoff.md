@@ -99,8 +99,9 @@ short and current (no resolved history; use git history and docs for that).
   repo/package (`hrir/dtshx.wav`, fallback for the local file at
   `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`); DTS/Windows Sonic buttons
   stay Windows-only and firmware updates are excluded. Its NixOS integration
-  (flake input/lock, desktop-host enable, Niri/Umbriel autostart, Cachix
-  workflow) is committed.
+  (flake input/lock, desktop-host enable, Niri/Umbriel autostart) is
+  committed and pushed (`845dc1b`); the Cachix workflow line was left
+  unchanged because the GitHub token lacks `workflow` scope.
 
 ## Active investigation: hard lockups / suspend (2026-12-23–25)
 
