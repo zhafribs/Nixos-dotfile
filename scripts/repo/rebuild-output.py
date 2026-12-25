@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Pretty-print the raw output of rebuild/activate.sh.
+"""Pretty-print the raw output of rebuild/update/activate.sh.
 
-The fish `rebuild` function still tees the raw output to last.log (for `fix`);
-this script only formats what is shown in the terminal. Pass a file path to
-preview a saved log without rebuilding.
+The fish `rebuild` and `update` functions still tee the raw output to last.log
+(for `fix`); this script only formats what is shown in the terminal. Pass a
+file path to preview a saved log without rebuilding.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import os
 import re
 import signal
 import sys
+import textwrap
 import time
 
 RESET = "\x1b[0m"
@@ -67,6 +68,11 @@ class Formatter:
         self.saw_error = False
         self.skills_section = False
         self.skills_seen = 0
+        self.update_started = False
+        self.mode_label = "Rebuild"
+        self.input_continuation = False
+        self.eval_warning_lines = None
+        self.seen_eval_warnings = set()
         self._status = False
         self._has_output = False
         self._last_blank = False
@@ -139,8 +145,29 @@ class Formatter:
         self.blank()
         self.emit("  " + self.paint("blue", "●") + " " + self.paint("bold", title))
 
+    def start_update(self):
+        if self.update_started:
+            return
+        self.update_started = True
+        self.mode_label = "Update"
+        self.section("Updating inputs")
+
     def warning(self, text):
         self.emit("  " + self.paint("yellow", "!") + " " + self.paint("yellow", text))
+
+    def flush_eval_warning(self):
+        if self.eval_warning_lines is None:
+            return
+        text = " ".join(self.eval_warning_lines).strip()
+        self.eval_warning_lines = None
+        text = re.sub(r"^evaluation warning:\s*", "", text)
+        if not text or text in self.seen_eval_warnings:
+            return
+        self.seen_eval_warnings.add(text)
+        chunks = textwrap.wrap(text, width=76)
+        self.emit("  " + self.paint("yellow", "!") + " " + self.paint("yellow", chunks[0]))
+        for chunk in chunks[1:]:
+            self.emit("    " + self.paint("yellow", chunk))
 
     def error(self, text):
         self.saw_error = True
@@ -196,8 +223,29 @@ class Formatter:
     def feed(self, raw_line):
         raw_line = raw_line.rstrip("\r\n")
         line = raw_line.strip()
+        if self.eval_warning_lines is not None:
+            if not line:
+                return
+            if raw_line[:1].isspace():
+                self.eval_warning_lines.append(line)
+                return
+            self.flush_eval_warning()
         if not line:
             return
+        if line.startswith("evaluation warning:"):
+            self.eval_warning_lines = [line]
+            return
+        if re.match(r"^unpacking '.*' into the Git cache\.\.\.$", line):
+            return
+
+        if self.input_continuation:
+            if line.startswith("'") or line.startswith("→ ") or line.startswith("follows "):
+                style = "green" if line.startswith("→ ") else "muted"
+                self.emit("      " + self.paint(style, line))
+                if line.startswith("→ "):
+                    self.input_continuation = False
+                return
+            self.input_continuation = False
 
         if line.startswith("warning:"):
             self.warning(line[len("warning:"):].strip())
@@ -209,13 +257,58 @@ class Formatter:
             self.note(line[len("note:"):].strip())
             return
 
+        if line.startswith(("PhoneBox update skipped:", "MailCraft update skipped:")):
+            self.start_update()
+            self.detail("•", line, "muted")
+            return
+
+        if line.startswith(("PhoneBox update failed:", "MailCraft update failed:")):
+            self.start_update()
+            self.error(line)
+            return
+
+        match = re.match(r"^(PhoneBox agent|MailCraft) is already (\S+)\.$", line)
+        if match:
+            self.start_update()
+            self.detail("✓", f"{match.group(1)} already {match.group(2)}")
+            return
+
+        match = re.match(
+            r"^Updating (PhoneBox agent|MailCraft) (\S+) -> (\S+) \.\.\.$", line
+        )
+        if match:
+            self.start_update()
+            self.detail(
+                "↻",
+                f"{match.group(1)} {match.group(2)} → {match.group(3)}",
+                "teal",
+            )
+            return
+
+        match = re.match(
+            r"^Updated .*/(phonebox-agent|mailcraft)/default\.nix; rebuild to apply\.$",
+            line,
+        )
+        if match:
+            self.start_update()
+            name = "PhoneBox agent" if match.group(1) == "phonebox-agent" else "MailCraft"
+            self.detail("✓", f"{name} updated")
+            return
+
+        match = re.match(r"^• (Updated|Added|Removed|Moved) input '([^']+)':$", line)
+        if match:
+            self.start_update()
+            self.detail("↻", f"Input {match.group(1).lower()} · {match.group(2)}", "teal")
+            self.input_continuation = True
+            return
+
         match = re.match(
             r"^Activating host '([^']+)' \(profile: ([^)]+)\) \.\.\.$", line
         )
         if match:
             self.host, self.profile = match.groups()
             self.box(
-                "Rebuild",
+                self.mode_label,
                 [
                     f" {self.paint('muted', 'Host'.ljust(9))} {self.paint('bold', self.host)}",
                     f" {self.paint('muted', 'Profile'.ljust(9))} {self.paint('text', self.profile)}",
@@ -306,10 +399,38 @@ class Formatter:
             self.detail("✓", "Reloaded user services")
             return
 
-        match = re.match(r"^restarting the following user units: (.+)$", line)
+        match = re.match(r"^starting the following units: (.+)$", line)
         if match:
             self.start_activation()
-            self.detail("↻", f"Restarted user services · {match.group(1)}", "teal")
+            self.detail("+", f"Started units · {match.group(1)}", "teal")
+            return
+
+        match = re.match(r"^stopping the following units: (.+)$", line)
+        if match:
+            self.start_activation()
+            self.detail("↻", f"Stopped units · {match.group(1)}", "teal")
+            return
+
+        match = re.match(r"^reloading the following (?:user )?units: (.+)$", line)
+        if match:
+            self.start_activation()
+            self.detail("↻", f"Reloaded units · {match.group(1)}", "teal")
+            return
+
+        match = re.match(
+            r"^NOT restarting the following (?:changed |user )?units: (.+)$", line
+        )
+        if match:
+            self.start_activation()
+            self.detail("•", f"Not restarted · {match.group(1)}", "muted")
+            return
+
+        match = re.match(
+            r"^restarting the following (?:changed |user )?units: (.+)$", line
+        )
+        if match:
+            self.start_activation()
+            self.detail("↻", f"Restarted units · {match.group(1)}", "teal")
             return
 
         match = re.match(r"^restarting (.+)$", line)
@@ -407,6 +528,7 @@ class Formatter:
             self.emit("    " + raw_line)
 
     def finish(self):
+        self.flush_eval_warning()
         self.clear_status()
         if self.activated:
             rows = [f" {self.paint('green', '✓')} {self.paint('bold', self.host + ' activated')}"]
@@ -421,7 +543,7 @@ class Formatter:
                     f" {self.paint('teal', '↻')} {self.paint('text', 'Reboot if the kernel or GPU driver changed')}"
                 )
                 rows.append(f"   {self.paint('muted', 'sudo reboot')}")
-            self.box("Rebuild complete", rows, "green")
+            self.box(f"{self.mode_label} complete", rows, "green")
         elif self.reboot_required:
             rows = [
                 f" {self.paint('yellow', '!')} {self.paint('text', 'Critical system services changed')}",
@@ -433,11 +555,11 @@ class Formatter:
             self.box("Reboot required", rows, "yellow")
         else:
             rows = [
-                f" {self.paint('red', '✕')} {self.paint('text', 'Rebuild did not complete')}",
+                f" {self.paint('red', '✕')} {self.paint('text', f'{self.mode_label} did not complete')}",
                 f" {self.paint('muted', 'log ')} ~/.cache/nixos-btw/last.log",
                 f" {self.paint('muted', 'next')} fix",
             ]
-            self.box("Rebuild failed", rows, "red")
+            self.box(f"{self.mode_label} failed", rows, "red")
 
     def run(self, stream):
         for line in stream:
@@ -505,6 +627,61 @@ Reboot if the kernel or GPU driver changed:
     )
     failed = out.getvalue()
     assert "Rebuild failed" in failed and "boom" in failed, failed
+
+    update_sample = """PhoneBox agent is already 0.13.0.
+Updating MailCraft 0.1.0 -> 0.2.0 ...
+Updated /home/demo/nixos-btw/pkgs/mailcraft/default.nix; rebuild to apply.
+unpacking 'github:example/repo/abc' into the Git cache...
+warning: Git tree '/home/demo/nixos-btw' is dirty
+• Updated input 'nixpkgs':
+    'github:NixOS/nixpkgs/aaaa' (2026-01-01)
+  → 'github:NixOS/nixpkgs/bbbb' (2026-02-01)
+• Added input 'foo':
+  follows 'bar'
+Activating host 'demo' (profile: demo-profile) ...
+building the system configuration...
+evaluation warning: You are using different Stylix and NixOS versions. This is
+                    likely to cause errors and unexpected behavior.
+evaluation warning: You are using different Stylix and NixOS versions. This is
+                    likely to cause errors and unexpected behavior.
+building '/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-demo-one.drv'...
+stopping the following units: accounts-daemon.service
+NOT restarting the following changed units: greetd.service
+reloading the following units: dbus-broker.service
+starting the following units: accounts-daemon.service
+Done. The new configuration is /nix/store/cccccccccccccccccccccccccccccccc-demo-system
+PhoneBox settings synced.
+Activated host 'demo'.
+"""
+    out = io.StringIO()
+    Formatter(out, preview=True).run(io.StringIO(update_sample))
+    update_text = out.getvalue()
+    for expected in (
+        "Updating inputs",
+        "PhoneBox agent already 0.13.0",
+        "MailCraft 0.1.0 → 0.2.0",
+        "MailCraft updated",
+        "Input updated · nixpkgs",
+        "→ 'github:NixOS/nixpkgs/bbbb' (2026-02-01)",
+        "Input added · foo",
+        "follows 'bar'",
+        "You are using different Stylix and NixOS versions.",
+        "Stopped units · accounts-daemon.service",
+        "Not restarted · greetd.service",
+        "Reloaded units · dbus-broker.service",
+        "Started units · accounts-daemon.service",
+        "Update complete",
+    ):
+        assert expected in update_text, f"missing {expected!r} in:\n{update_text}"
+    assert update_text.count("different Stylix") == 1, update_text
+    for unwanted in (
+        "• Updated input",
+        "Updated /home/demo",
+        "unpacking 'github:",
+        "evaluation warning:",
+        "Rebuild complete",
+    ):
+        assert unwanted not in update_text, f"unexpected {unwanted!r} in:\n{update_text}"
 
     out = io.StringIO()
     Formatter(out, preview=True).run(

@@ -102,7 +102,7 @@ in {
               direnv export fish >/dev/null 2>&1
               bash ~/nixos-btw/activate.sh
             end
-          end 2>&1 | tee $cache/last.log
+          end 2>&1 | tee $cache/last.log | python3 ~/nixos-btw/scripts/repo/rebuild-output.py
           set -l rc $pipestatus[1]
           if test $rc -ne 0
             cp $cache/last.log $cache/last-failure.log
