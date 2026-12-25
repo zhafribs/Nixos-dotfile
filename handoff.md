@@ -229,6 +229,12 @@ This is the fast path for a fresh session. Read `README.md`,
   reboot; no new `/var/lib/systemd/pstore` entry. This is another
   unexplained hard lockup/self-reset with RustDesk active; test a long
   run with `rustdesk.service` stopped next.
+- 2026-12-25 13:01: RustDesk-off hard-lockup test started:
+  `rustdesk.service` stopped (inactive, no rustdesk processes).
+  `systemctl disable` failed because `/etc/systemd/system` is read-only;
+  the unit remains enabled and will start on reboot, and the sleep hook's
+  resume command starts it on resume. Re-stop after any reboot/resume; target
+  24 h without RustDesk.
 - 2026-12-25 12:42: RustDesk sleep hook rebuilt and activated (`969c73e`;
   current system `yyim6val...`): sleep-actions stops `rustdesk.service`
   before sleep and starts it after resume. Direct `rtcwake -m mem` bypasses
