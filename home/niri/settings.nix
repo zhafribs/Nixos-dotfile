@@ -6,7 +6,7 @@
 }: let
   zapfastStartup =
     if gpu == "nvidia"
-    then ''spawn-at-startup "zapfast-nvidia" "--start-hidden"''
+    then ''spawn-at-startup "zapfast" "--start-hidden"''
     else "";
 in ''
   input {

@@ -53,14 +53,24 @@
   # ZapFast cannot create a GL context on the Intel GPU under native Wayland
   # (glutin rejects mesa's EGL display handle), and the XWayland+mesa fallback
   # is not reliable across boots. Running it on the dGPU works consistently,
-  # so that is the only launcher we install.
-  zapfastPkg = pkgs.zapfast;
-
-  # PRIME laptops need nvidia-offload; on NVIDIA-only desktops run it directly.
-  zapfastCmd =
+  # so wrap the stock package to launch through nvidia-offload on PRIME hosts.
+  zapfastStock = pkgs.zapfast;
+  zapfastPkg =
     if config.hardware.nvidia.prime.offload.enable
-    then "nvidia-offload ${zapfastPkg}/bin/zapfast"
-    else "${zapfastPkg}/bin/zapfast";
+    then let
+      launcher = pkgs.writeShellScript "zapfast-wrapper" ''
+        exec nvidia-offload ${zapfastStock}/bin/zapfast "$@"
+      '';
+    in
+      pkgs.symlinkJoin {
+        name = "zapfast-${zapfastStock.version}";
+        paths = [zapfastStock];
+        postBuild = ''
+          rm $out/bin/zapfast
+          install -m755 ${launcher} $out/bin/zapfast
+        '';
+      }
+    else zapfastStock;
 in {
   # Run AppImages (ArtCraft Launcher installs PdfCraft/PhotoCraft/... as AppImages).
   programs.appimage = {
@@ -153,10 +163,5 @@ in {
       bibata-cursors
       sound-theme-freedesktop
     ]
-    ++ lib.optionals (config.my.hardware.gpu == "nvidia") [
-      zapfastPkg
-      (pkgs.writeShellScriptBin "zapfast-nvidia" ''
-        exec ${zapfastCmd} "$@"
-      '')
-    ];
+    ++ lib.optionals (config.my.hardware.gpu == "nvidia") [zapfastPkg];
 }

@@ -3,7 +3,7 @@
 # service from home/noctalia.nix, so it restarts if it exits instead
 # of leaving the session gray.
 autostart = [
-  "sh -c 'command -v zapfast-nvidia >/dev/null 2>&1 && exec zapfast-nvidia --start-hidden || true'",
+  "sh -c 'command -v zapfast >/dev/null 2>&1 && exec zapfast --start-hidden || true'",
   "sh -c 'i=0; until busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 20 ] && break; sleep 0.5; done; exec localsend_app --hidden'",
   # "rustdesk --tray",  # disabled for hard-lockup test
   # Proton Drive: wait for Noctalia's tray host, then start hidden
