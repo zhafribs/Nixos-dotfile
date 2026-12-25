@@ -199,7 +199,7 @@ Reboot once more if the kernel or GPU driver changed. After this, use
 | `install.sh --fresh --dry-run` | to preview | Runs the prompts and summary without touching any disk. |
 | `activate.sh` | **every rebuild** after setup | Detects hardware, creates/reuses `hosts/<profile>`, runs `nixos-rebuild switch`. |
 | `scripts/system/clean-bootloaders.sh` | automatically from Limine's install hook | Removes GRUB/systemd-boot so Limine is the only bootloader. See [Bootloader](hosts.md#bootloader). |
-| `scripts/repo/opencode-skills.sh` | rarely, to update skills | Installs/updates the OpenCode skills and Ponytail. |
+| `scripts/repo/opencode-skills.sh` | rarely, to update skills | Syncs the OpenCode skill vendor repos and unhidden skill copies. |
 | `scripts/system/detect-hardware.sh` | for checking detection | Shows what CPU/GPU/profile was detected. |
 
 The call chain is `install.sh` → `activate.sh` → `nixos-rebuild switch`. Only
@@ -313,13 +313,14 @@ The repo requires its skill collection. Before changing the repo, another
 OpenCode session runs:
 
 ```bash
-bash ~/nixos-btw/scripts/repo/opencode-skills.sh --check
+bash ~/nixos-btw/scripts/repo/opencode-skills.sh --check-vendor
 ```
 
-If that fails, it installs the skills:
+If that fails, sync the vendor repos:
 
 ```bash
-bash ~/nixos-btw/scripts/repo/opencode-skills.sh
+bash ~/nixos-btw/scripts/repo/opencode-skills.sh --vendor-only
 ```
 
-`install.sh` and `activate.sh` already do this automatically.
+Reload OpenCode after a sync. `install.sh` and `activate.sh` already do this
+automatically.

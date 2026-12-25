@@ -329,6 +329,13 @@ EOF
     "$fixture/repo/scripts/repo/opencode-skills.sh" --check-vendor >"$TMP/opencode-skills.out"
   grep -q 'OpenCode skill repositories are installed.' "$TMP/opencode-skills.out" ||
     fail "opencode-skills --check-vendor did not parse the manifest without node"
+
+  if env HOME="$fixture/home" PATH="$bin" "$(command -v bash)" \
+    "$fixture/repo/scripts/repo/opencode-skills.sh" >"$TMP/opencode-skills-noarg.out" 2>&1; then
+    fail "opencode-skills accepted no arguments"
+  fi
+  [ ! -e "$fixture/home/.config/opencode/opencode.jsonc" ] ||
+    fail "opencode-skills created legacy opencode.jsonc"
 }
 
 test_install_existing_continues_after_skill_sync_failure() {

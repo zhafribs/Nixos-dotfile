@@ -135,6 +135,7 @@ plain `sudo` cannot prompt from the non-interactive shell.
 ## Installed skill sources
 
 - Vendor clones: `~/.config/opencode/skills-vendor/`
-- OpenCode config: `~/.config/opencode/opencode.jsonc`
-- Reinstall/update: `bash ~/nixos-btw/scripts/repo/opencode-skills.sh`
+- OpenCode config: `~/.config/opencode/opencode.json` (Home Manager owns it;
+  an old `opencode.jsonc` is moved aside once)
+- Sync vendor repo skills: `bash ~/nixos-btw/scripts/repo/opencode-skills.sh --vendor-only`
 - Ponytail plugin: `@dietrichgebert/ponytail`
