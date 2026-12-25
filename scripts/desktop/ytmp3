@@ -119,11 +119,12 @@ show_menu() {
   printf '4) Toggle embed tags + cover art (%s)\n' "$embed_tags"
   printf '5) Toggle playlist mode (%s)\n' "$playlist"
   printf '6) Toggle Firefox cookies (%s)\n' "$cookies_firefox"
+  printf '7) Organize existing MP3 filenames\n'
   printf 'q) Quit\n\n'
 }
 
 download_url() {
-  local url rc=0
+  local url rc=0 before after file
   clear_screen
   read -r -p 'YouTube URL (blank to cancel): ' url || return 0
   url="${url#"${url%%[![:space:]]*}"}"
@@ -145,7 +146,18 @@ download_url() {
   printf 'Command: '
   printf '%q ' "${CMD[@]}"
   printf '\n\n'
+  before="$(mktemp)"
+  after="$(mktemp)"
+  find "$download_dir" -maxdepth 1 -type f -name '*.mp3' -printf '%f\n' 2>/dev/null | sort >"$before" || true
   "${CMD[@]}" || rc=$?
+  if ((rc == 0)); then
+    find "$download_dir" -maxdepth 1 -type f -name '*.mp3' -printf '%f\n' 2>/dev/null | sort >"$after" || true
+    while IFS= read -r file; do
+      [[ -n $file ]] || continue
+      ytmp3-names "$download_dir/$file" || true
+    done < <(comm -13 "$before" "$after" || true)
+  fi
+  rm -f "$before" "$after"
   printf '\n'
   if ((rc == 0)); then
     printf 'Done. Files saved in: %s\n' "$download_dir"
@@ -153,6 +165,24 @@ download_url() {
     printf 'yt-dlp failed (exit %d).\n' "$rc"
     printf 'If YouTube asked for sign-in or a bot check, enable Firefox cookies (option 6).\n'
   fi
+  pause
+}
+
+organize_existing() {
+  local answer
+  clear_screen
+  if [[ ! -d $download_dir ]]; then
+    printf 'Download folder does not exist: %s\n' "$download_dir"
+    pause
+    return 0
+  fi
+  printf 'Rename MP3 files in %s to "Artist - Title.mp3"?\n' "$download_dir"
+  read -r -p 'Continue? [y/N]: ' answer || return 0
+  case $answer in
+    y | Y | yes | YES) ;;
+    *) return 0 ;;
+  esac
+  ytmp3-names "$download_dir" || true
   pause
 }
 
@@ -218,6 +248,7 @@ main_menu() {
         cookies_firefox="$(flip "$cookies_firefox")"
         save_settings
         ;;
+      7) organize_existing ;;
       q | Q | quit | exit) break ;;
       '') ;;
       *)

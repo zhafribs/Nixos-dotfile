@@ -18,6 +18,8 @@
       exec ${pkgs.python3}/bin/python3 ${script} "$@"
     '';
 
+  ytDlpNames = wrapPython "ytmp3-names" ../scripts/desktop/ytmp3-names [pkgs.ffmpeg];
+
   pdfCompress = wrapScript "pdf-compress" ../scripts/desktop/pdf-compress [
     pkgs.ghostscript
     pkgs.coreutils
@@ -226,6 +228,7 @@ in {
     pkgs.imagemagick
     pkgs.ncdu
     pkgs.yt-dlp
+    ytDlpNames
     (wrapScript "ocr-grab" ../scripts/desktop/ocr-grab [
       pkgs.grim
       pkgs.slurp
@@ -277,6 +280,7 @@ in {
       pkgs.yt-dlp
       pkgs.ffmpeg
       pkgs.coreutils
+      ytDlpNames
     ])
     (wrapScript "noctalia-export" ../scripts/system/noctalia-export [
       pkgs.gnugrep

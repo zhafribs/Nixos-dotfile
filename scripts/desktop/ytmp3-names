@@ -1,0 +1,538 @@
+#!/usr/bin/env python3
+"""Normalize YouTube MP3 filenames to 'Artist - Title.mp3'.
+
+Uses embedded tags (via ffprobe) when available, strips YouTube marketing
+suffixes like (Official Video), fixes unicode punctuation, and reorders
+'Title - Artist' when the tag identifies the artist. Safe renames: never
+overwrites, resolves collisions with ' (2)', and logs mappings under
+~/.local/state/ytmp3/renames.log.
+
+    ytmp3-names [--dry-run] [PATH ...]   # default: current directory
+    ytmp3-names --self-test
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
+UNICODE_MAP = str.maketrans(
+    {
+        "＂": '"',
+        "“": '"',
+        "”": '"',
+        "«": '"',
+        "»": '"',
+        "‘": "'",
+        "’": "'",
+        "？": "?",
+        "！": "!",
+        "：": ":",
+        "｜": "|",
+        "⧸": "/",
+        "–": "-",
+        "—": "-",
+        "＆": "&",
+        "\u00a0": " ",
+        "\u200b": "",
+        "\u200d": "",
+        "\ufeff": "",
+    }
+)
+
+NOISE_RE = re.compile(
+    r"""(?ix)
+    \bofficial\b | \bofficiel\b | \boffizielles?\b |
+    \b(?:music\s+)?videos?\b | \blyrics?\b | \bvisuali[sz]ers?\b |
+    \baudio\b | \b(?:4k|hd)\b | \bremaster(?:ed)?\b | \bupgrade\b |
+    \bclip\b
+"""
+)
+
+
+def collapse(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def clean_inner(inner: str) -> str:
+    text = NOISE_RE.sub(" ", inner)
+    text = collapse(text)
+    text = re.sub(r"\s*/\s*", " / ", text)
+    text = re.sub(r"(?i)^(?:ft|feat|featuring)\.?\s+", "feat. ", text)
+    text = re.sub(r"(?i)\bft\.?\s+", "feat. ", text)
+    text = re.sub(r"(?i)\bfeaturing\s+", "feat. ", text)
+    text = collapse(text)
+    text = re.sub(r"^[\s/,;\-]+|[\s/,;\-]+$", "", text)
+    return collapse(text)
+
+
+def clean_parens(text: str) -> str:
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char == "(":
+            depth = 1
+            j = i + 1
+            while j < len(text) and depth:
+                if text[j] == "(":
+                    depth += 1
+                elif text[j] == ")":
+                    depth -= 1
+                j += 1
+            if depth:
+                out.append(" ")
+                i += 1
+                continue
+            inner = clean_parens(text[i + 1 : j - 1])
+            cleaned = clean_inner(inner)
+            out.append(f" ({cleaned}) " if cleaned else " ")
+            i = j
+        elif char == ")":
+            i += 1
+        else:
+            out.append(char)
+            i += 1
+    return collapse("".join(out))
+
+
+def strip_marketing(text: str) -> str:
+    text = re.sub(
+        r"(?i)\bofficial\s+(?:music\s+|lyric\s+|hd\s+|4k\s+|live\s+)*(?:video|audio|visuali[sz]er)\b",
+        " ",
+        text,
+    )
+    text = re.sub(r"(?i)\blyric\s+video\b", " ", text)
+    text = re.sub(r"(?i)\bofficial\s+audio\b", " ", text)
+    text = re.sub(r"(?i)\bvisuali[sz]er\b", " ", text)
+    text = re.sub(r"(?i)\s*\bM/V\b\s*$", " ", text)
+    text = re.sub(r"(?i)\s*-\s*lyrics?$", " ", text)
+    text = re.sub(r"(?i)\s+lyrics?$", " ", text)
+    return collapse(text)
+
+
+def remove_quotes(text: str) -> str:
+    for _ in range(4):
+        match = re.search(r'^(.*?)"([^"]*)"(.*)$', text)
+        if not match:
+            break
+        prefix, quoted, suffix = match.group(1), match.group(2).strip(), match.group(3)
+        prefix = prefix.rstrip()
+        quoted = quoted.strip(" -")
+        if not quoted:
+            text = collapse(prefix + " " + suffix)
+            continue
+        if prefix.endswith("-") or " - " in prefix:
+            left, sep = prefix, " "
+        elif prefix:
+            left, sep = prefix, " - "
+        else:
+            left, sep = "", ""
+        text = collapse(f"{left}{sep}{quoted} {suffix}")
+    text = re.sub(r"(?<![A-Za-z0-9])'([^']+)'(?![A-Za-z0-9])", r"\1", text)
+    return collapse(text)
+
+
+def reorder_artist(text: str, artist: str) -> str:
+    if not artist or " - " not in text:
+        return text
+    parts = text.split(" - ")
+    wanted = artist.lower()
+    for index in range(len(parts) - 1, 0, -1):
+        right = parts[index]
+        if not right.lower().startswith(wanted):
+            continue
+        remainder = right[len(artist) :].strip()
+        left = " - ".join(parts[:index])
+        tail = " - ".join(parts[index + 1 :])
+        if remainder.startswith("("):
+            title = f"{left} {remainder}"
+            if tail:
+                title += f" - {tail}"
+            return f"{artist} - {title}"
+        prefix = artist + (f" {remainder}" if remainder else "")
+        title = left + (f" - {tail}" if tail else "")
+        return f"{prefix} - {title}"
+    return text
+
+
+def normalize_title(raw_title: str, artist: str = "") -> str:
+    text = raw_title.translate(UNICODE_MAP)
+    text = unicodedata.normalize("NFC", text)
+    text = text.replace("\\", "/").replace("[", "(").replace("]", ")")
+    text = collapse(text)
+    text = clean_parens(text)
+    text = strip_marketing(text)
+    text = remove_quotes(text)
+    text = re.sub(r"\s*[–—]\s*", " - ", text)
+    text = re.sub(r"\s+-\s+", " - ", text)
+    text = re.sub(r"\s*\|\s*", " | ", text)
+
+    match = re.search(r"(?i)\s+(?:ft\.?|feat\.?|featuring)\s+([^()]+)$", text)
+    if match and " - " not in match.group(1):
+        prefix = text[: match.start()].rstrip()
+        featured = match.group(1).strip()
+        text = prefix if featured.lower() in prefix.lower() else f"{prefix} (feat. {featured})"
+    text = re.sub(r"(?i)\bft\.\s+", "feat. ", text)
+
+    match = re.match(r"^([^:]{1,45}):\s+(.+)$", text)
+    if match and artist and match.group(1).strip().lower() in artist.lower():
+        text = f"{match.group(1).strip()} - {match.group(2)}"
+
+    parts = [part.strip() for part in text.split(" | ") if part.strip()]
+    if len(parts) > 1:
+        if len(parts) == 2:
+            if len(parts[0].split()) > 5 and " - " in parts[1]:
+                text = parts[1]
+            else:
+                text = f"{parts[0]} - {parts[1]}"
+        else:
+            text = f"{artist} - {parts[0]}" if artist else parts[0]
+
+    text = re.sub(r"(?i)\s+live$", " (Live)", text)
+    text = reorder_artist(text, artist)
+    if " - " not in text and artist:
+        if text.lower().startswith(artist.lower() + " "):
+            text = f"{artist} - {text[len(artist) :].lstrip(' -:')}"
+        else:
+            text = f"{artist} - {text}"
+
+    text = text.replace('"', "'")
+    text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", text)
+    text = re.sub(r"\(\s+", "(", text)
+    text = re.sub(r"\s+\)", ")", text)
+    previous = None
+    while previous != text:
+        previous = text
+        text = re.sub(r"\(\(([^()]*)\)\)", r"(\1)", text)
+    text = text.replace("/", "-")
+    text = re.sub(r"\s+-\s+", " - ", text)
+    text = collapse(text).strip(" .,-")
+    if len(text.encode()) > 220:
+        text = text.encode()[:220].decode("utf-8", "ignore").rstrip(" .,-")
+    return text or "untitled"
+
+
+def dedupe_artist(artist: str) -> str:
+    parts = [part.strip() for part in artist.split(",") if part.strip()]
+    if not parts:
+        return artist
+    seen: set[str] = set()
+    unique: list[str] = []
+    for part in parts:
+        key = part.casefold()
+        if key not in seen:
+            seen.add(key)
+            unique.append(part)
+    return ", ".join(unique)
+
+
+def clean_artist(raw_artist: str) -> str:
+    text = raw_artist.translate(UNICODE_MAP)
+    text = unicodedata.normalize("NFC", text)
+    text = re.sub(r"(?i)\s+-\s+topic$", "", text).strip()
+    return collapse(dedupe_artist(collapse(text)))
+
+
+def read_tags(path: Path) -> dict[str, str]:
+    try:
+        result = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format_tags",
+                "-of",
+                "json",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if result.returncode != 0:
+            return {}
+        data = json.loads(result.stdout or "{}")
+        tags = data.get("format", {}).get("tags", {}) or {}
+        return {str(key).lower(): str(value) for key, value in tags.items()}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+
+
+def standard_name(raw_title: str, artist: str, fallback_stem: str) -> str:
+    cleaned = normalize_title(raw_title, artist)
+    if " - " not in cleaned:
+        alt = normalize_title(fallback_stem, artist)
+        if " - " in alt:
+            cleaned = alt
+    return f"{cleaned}.mp3"
+
+
+def collect_files(paths: list[str]) -> list[Path]:
+    files: list[Path] = []
+    seen: set[Path] = set()
+    for raw in paths or ["."]:
+        path = Path(raw).expanduser()
+        if path.is_dir():
+            candidates = sorted(
+                child
+                for child in path.iterdir()
+                if child.is_file() and child.suffix.lower() == ".mp3"
+            )
+        elif path.is_file():
+            candidates = [path]
+        else:
+            raise SystemExit(f"ytmp3-names: not found: {raw}")
+        for candidate in candidates:
+            resolved = candidate.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                files.append(candidate)
+    return files
+
+
+def resolve_collisions(planned: list[tuple[Path, Path]]) -> list[tuple[Path, Path]]:
+    moving_sources = {src for src, dst in planned if src != dst}
+    reserved: set[Path] = set()
+    resolved: list[tuple[Path, Path]] = []
+    for src, dst in planned:
+        target = dst
+        counter = 2
+        while target in reserved or (
+            target.exists() and not (target in moving_sources and target != src)
+        ):
+            target = dst.with_name(f"{dst.stem} ({counter}){dst.suffix}")
+            counter += 1
+        reserved.add(target)
+        resolved.append((src, target))
+    return resolved
+
+
+def plan_renames(files: list[Path], use_tags: bool = True) -> list[tuple[Path, Path]]:
+    planned: list[tuple[Path, Path]] = []
+    for src in files:
+        tags = read_tags(src) if use_tags else {}
+        raw_title = tags.get("title") or src.stem
+        artist = clean_artist(tags.get("artist") or tags.get("album_artist") or "")
+        name = standard_name(raw_title, artist, src.stem)
+        if name != src.name:
+            planned.append((src, src.with_name(name)))
+    return resolve_collisions(planned)
+
+
+def apply_renames(planned: list[tuple[Path, Path]]) -> None:
+    if not planned:
+        return
+    staged: list[tuple[Path, Path, Path]] = []
+    try:
+        for index, (src, dst) in enumerate(planned):
+            temp = src.with_name(f".ytmp3-names-{os.getpid()}-{index}.tmp")
+            while temp.exists():
+                temp = temp.with_name(temp.name + ".x")
+            os.rename(src, temp)
+            staged.append((temp, src, dst))
+        for temp, src, dst in staged:
+            os.rename(temp, dst)
+    except OSError:
+        for temp, src, _ in reversed(staged):
+            if temp.exists() and not src.exists():
+                try:
+                    os.rename(temp, src)
+                except OSError:
+                    pass
+        raise
+
+
+def append_log(planned: list[tuple[Path, Path]]) -> None:
+    if not planned:
+        return
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    log = state / "ytmp3" / "renames.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with log.open("a") as handle:
+        for src, dst in planned:
+            handle.write(f"{stamp}\t{src}\t{dst}\n")
+
+
+def assert_eq(got: str, expected: str, label: str) -> None:
+    if got != expected:
+        raise AssertionError(f"{label}: expected {expected!r}, got {got!r}")
+
+
+def self_test() -> None:
+    cases = [
+        (
+            "Foy Vance - You Get To Me [Official Audio]",
+            "Foy Vance",
+            "Foy Vance - You Get To Me",
+        ),
+        (
+            "Miley Cyrus - The Backyard Sessions - ＂Jolene＂",
+            "MILEY",
+            "Miley Cyrus - The Backyard Sessions - Jolene",
+        ),
+        (
+            "Numb (Official Music Video) [4K UPGRADE] – Linkin Park",
+            "Linkin Park",
+            "Linkin Park - Numb",
+        ),
+        (
+            "Clean Bandit - Rockabye (feat. Sean Paul & Anne-Marie) [Official Video]",
+            "Clean Bandit",
+            "Clean Bandit - Rockabye (feat. Sean Paul & Anne-Marie)",
+        ),
+        ("505", "Arctic Monkeys", "Arctic Monkeys - 505"),
+        (
+            "Do I Wanna Know？",
+            "Arctic Monkeys",
+            "Arctic Monkeys - Do I Wanna Know?",
+        ),
+        (
+            "PSY - GANGNAM STYLE(강남스타일) M⧸V",
+            "officialpsy",
+            "PSY - GANGNAM STYLE (강남스타일)",
+        ),
+        (
+            "Justin Bieber - Intentions (Official Video (Short Version)) ft. Quavo",
+            "Justin Bieber",
+            "Justin Bieber - Intentions (Short Version) (feat. Quavo)",
+        ),
+        (
+            "Milky Chance - Flashed Junk Mind (Official 4K Music Video))",
+            "Milky Chance Official",
+            "Milky Chance - Flashed Junk Mind",
+        ),
+        (
+            "Shakira - Hips Don't Lie (featuring Wyclef Jean) (Official 4K Video) ft. Wyclef Jean",
+            "Shakira",
+            "Shakira - Hips Don't Lie (feat. Wyclef Jean)",
+        ),
+        (
+            "Als ich ein Kind war - AnnenMayKantereit (Live in Berlin)",
+            "AnnenMayKantereit",
+            "AnnenMayKantereit - Als ich ein Kind war (Live in Berlin)",
+        ),
+        (
+            "Bang Bang (Cover) - AnnenMayKantereit x Amilli",
+            "AnnenMayKantereit",
+            "AnnenMayKantereit x Amilli - Bang Bang (Cover)",
+        ),
+        (
+            "Mar Malade - 'Mexico' (A Postcard)",
+            "Mar Malade",
+            "Mar Malade - Mexico (A Postcard)",
+        ),
+        (
+            "Vance Joy - 'Riptide' Official Video",
+            "Mushroom",
+            "Vance Joy - Riptide",
+        ),
+        (
+            "twenty one pilots： Stressed Out [OFFICIAL VIDEO]",
+            "Fueled By Ramen, twenty one pilots",
+            "twenty one pilots - Stressed Out",
+        ),
+        (
+            "The Weeknd, Ariana Grande - Die For You (Remix ⧸ Lyric Video)",
+            "The Weeknd",
+            "The Weeknd, Ariana Grande - Die For You (Remix)",
+        ),
+        (
+            "RAZZ - Another Heart ⧸ Another Mind feat. Giant Rooks",
+            "RAZZ",
+            "RAZZ - Another Heart - Another Mind (feat. Giant Rooks)",
+        ),
+        (
+            "Hannes ft. waterbaby - Stockholmsvy (Official Music Video)",
+            "Hannes",
+            "Hannes feat. waterbaby - Stockholmsvy",
+        ),
+        (
+            "Aaron Smith - Dancin (KRONO Remix) - Lyrics",
+            "7clouds",
+            "Aaron Smith - Dancin (KRONO Remix)",
+        ),
+        (
+            "Walking On Fire (Radio Edit)",
+            "Rilan & The Bombardiers",
+            "Rilan & The Bombardiers - Walking On Fire (Radio Edit)",
+        ),
+        (
+            "“Golden” Official Lyric Video ｜ KPop Demon Hunters ｜ Sony Animation",
+            "Sony Pictures Animation",
+            "Sony Pictures Animation - Golden",
+        ),
+    ]
+    for raw, artist, expected in cases:
+        assert_eq(normalize_title(raw, artist), expected, raw)
+
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        (tmp / "A (Official Video).mp3").write_bytes(b"a")
+        (tmp / "B (Official Video).mp3").write_bytes(b"b")
+        (tmp / "A.mp3").write_bytes(b"existing")
+        files = sorted(tmp.glob("*.mp3"))
+        planned = plan_renames(files, use_tags=False)
+        names = {src.name: dst.name for src, dst in planned}
+        assert_eq(names["A (Official Video).mp3"], "A (2).mp3", "collision")
+        assert_eq(names["B (Official Video).mp3"], "B.mp3", "rename")
+        apply_renames(planned)
+        assert_eq((tmp / "A.mp3").read_bytes().decode(), "existing", "keep existing")
+        assert_eq((tmp / "A (2).mp3").read_bytes().decode(), "a", "renamed a")
+        assert_eq((tmp / "B.mp3").read_bytes().decode(), "b", "renamed b")
+
+        first = tmp / "one.mp3"
+        second = tmp / "two.mp3"
+        first.write_bytes(b"1")
+        second.write_bytes(b"2")
+        apply_renames([(first, second), (second, first)])
+        assert_eq(first.read_bytes().decode(), "2", "swap one")
+        assert_eq(second.read_bytes().decode(), "1", "swap two")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="print renames only")
+    parser.add_argument("--self-test", action="store_true", help="run built-in checks")
+    parser.add_argument("paths", nargs="*", help="MP3 files or directories")
+    args = parser.parse_args()
+
+    if args.self_test:
+        self_test()
+        print("ytmp3-names: self-test passed")
+        return 0
+
+    files = collect_files(args.paths)
+    if not files:
+        print("ytmp3-names: no MP3 files found")
+        return 0
+    planned = plan_renames(files)
+    if args.dry_run:
+        for src, dst in planned:
+            print(f"{src.name} -> {dst.name}")
+        print(f"would rename {len(planned)} file(s), {len(files) - len(planned)} unchanged")
+        return 0
+    try:
+        apply_renames(planned)
+    except OSError as error:
+        print(f"ytmp3-names: rename failed: {error}", file=sys.stderr)
+        return 1
+    append_log(planned)
+    for src, dst in planned:
+        print(f"{src.name} -> {dst.name}")
+    print(f"renamed {len(planned)} file(s), {len(files) - len(planned)} unchanged")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
