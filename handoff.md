@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-25
 Repo: ~/nixos-btw
-HEAD at writing: 326745d
+HEAD at writing: d49db34
 Hosts:
 - desktop: intel-nvidia -> hostname nixos-home (i5-12400F + RTX 4060), recreated
   on the new disk
@@ -254,6 +254,14 @@ This is the fast path for a fresh session. Read `README.md`,
   under load; vkmark score 22603. No NVRM/Xid/DRM/kernel errors. Logs:
   `~/gputest/gpu-20261225-130757/`. RustDesk remained inactive; 24 h
   hard-lockup watch continues.
+- 2026-12-25 15:11: RustDesk disabled in config and applied (`d49db34`;
+  system `swwxvwas...`): `rustdesk.service` has empty `WantedBy` (no
+  multi-user.target.wants symlink) and is inactive; `rustdesk --tray` is
+  commented out in Umbriel and Niri autostart; the sleep hook only restarts
+  it if `/run/rustdesk-was-active` was set before sleep. Re-enable later by
+  restoring `wantedBy = ["multi-user.target"]` in
+  `modules/desktop/rustdesk.nix` and the two autostart lines. The 24 h
+  RustDesk-off watch continues from 13:01.
 - Noctalia Greeter refresh: `greeter.toml` is no longer the stock build-time
   tmpfiles `L+` symlink. `systemd.services.greetd.preStart` runs
   `scripts/system/greeter-config.py`, writing
