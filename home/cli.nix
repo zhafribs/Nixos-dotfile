@@ -247,6 +247,7 @@ in {
       pkgs.coreutils
       pkgs.libnotify
     ])
+    (wrapScript "ptw" ../scripts/desktop/ptw [pkgs.findutils])
     (pkgs.writeShellScriptBin "flatpak-sync" ''
       export PATH="${pkgs.lib.makeBinPath [pkgs.flatpak]}:$PATH"
       exec ${pkgs.bash}/bin/bash ${../scripts/system/flatpak-sync} ${../scripts/data/flatpak-apps.txt} "$@"

@@ -289,6 +289,20 @@ test_pdf_compress_guard() {
   [ "$(cat "$dir/in.pdf")" = source ] || fail "pdf-compress damaged the source PDF"
 }
 
+test_ptw_locator() {
+  local home="$TMP/ptw-home" ptw="$TMP/ptw-home/Moved/PTW copy" out
+  mkdir -p "$ptw"
+  printf '#!/usr/bin/env bash\necho "ran:$PWD:$*"\n' >"$ptw/ptw.py"
+  chmod +x "$ptw/ptw.py"
+  : >"$ptw/PTW 1234 Master.docx"
+  : >"$ptw/shell.nix"
+  out="$(HOME="$home" bash "$ROOT/scripts/desktop/ptw" 2026-12-14)"
+  [ "$out" = "ran:$ptw:2026-12-14" ] ||
+    fail "ptw alias did not run the moved folder: $out"
+  mkdir -p "$TMP/ptw-empty"
+  expect_failure 'PTW folder not found' env HOME="$TMP/ptw-empty" bash "$ROOT/scripts/desktop/ptw"
+}
+
 test_host_names() {
   local fixture="$TMP/host-cli" bad
   mkdir -p "$fixture/scripts/repo" "$fixture/bin" "$fixture/hosts"
@@ -371,7 +385,7 @@ EOF
 
 if [ "$#" -eq 0 ]; then
   set -- steam noctalia-secret niri-binds stale-links localsend-alias \
-    noctalia-reset noctalia-export freeze-report pdf-compress-guard host-names \
+    noctalia-reset noctalia-export freeze-report pdf-compress-guard ptw-locator host-names \
     opencode-skills-without-node install-existing-continues-after-skill-sync-failure
 fi
 for test_name in "$@"; do

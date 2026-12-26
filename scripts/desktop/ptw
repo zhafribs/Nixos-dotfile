@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run the PTW generator from wherever its folder was moved to under $HOME.
+set -euo pipefail
+
+dir=""
+while IFS= read -r file; do
+  candidate="${file%/*}"
+  if [[ -f "$candidate/PTW 1234 Master.docx" && -f "$candidate/shell.nix" ]]; then
+    dir="$candidate"
+    break
+  fi
+done < <(
+  find "$HOME" \
+    \( -name .cache -o -name .local -o -name .git -o -name '.Trash*' \
+       -o -name .proton-sync-staging \) -prune -o \
+    -type f -name ptw.py -print 2>/dev/null
+)
+
+if [[ -z "$dir" ]]; then
+  echo "PTW folder not found under $HOME (need ptw.py next to PTW 1234 Master.docx)" >&2
+  exit 1
+fi
+
+cd "$dir"
+exec ./ptw.py "$@"
