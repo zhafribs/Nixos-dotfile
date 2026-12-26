@@ -112,6 +112,15 @@ short and current (no resolved history; use git history and docs for that).
   RustDesk does not block suspend. Monitor for freezes; the pre-swap events
   were the 05:01 kernel panic (`pipewire` → `unix_stream_sendmsg` →
   `__wake_up_common` NULL deref) and the 14:38 idle freeze (no trace).
+- 2026-12-26 23:14: direct `rtcwake -m mem` cycle 1 with RustDesk active on
+  the 2×8 GB RAM hung/reset (boot 23:02 → 23:14, next boot 23:16, no pstore),
+  so the RustDesk sleep hook is still needed and remains in place. Log:
+  `~/rtcwake-no-hook-20261226-231344/`.
+- 2026-12-26 23:18: after BIOS Memory Fast Boot disabled, direct `rtcwake -m
+  mem` with RustDesk active passed cycles 1–6, then cycle 7 aborted with
+  `Freezing user space processes failed after 20.007 seconds` on `rustdesk`
+  (pid 9123, D state); boot stayed up. Hook still needed; RAM/BIOS change did
+  not remove the block. Log: `~/rtcwake-no-hook-20261226-231825-bios/`.
 
 ## Pending checks
 
