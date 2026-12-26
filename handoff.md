@@ -134,6 +134,11 @@ short and current (no resolved history; use git history and docs for that).
   resume, final 44494), no NVRM/Xid/MCE/panic/pstore. Hook verified for both
   suspend and hibernate; direct no-hook `rtcwake` still aborts on RustDesk.
   Log: `~/suspend-hook-20261226-233149/`.
+- 2026-12-27 04:37:05: hard freeze again on the 2×8 GB RAM + Memory Fast Boot
+  disabled (boot 23:16 → 04:37, next boot 06:45:21 after root fsck journal
+  recovery). No shutdown, pstore, NVRM/Xid, or kernel error; RustDesk hook was
+  active but no suspend happened. RAM swap/BIOS setting did not fix the
+  no-trace hard freeze; hardware isolation or PSU/board testing remains.
 
 ## Pending checks
 
