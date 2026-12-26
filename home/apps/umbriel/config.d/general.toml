@@ -5,7 +5,7 @@
 autostart = [
   "sh -c 'command -v zapfast >/dev/null 2>&1 && exec zapfast --start-hidden || true'",
   "start-in-tray localsend_app --hidden",
-  # "rustdesk --tray",  # disabled for hard-lockup test
+  "rustdesk --tray",
   # Proton Drive: start hidden (start_in_tray=true). Keep ONE launcher: do not
   # also enable the app's own Settings -> "Open Proton Drive when I log in";
   # the second launch pokes the first with show-request and opens the window.

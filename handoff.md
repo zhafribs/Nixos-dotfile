@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 Repo: ~/nixos-btw
 Hosts:
 - desktop: intel-nvidia -> hostname `nixos-home` (i5-12400F + RTX 4060),
@@ -104,35 +104,14 @@ short and current (no resolved history; use git history and docs for that).
   also builds `.#packages.x86_64-linux.hyperx-cloud3s` (`59f31b9`), and the
   run after that push succeeded.
 
-## Active investigation: hard lockups / suspend (2026-12-23–25)
+## Hard-lockup investigation
 
-- Goal: isolate unexplained hard lockups/self-resets. Leading suspect was RAM.
-  2-stick stress passed on 2026-12-25: stressapptest (20 GB, 1 h) and stress-ng
-  (`--vm 8 --vm-bytes 16G --verify`, 30 min), 0 errors and no MCE/EDAC/OOM.
-  Logs: `~/ramtest/2stick-20261225-043812/`. Still pending: one-stick-at-a-time
-  isolation, mprime, and suspend/resume cycling.
-- Suspend aborts traced to RustDesk: `rtcwake -m mem` loops aborted with
-  `Freezing user space processes failed after 20.007 seconds` on `rustdesk` in
-  `nvidia_uvm`. With `rustdesk.service` stopped, 20/20 S3 cycles passed; after
-  adding sleep-actions hooks (stop before sleep, start after resume), 20/20
-  `systemctl suspend` cycles passed and RustDesk restarted cleanly. Use
-  `systemctl suspend` for hook tests; direct `rtcwake` bypasses logind hooks.
-  Logs: `~/ramtest/suspend-loop-20261225-115735-norustdesk/` and
-  `~/ramtest/suspend-hook-20261225-124616/`.
-- Last hard reset with RustDesk active: 2026-12-25 12:14:49 (no shutdown, no
-  pstore/NVRM/Xid; 13 zero-byte `.drv` files cleaned). RustDesk was disabled in
-  config and applied at 15:11 (`d49db34`, system `swwxvwas...`):
-  `rustdesk.service` has empty `WantedBy` and is inactive; `rustdesk --tray` is
-  commented out in Umbriel/Niri autostart; the sleep hook restarts it only if
-  `/run/rustdesk-was-active` was set before sleep. Keep it disabled until the
-  24 h RustDesk-off watch completes (started 13:01). GPU stress passed with
-  RustDesk off: 30 min vkmark + 10 min 1080p60 NVENC, max 55.41 C, no
-  NVRM/DRM/kernel errors (`~/gputest/gpu-20261225-130757/`). Re-enable later by
-  restoring `wantedBy = ["multi-user.target"]` in
-  `modules/desktop/rustdesk.nix` and the two autostart lines.
-- The RAM/RustDesk results explain the suspend failure mode but not the separate
-  hard-lockup cause; keep watching idle uptime. `freeze-report` collects the
-  previous boot's logs; no new pstore/NVRM/Xid evidence on recent resets.
+- 2026-12-26: RAM changed from 2×16 GB to 2×8 GB (15 GiB visible). Test-only
+  changes reverted: RustDesk service and tray autostart re-enabled, test
+  scripts/logs removed. The stop-before-sleep/start-on-resume hook remains so
+  RustDesk does not block suspend. Monitor for freezes; the pre-swap events
+  were the 05:01 kernel panic (`pipewire` → `unix_stream_sendmsg` →
+  `__wake_up_common` NULL deref) and the 14:38 idle freeze (no trace).
 
 ## Pending checks
 

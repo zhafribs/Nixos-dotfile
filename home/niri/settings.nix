@@ -114,7 +114,7 @@ in ''
   // File transfer, remote desktop and Proton Drive start hidden in the tray.
   // start-in-tray waits for Noctalia's StatusNotifierWatcher before launching.
   spawn-at-startup "start-in-tray" "localsend_app" "--hidden"
-  // spawn-at-startup "rustdesk" "--tray"  // disabled for hard-lockup test
+  spawn-at-startup "rustdesk" "--tray"
   // Proton Drive also needs the StatusNotifierWatcher to exist before it
   // starts, otherwise it gives up on the tray and opens its window.
   // Keep ONE launcher: do not also enable the app's own Settings ->
