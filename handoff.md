@@ -128,6 +128,12 @@ short and current (no resolved history; use git history and docs for that).
   completed; no pstore/NVRM errors. `systemctl hibernate` returns before the
   delayed sleep, so rely on the journal. Logs:
   `~/hibernate-hook-test/20261226-232452/`.
+- 2026-12-26 23:37–23:46: 20/20 `systemctl suspend` cycles with the RustDesk
+  hook passed on the 2×8 GB RAM + BIOS Memory Fast Boot disabled: each cycle
+  woke from S3, sleep-actions stopped/started RustDesk (new MainPID each
+  resume, final 44494), no NVRM/Xid/MCE/panic/pstore. Hook verified for both
+  suspend and hibernate; direct no-hook `rtcwake` still aborts on RustDesk.
+  Log: `~/suspend-hook-20261226-233149/`.
 
 ## Pending checks
 
