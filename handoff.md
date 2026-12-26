@@ -121,6 +121,13 @@ short and current (no resolved history; use git history and docs for that).
   `Freezing user space processes failed after 20.007 seconds` on `rustdesk`
   (pid 9123, D state); boot stayed up. Hook still needed; RAM/BIOS change did
   not remove the block. Log: `~/rtcwake-no-hook-20261226-231825-bios/`.
+- 2026-12-26 23:25–23:27: hibernate-with-hook test passed: sleep-actions
+  stopped `rustdesk.service` at 23:25:08, S4 resumed at 23:27:45, and
+  RustDesk started at 23:27:46 with new MainPID 17031. Kernel warns
+  `ACPI: PM: Hardware changed while hibernated, success doubtful!` but resume
+  completed; no pstore/NVRM errors. `systemctl hibernate` returns before the
+  delayed sleep, so rely on the journal. Logs:
+  `~/hibernate-hook-test/20261226-232452/`.
 
 ## Pending checks
 
