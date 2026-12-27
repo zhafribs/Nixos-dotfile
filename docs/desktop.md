@@ -370,9 +370,12 @@ niri msg action load-config-file
 ## Gaming
 
 Installed: Steam (32-bit), Proton-GE, Proton-CachyOS (SLR), MangoHud,
-**Goverlay**, vkBasalt, GameMode, Gamescope (plus a “Steam” Gaming Mode login
+**Goverlay**, vkBasalt, vkSumi, Korthos low latency layer, `qt6pas` (Goverlay's
+Qt6 Pascal runtime), GameMode, Gamescope (plus a “Steam” Gaming Mode login
 session), ProtonPlus, Lutris, Heroic, Winetricks, Protontricks, `vulkan-tools`,
-`mesa-demos`.
+`mesa-demos`. vkSumi and Korthos are registered under
+`/etc/vulkan/implicit_layer.d`; both stay opt-in via `ENABLE_VKSUMI=1` and
+`LOW_LATENCY_LAYER=1` (Goverlay sets those for its preview/launch options).
 
 Proton-GE and Proton-CachyOS (SLR) are declared through
 `programs.steam.extraCompatPackages`, so they show up in Steam's compatibility

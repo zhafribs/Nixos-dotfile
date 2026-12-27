@@ -10,3 +10,5 @@ from a module with `pkgs.callPackage`.
 | `cups-brother-mfcj3540dw/` | Brother MFC-J3540DW vendor driver/PPD |
 | `libdrmtap/` | libdrmtap built with the EGL/GLES2 detiling backend for RustDesk on NVIDIA |
 | `rustdesk-unattended/` | RustDesk unattended Wayland build wired to the patched libdrmtap and sudo shim |
+| `vksumi/` | vkSumi Vulkan color-grading layer for Goverlay |
+| `vulkan-low-latency-layer/` | Korthos Vulkan low latency layer for Goverlay |
