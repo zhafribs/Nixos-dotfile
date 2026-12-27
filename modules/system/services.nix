@@ -55,6 +55,8 @@
       "${config.services.displayManager.sessionData.desktops}/share"
       # Unwrapped GSettings clients (umbriel-settings, gsettings) need the schema.
       "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
+      # Gtk3 file dialogs (qt6ct standard_dialogs=gtk3, e.g. Goverlay).
+      "${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}"
       "/var/lib/flatpak/exports/share"
       "/etc/profiles/per-user/${config.my.username}/share"
       "/run/current-system/sw/share"
