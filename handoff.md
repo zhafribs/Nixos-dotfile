@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 Repo: ~/nixos-btw
 Hosts:
 - desktop: intel-nvidia -> hostname `nixos-home` (i5-12400F + RTX 4060),
@@ -136,9 +136,18 @@ short and current (no resolved history; use git history and docs for that).
   Log: `~/suspend-hook-20261226-233149/`.
 - 2026-12-27 04:37:05: hard freeze again on the 2×8 GB RAM + Memory Fast Boot
   disabled (boot 23:16 → 04:37, next boot 06:45:21 after root fsck journal
-  recovery). No shutdown, pstore, NVRM/Xid, or kernel error; RustDesk hook was
-  active but no suspend happened. RAM swap/BIOS setting did not fix the
-  no-trace hard freeze; hardware isolation or PSU/board testing remains.
+  recovery). No shutdown, pstore, NVRM/Xid, or kernel error; next boot showed
+  an Intel CrashLog in ACPI BERT (see next bullet). RAM swap/BIOS setting did
+  not fix the hard freeze; hardware isolation or PSU/board testing remains.
+- 2026-12-27 18:46: hard freeze 5m44s after boot, after BIOS changes (High
+  Efficiency Mode off, Memory Fast Boot disabled, PCIe Native PM/ASPM
+  disabled, C-states disabled). 04:37 and 18:46 freezes both left Intel
+  CrashLogs in BERT (product 0x037 ADP/S, PMC rev 5): reasons 0x30010
+  (`IERR`+`UMC`) and 0x20010 (`UMC`). Evidence/decoded JSON:
+  `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`). Host
+  `hosts/intel-nvidia/default.nix` adds `nvme_core.default_ps_max_latency_us=0`
+  and `intel_idle.max_cstate=1`; active since reboot 19:02 (only POLL idle
+  state). Monitor stability; PSU/CPU/board swaps still pending at repair shop.
 
 ## Pending checks
 
