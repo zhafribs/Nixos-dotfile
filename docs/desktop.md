@@ -414,7 +414,9 @@ ENABLE_VKBASALT=1 %command%
 ```
 
 - **Goverlay** configures MangoHud via the symlinked
-  `~/.config/MangoHud/MangoHud.conf` (stored in the repo).
+  `~/.config/MangoHud/MangoHud.conf` (stored in the repo). CPU power
+  monitoring works without Goverlay's pkexec prompt because a NixOS udev rule
+  makes `intel-rapl*/energy_uj` user-readable.
 - For non-Steam launchers: `nvidia-offload lutris`, `nvidia-offload heroic`.
   On AMD hybrid machines use `DRI_PRIME=1` instead.
 - Verify the GPU: `nvidia-smi`, `nvidia-offload glxinfo -B`.

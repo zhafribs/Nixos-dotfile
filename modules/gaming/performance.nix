@@ -28,10 +28,20 @@ in {
 
     boot.kernel.sysctl."vm.max_map_count" = 2147483642;
 
+    # Goverlay/MangoHud read Intel RAPL energy_uj for CPU power stats; sysfs
+    # exposes it root-only by default and Goverlay's own udev fix cannot write
+    # into NixOS's read-only /etc.
+    services.udev.extraRules = ''
+      ACTION=="add|change", SUBSYSTEM=="powercap", KERNEL=="intel-rapl*", RUN+="${pkgs.coreutils}/bin/chmod o+r /sys/%p/energy_uj"
+    '';
+
     environment.systemPackages = with pkgs; [
       mangohud
       goverlay
       vkbasalt
+      vksumi
+      lowLatencyLayer
+      qt6Packages.libqtpas
       protonplus
       lutris
       heroic
