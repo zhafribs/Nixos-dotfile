@@ -9,6 +9,11 @@
   networking.hostName = "nixos-home";
   system.stateVersion = "26.11";
 
+  boot.kernelParams = [
+    "nvme_core.default_ps_max_latency_us=0"
+    "intel_idle.max_cstate=1"
+  ];
+
   my = {
     gaming.enable = true;
     # Firmware must be in Setup Mode for the first enroll-keys; afterwards
