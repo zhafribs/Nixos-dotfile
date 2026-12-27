@@ -138,13 +138,19 @@
             nixpkgs.overlays = [
               (final: _prev: let
                 unstable = inputs.nixpkgs-unstable.legacyPackages.${final.stdenv.hostPlatform.system};
+                # Goverlay/PasCube call 7z; expose modern 7zz under that name.
+                alias7z = unstable.runCommand "7zz-7z-alias" {} ''
+                  mkdir -p $out/bin
+                  ln -s ${unstable._7zz}/bin/7zz $out/bin/7z
+                '';
               in {
                 luciole = luciole.packages.${final.stdenv.hostPlatform.system}.default;
                 # Goverlay 2.1.1 reads lsfg-vk-cli healthcheck output only from
                 # stdout (the CLI writes stderr) and accepts layer error text as
                 # a version, so an updated lsfg-vk still shows as 2.0.0. Make
-                # the downloaded CLI find libvulkan on NixOS too.
-                goverlay = unstable.goverlay.overrideAttrs (old: {
+                # the downloaded CLI find libvulkan on NixOS too, and replace
+                # the bundled p7zip 17.06 with 7zz.
+                goverlay = (unstable.goverlay.override {p7zip = alias7z;}).overrideAttrs (old: {
                   patches = (old.patches or []) ++ [./patches/goverlay-lsfg-version.patch];
                   preFixup =
                     (old.preFixup or "")
