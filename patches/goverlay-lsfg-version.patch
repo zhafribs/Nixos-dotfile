@@ -1,0 +1,20 @@
+--- a/optiscaler_update.pas
++++ b/optiscaler_update.pas
+@@ -8212,7 +8212,7 @@
+         Inc(i);
+       end;
+       Proc.Environment.Add('ENABLE_LSFGVK=1');
+-      Proc.Options := [poUsePipes, poWaitOnExit];
++      Proc.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+       try
+         Proc.Execute;
+         S := TStringList.Create;
+@@ -8235,6 +8235,8 @@
+             end;
+           end;
+           if (LayerVer <> '') and
++             (LayerVer[1] in ['0'..'9']) and
++             (Pos(' ', LayerVer) = 0) and
+              (not SameText(LayerVer, '(unknown)')) and
+              (not SameText(LayerVer, 'unknown')) then
+             RawVer := LayerVer

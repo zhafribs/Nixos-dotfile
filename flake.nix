@@ -3,6 +3,13 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+
+    # Goverlay 2.1.1 is not in the 26.11 pin yet; overlay only goverlay from
+    # unstable so the rest of the system stays on 26.11.
+    nixpkgs-unstable = {
+      url = "github:NixOS/nixpkgs/nixos-unstable";
+    };
+
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -129,8 +136,22 @@
           ./modules
           {
             nixpkgs.overlays = [
-              (final: _prev: {
+              (final: _prev: let
+                unstable = inputs.nixpkgs-unstable.legacyPackages.${final.stdenv.hostPlatform.system};
+              in {
                 luciole = luciole.packages.${final.stdenv.hostPlatform.system}.default;
+                # Goverlay 2.1.1 reads lsfg-vk-cli healthcheck output only from
+                # stdout (the CLI writes stderr) and accepts layer error text as
+                # a version, so an updated lsfg-vk still shows as 2.0.0. Make
+                # the downloaded CLI find libvulkan on NixOS too.
+                goverlay = unstable.goverlay.overrideAttrs (old: {
+                  patches = (old.patches or []) ++ [./patches/goverlay-lsfg-version.patch];
+                  preFixup =
+                    (old.preFixup or "")
+                    + ''
+                      qtWrapperArgs+=(--prefix LD_LIBRARY_PATH : ${unstable.lib.makeLibraryPath [unstable.vulkan-loader]})
+                    '';
+                });
               })
             ];
           }
