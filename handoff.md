@@ -145,9 +145,10 @@ short and current (no resolved history; use git history and docs for that).
   CrashLogs in BERT (product 0x037 ADP/S, PMC rev 5): reasons 0x30010
   (`IERR`+`UMC`) and 0x20010 (`UMC`). Evidence/decoded JSON:
   `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`). Host
-  `hosts/intel-nvidia/default.nix` adds `nvme_core.default_ps_max_latency_us=0`
-  and `intel_idle.max_cstate=1`; active since reboot 19:02 (only POLL idle
-  state). Monitor stability; PSU/CPU/board swaps still pending at repair shop.
+  `hosts/intel-nvidia/default.nix` keeps `intel_idle.max_cstate=1` (only POLL
+  idle state); NVMe APST was restored to default on 2026-12-28 for the A/B
+  test after 15h+ stability. Monitor stability; PSU/CPU/board swaps still
+  pending at repair shop.
 
 ## Pending checks
 
