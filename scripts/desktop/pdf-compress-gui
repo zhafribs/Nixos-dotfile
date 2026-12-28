@@ -2,6 +2,9 @@
 # Zenity front-end for pdf-compress.
 set -euo pipefail
 
+# lsfg-vk's inactive layer warns from GTK's Vulkan init; this GUI needs no frame gen.
+export DISABLE_LSFGVK=1
+
 pdf_compress=${PDF_COMPRESS:-pdf-compress}
 
 input=$(zenity --file-selection \
@@ -23,7 +26,7 @@ preset=${preset%%|*}
 [[ -n $preset ]] || exit 0
 
 default="${input%.*}-${preset}.pdf"
-output=$(zenity --file-selection --save --confirm-overwrite \
+output=$(zenity --file-selection --save \
   --title="Save compressed PDF" \
   --filename="$default" \
   --file-filter='PDF files | *.pdf') || exit 0
