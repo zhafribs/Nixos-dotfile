@@ -111,10 +111,10 @@ short and current (no resolved history; use git history and docs for that).
   `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`).
 - Status 2026-12-28: two freezes (04:37 and 18:46) left Intel CrashLogs with
   `UMC` (and `IERR` on 04:37); hardware/platform fault suspected, part swaps
-  still pending. `hosts/intel-nvidia/default.nix` currently sets
-  `intel_idle.max_cstate=9` (kernel-default all C-states); NVMe APST is default.
-  Rebuild/reboot and observe; if freezes return, capture new BERT and try
-  `max_cstate=1/2` as diagnostic workaround.
+  still pending. `max_cstate=9` froze again at 16:58 after ~46 min; host
+  `hosts/intel-nvidia/default.nix` now sets `intel_idle.max_cstate=4` (POLL +
+  C1E + C6 + C8; C10 blocked), NVMe APST default. Rebuild/reboot and observe;
+  if freezes return, try `max_cstate=1/2` as diagnostic workaround.
 - Suspend/hibernate needs the RustDesk stop-before-sleep hook (see
   `docs/rustdesk.md`); no-hook `rtcwake` still aborts on RustDesk.
 

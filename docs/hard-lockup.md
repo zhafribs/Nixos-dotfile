@@ -46,7 +46,8 @@ Evidence pack (current machine): `~/repair-evidence-20261227/`
 | 2026-12-27 18:46:39 | Hard freeze 5 min 44 s after boot (boot started 18:40:55), during light use. Next boot logged a second Intel CrashLog in BERT. |
 | 2026-12-27 19:02–2026-12-28 15:53 | First boot with both kernel workarounds (`nvme_core.default_ps_max_latency_us=0` and `intel_idle.max_cstate=1`); uptime 15 h 41 min, no new BERT/pstore. Previous intermediate boots were clean reboots. |
 | 2026-12-28 15:53 | Removed NVMe APST parameter (restored kernel default `100000`), kept `intel_idle.max_cstate=1`; short observation (~15 min) before next change. |
-| 2026-12-28 | Set `intel_idle.max_cstate=9` (kernel default, all C-states) with NVMe APST default; pending rebuild/reboot/observation. |
+| 2026-12-28 | Set `intel_idle.max_cstate=9` (kernel default, all C-states) with NVMe APST default; rebuilt and frozen at 16:58:03 (boot began 16:12:02, no BERT logged on next boot). |
+| 2026-12-28 | Set `intel_idle.max_cstate=4` (allows `POLL` + `C1E` + `C6` + `C8`, blocks `C10`) to keep most sleep states off while allowing lighter idle; awaiting rebuild/reboot/observation. |
 
 ## Firmware crash logs (strongest evidence)
 
@@ -127,13 +128,14 @@ should return.
 
 ```nix
 boot.kernelParams = [
-  "intel_idle.max_cstate=9"
+  "intel_idle.max_cstate=4"
 ];
 ```
 
-NVMe APST is back at the kernel default (`default_ps_max_latency_us=100000`).
-Rebuild/activate and reboot are required for `max_cstate=9` to take effect.
-Requires rebuild + reboot + observation.
+This allows `POLL`, `C1E`, `C6`, and `C8`; `C10` is blocked. Chosen after
+`max_cstate=9` (all C-states) froze again at 16:58 on 2026-12-28. NVMe APST is
+at the kernel default (`default_ps_max_latency_us=100000`). Rebuild/activate
+and reboot are required for `max_cstate=4` to take effect.
 
 ## Open questions / next steps
 
