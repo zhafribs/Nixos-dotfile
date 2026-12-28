@@ -7,6 +7,15 @@ export DISABLE_LSFGVK=1
 
 pdf_compress=${PDF_COMPRESS:-pdf-compress}
 
+# Escape filenames for Pango markup in dialog text.
+markup_escape() {
+  local s=$1
+  s=${s//&/\&amp;}
+  s=${s//</\&lt;}
+  s=${s//>/\&gt;}
+  printf '%s' "$s"
+}
+
 input=$(zenity --file-selection \
   --title="Compress PDF" \
   --file-filter='PDF files | *.pdf' \
@@ -35,11 +44,11 @@ output=$(zenity --file-selection --save \
 if ! ("$pdf_compress" "$preset" "$input" "$output") |
   zenity --progress --pulsate --auto-close --no-cancel \
     --title="Compressing PDF" \
-    --text="Compressing $input"; then
+    --text="Compressing $(markup_escape "$input")"; then
   zenity --error --title="Compress PDF" \
     --text="Compression failed. Run pdf-compress in a terminal for details."
   exit 1
 fi
 
 zenity --info --title="Compress PDF" \
-  --text="Saved:\n$output\n\nSize: $(du -h "$output" | cut -f1)"
+  --text="Saved:\n$(markup_escape "$output")\n\nSize: $(du -h "$output" | cut -f1)"
