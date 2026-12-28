@@ -4,6 +4,11 @@ title: RAM and BIOS stability guide
 
 # RAM and BIOS stability guide
 
+> Current hard-freeze findings, decoded Intel crash logs, BIOS changes and test
+> status are in [Hard-lockup investigation](hard-lockup.md). This page is the
+> RAM/BIOS checklist. The desktop was swapped from 2 × 16 GB to 2 × 8 GB on
+> 2026-12-26; the memory table below records the original baseline.
+
 Steps for the MSI PRO H610M-E DDR4 desktop (`nixos-home`) when diagnosing
 freezes and testing memory stability. Nothing here changes NixOS; it is a
 checklist for BIOS and MemTest86+.
@@ -18,8 +23,8 @@ checklist for BIOS and MemTest86+.
 | CPU | Intel Core i5-12400F, 6P/12T, Alder Lake, microcode `0x3e` |
 | Official CPU memory | DDR4 up to 3200 MT/s, dual-channel, non-ECC |
 | Board memory | 2 DDR4 slots, max 64 GB, XMP, non-ECC unbuffered |
-| Installed RAM | 2 × 16 GB = 32 GB, both slots populated |
-| Module | HyperX HX432C16FB3/16, DDR4-3200 CL16 |
+| Installed RAM (baseline) | 2 × 16 GB = 32 GB, both slots populated (now 2 × 8 GB = 16 GB) |
+| Module | HyperX HX432C16FB3/16, DDR4-3200 CL16 (original baseline) |
 | SPD | Rated 3200 MT/s (`tCKmin = 0.625 ns`), single-rank, base timing 22-22-22-52 |
 | XMP | Marketed 3200 CL16; verify the exact profile in BIOS Memory-Z |
 

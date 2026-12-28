@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 Repo: ~/nixos-btw
 Hosts:
 - desktop: intel-nvidia -> hostname `nixos-home` (i5-12400F + RTX 4060),
@@ -106,49 +106,17 @@ short and current (no resolved history; use git history and docs for that).
 
 ## Hard-lockup investigation
 
-- 2026-12-26: RAM changed from 2×16 GB to 2×8 GB (15 GiB visible). Test-only
-  changes reverted: RustDesk service and tray autostart re-enabled, test
-  scripts/logs removed. The stop-before-sleep/start-on-resume hook remains so
-  RustDesk does not block suspend. Monitor for freezes; the pre-swap events
-  were the 05:01 kernel panic (`pipewire` → `unix_stream_sendmsg` →
-  `__wake_up_common` NULL deref) and the 14:38 idle freeze (no trace).
-- 2026-12-26 23:14: direct `rtcwake -m mem` cycle 1 with RustDesk active on
-  the 2×8 GB RAM hung/reset (boot 23:02 → 23:14, next boot 23:16, no pstore),
-  so the RustDesk sleep hook is still needed and remains in place. Log:
-  `~/rtcwake-no-hook-20261226-231344/`.
-- 2026-12-26 23:18: after BIOS Memory Fast Boot disabled, direct `rtcwake -m
-  mem` with RustDesk active passed cycles 1–6, then cycle 7 aborted with
-  `Freezing user space processes failed after 20.007 seconds` on `rustdesk`
-  (pid 9123, D state); boot stayed up. Hook still needed; RAM/BIOS change did
-  not remove the block. Log: `~/rtcwake-no-hook-20261226-231825-bios/`.
-- 2026-12-26 23:25–23:27: hibernate-with-hook test passed: sleep-actions
-  stopped `rustdesk.service` at 23:25:08, S4 resumed at 23:27:45, and
-  RustDesk started at 23:27:46 with new MainPID 17031. Kernel warns
-  `ACPI: PM: Hardware changed while hibernated, success doubtful!` but resume
-  completed; no pstore/NVRM errors. `systemctl hibernate` returns before the
-  delayed sleep, so rely on the journal. Logs:
-  `~/hibernate-hook-test/20261226-232452/`.
-- 2026-12-26 23:37–23:46: 20/20 `systemctl suspend` cycles with the RustDesk
-  hook passed on the 2×8 GB RAM + BIOS Memory Fast Boot disabled: each cycle
-  woke from S3, sleep-actions stopped/started RustDesk (new MainPID each
-  resume, final 44494), no NVRM/Xid/MCE/panic/pstore. Hook verified for both
-  suspend and hibernate; direct no-hook `rtcwake` still aborts on RustDesk.
-  Log: `~/suspend-hook-20261226-233149/`.
-- 2026-12-27 04:37:05: hard freeze again on the 2×8 GB RAM + Memory Fast Boot
-  disabled (boot 23:16 → 04:37, next boot 06:45:21 after root fsck journal
-  recovery). No shutdown, pstore, NVRM/Xid, or kernel error; next boot showed
-  an Intel CrashLog in ACPI BERT (see next bullet). RAM swap/BIOS setting did
-  not fix the hard freeze; hardware isolation or PSU/board testing remains.
-- 2026-12-27 18:46: hard freeze 5m44s after boot, after BIOS changes (High
-  Efficiency Mode off, Memory Fast Boot disabled, PCIe Native PM/ASPM
-  disabled, C-states disabled). 04:37 and 18:46 freezes both left Intel
-  CrashLogs in BERT (product 0x037 ADP/S, PMC rev 5): reasons 0x30010
-  (`IERR`+`UMC`) and 0x20010 (`UMC`). Evidence/decoded JSON:
-  `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`). Host
-  `hosts/intel-nvidia/default.nix` keeps `intel_idle.max_cstate=1` (only POLL
-  idle state); NVMe APST was restored to default on 2026-12-28 for the A/B
-  test after 15h+ stability. Monitor stability; PSU/CPU/board swaps still
-  pending at repair shop.
+- Durable history, decoded Intel CrashLog BERT records, BIOS changes, tests and
+  C-state mapping: `docs/hard-lockup.md`. Repair-shop evidence pack:
+  `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`).
+- Status 2026-12-28: two freezes (04:37 and 18:46) left Intel CrashLogs with
+  `UMC` (and `IERR` on 04:37); hardware/platform fault suspected, part swaps
+  still pending. `hosts/intel-nvidia/default.nix` currently sets
+  `intel_idle.max_cstate=9` (kernel-default all C-states); NVMe APST is default.
+  Rebuild/reboot and observe; if freezes return, capture new BERT and try
+  `max_cstate=1/2` as diagnostic workaround.
+- Suspend/hibernate needs the RustDesk stop-before-sleep hook (see
+  `docs/rustdesk.md`); no-hook `rtcwake` still aborts on RustDesk.
 
 ## Pending checks
 

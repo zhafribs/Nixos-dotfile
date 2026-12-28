@@ -60,6 +60,7 @@ Find the file for a task. If your task is not here, check
 | Commit and push everything | `scripts/repo/git-sync.sh`; shell command `push` |
 | Verification | `CONTRIBUTING.md`, `.github/workflows/check.yml` |
 | Live state / known issues | `handoff.md` |
+| Hard-lockup investigation / BERT evidence | `docs/hard-lockup.md`, `~/repair-evidence-20261227/` |
 
 ## Conventions
 
