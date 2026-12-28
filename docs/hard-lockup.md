@@ -47,7 +47,8 @@ Evidence pack (current machine): `~/repair-evidence-20261227/`
 | 2026-12-27 19:02–2026-12-28 15:53 | First boot with both kernel workarounds (`nvme_core.default_ps_max_latency_us=0` and `intel_idle.max_cstate=1`); uptime 15 h 41 min, no new BERT/pstore. Previous intermediate boots were clean reboots. |
 | 2026-12-28 15:53 | Removed NVMe APST parameter (restored kernel default `100000`), kept `intel_idle.max_cstate=1`; short observation (~15 min) before next change. |
 | 2026-12-28 | Set `intel_idle.max_cstate=9` (kernel default, all C-states) with NVMe APST default; rebuilt and frozen at 16:58:03 (boot began 16:12:02, no BERT logged on next boot). |
-| 2026-12-28 | Set `intel_idle.max_cstate=4` (allows `POLL` + `C1E` + `C6` + `C8`, blocks `C10`) to keep most sleep states off while allowing lighter idle; awaiting rebuild/reboot/observation. |
+| 2026-12-28 | Set `intel_idle.max_cstate=4` (allows `POLL` + `C1E` + `C6` + `C8`, blocks `C10`); no freeze observed before switching to 5 for the trigger test. |
+| 2026-12-28 | Set `intel_idle.max_cstate=5` (same exposed states as 9, through `C10`) for the C-state probe; ran 18:03–20:37 (~2 h 34 min) including a 10-min-idle → 1-s ~60 W burst with no freeze. Separately, black-screen suspend on explicit Memory Fast Boot modes was fixed by BIOS Memory Fast Boot = Auto. |
 
 ## Firmware crash logs (strongest evidence)
 
@@ -128,14 +129,16 @@ should return.
 
 ```nix
 boot.kernelParams = [
-  "intel_idle.max_cstate=4"
+  "intel_idle.max_cstate=5"
 ];
 ```
 
-This allows `POLL`, `C1E`, `C6`, and `C8`; `C10` is blocked. Chosen after
-`max_cstate=9` (all C-states) froze again at 16:58 on 2026-12-28. NVMe APST is
-at the kernel default (`default_ps_max_latency_us=100000`). Rebuild/activate
-and reboot are required for `max_cstate=4` to take effect.
+This allows `POLL`, `C1E`, `C6`, `C8`, and `C10` (same exposed states as 9).
+Staying on 5 while observing; `max_cstate=9` (all C-states) froze at 16:58 on
+2026-12-28, and `max_cstate=1` was stable for 15 h 41 min. NVMe APST is at the
+kernel default (`default_ps_max_latency_us=100000`). Rebuild/activate and
+reboot are required for `max_cstate=5` to take effect. Keep BIOS **Memory Fast
+Boot = Auto** so suspend/resume works.
 
 ## Open questions / next steps
 
