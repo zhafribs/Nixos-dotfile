@@ -10,7 +10,7 @@
   system.stateVersion = "26.11";
 
   boot.kernelParams = [
-    "intel_idle.max_cstate=9"
+    "intel_idle.max_cstate=4"
   ];
 
   my = {
