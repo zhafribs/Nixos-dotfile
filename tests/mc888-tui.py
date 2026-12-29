@@ -321,6 +321,75 @@ class ClientProtocolTests(unittest.TestCase):
             dev_call["password"], m.sha256_upper(m.sha256_upper("secret") + "LDTOKEN")
         )
 
+    def test_network_mode_labels_and_api(self):
+        self.assertEqual(m.network_mode_label({"net_select": "WL_AND_5G"}), "5G/4G/3G Auto")
+        self.assertEqual(m.network_mode_label({"net_select": "4G_AND_5G"}), "5G/4G")
+        self.assertEqual(m.network_mode_label({"net_select": "Only_LTE"}), "4G Only")
+        self.assertEqual(m.network_mode_label({}), "--")
+
+        class ModeClient(m.RouterClient):
+            def __init__(self):
+                super().__init__("fake", "")
+                self.logged_in = True
+                self.dev_logged_in = True
+                self.posts = []
+
+            def raw_post(self, goform_id, params=None, need_ad=True, timeout=8.0):
+                self.posts.append((goform_id, dict(params or {})))
+                return {"result": "success"}
+
+        c = ModeClient()
+        c.set_network_mode("Only_LTE")
+        self.assertEqual(
+            c.posts[-1],
+            ("SET_BEARER_PREFERENCE", {"BearerPreference": "Only_LTE"}),
+        )
+
+    def test_network_mode_task_switches_mode(self):
+        class ModeTaskFake:
+            def __init__(self):
+                self.net_select = "WL_AND_5G"
+                self.network_type = "LTE-NSA"
+                self.calls = []
+
+            def get_status(self, timeout=6.0):
+                return {
+                    "loginfo": "ok",
+                    "net_select": self.net_select,
+                    "network_type": self.network_type,
+                    "network_provider_fullname": "Digi",
+                    "wan_active_band": "LTE BAND 28",
+                    "wan_active_channel": "9310",
+                    "lte_pci": "1ac",
+                    "cell_id": "ac9811e",
+                    "lte_rsrp": "-105",
+                    "lte_rsrq": "-15",
+                    "lte_snr": "1",
+                    "ppp_status": "ppp_connected",
+                    "wan_ipaddr": "100.90.0.1",
+                }
+
+            def set_network_mode(self, value):
+                self.calls.append(value)
+                self.net_select = value
+                self.network_type = "LTE" if value == "Only_LTE" else "LTE-NSA"
+                return {"result": "success"}
+
+        fake = ModeTaskFake()
+        events = []
+
+        def emit(kind, ev, data=None):
+            events.append((kind, ev, data))
+
+        m.task_apply_network_mode(fake, emit, "Only_LTE")
+        self.assertEqual(fake.calls, ["Only_LTE"])
+        self.assertEqual(fake.net_select, "Only_LTE")
+        done = [d for k, ev, d in events if k == "mode" and ev == "done"][-1]
+        self.assertTrue(done["ok"], done)
+        self.assertIn("4G Only", done["message"])
+        snapshot = [d for k, ev, d in events if k == "mode" and ev == "status_snapshot"][-1]
+        self.assertEqual(snapshot["net_select"], "Only_LTE")
+
     def test_bad_password_raises_auth_error_once(self):
         class Bad(FakeRouter):
             def _json_request(self, method, path, params=None, timeout=6.0):

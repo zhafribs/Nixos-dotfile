@@ -55,6 +55,19 @@ PRESETS = {
         "criteria": "highest upload speed first, FHD >= 5 Mbps",
     },
 }
+NETWORK_MODES = [
+    ("WL_AND_5G", "5G/4G/3G Auto", "LTE + 5G auto (default)"),
+    ("4G_AND_5G", "5G/4G", "LTE + 5G, 3G off"),
+    ("Only_LTE", "4G Only", "LTE only - disables 5G"),
+]
+NETWORK_MODE_LABELS = {value: label for value, label, _ in NETWORK_MODES}
+
+
+def network_mode_label(status):
+    value = str((status or {}).get("net_select", "") or "").strip()
+    return NETWORK_MODE_LABELS.get(value, value or "--")
+
+
 RANKING_LABELS = {
     "balanced": "Balanced",
     "ping": "Focus Ping",
@@ -813,6 +826,21 @@ class RouterClient:
                 {"lte_pci_lock": str(int(pci)), "lte_earfcn_lock": str(int(earfcn))},
             )
 
+    def set_network_mode(self, mode_value):
+        with self.lock:
+            self.ensure_session(need_dev=True)
+            res = self.raw_post(
+                "SET_BEARER_PREFERENCE", {"BearerPreference": str(mode_value)}
+            )
+            if str(res.get("result", "")) != "success":
+                self.login()
+                res = self.raw_post(
+                    "SET_BEARER_PREFERENCE", {"BearerPreference": str(mode_value)}
+                )
+            if str(res.get("result", "")) != "success":
+                raise RouterError(f"network mode rejected: {res}")
+            return res
+
     def reboot(self):
         with self.lock:
             try:
@@ -1339,6 +1367,63 @@ def task_apply_bands(client, emit, mask):
             except Exception:
                 msg += "; rollback failed"
         emit("bands", "done", {"ok": False, "message": msg})
+
+
+def task_apply_network_mode(client, emit, mode_value):
+    prev = None
+    try:
+        emit("mode", "progress", "Reading current network mode...")
+        st = client.get_status()
+        prev = str(st.get("net_select", "") or "").strip()
+        label = NETWORK_MODE_LABELS.get(mode_value, mode_value)
+        if prev == mode_value and connected_predicate(st):
+            emit("mode", "status_snapshot", st)
+            emit("mode", "done", {"ok": True, "message": f"Network mode already {label}"})
+            return
+        emit("mode", "progress", f"Switching network mode to {label}...")
+        client.set_network_mode(mode_value)
+        ok, st = wait_for_status(
+            client,
+            lambda s: str(s.get("net_select", "") or "") == mode_value
+            and connected_predicate(s),
+            timeout=35.0,
+            interval=1.5,
+            progress=lambda m: emit("mode", "progress", m),
+            progress_prefix=f"Waiting for {label} connection",
+        )
+        if ok:
+            emit("mode", "status_snapshot", st)
+            emit(
+                "mode",
+                "done",
+                {"ok": True, "message": f"Network mode set to {label}; WAN reconnected."},
+            )
+            return
+        raise RouterError(f"no connection in {label} mode")
+    except Exception as exc:
+        msg = str(exc)
+        if prev:
+            prev_label = NETWORK_MODE_LABELS.get(prev, prev)
+            try:
+                emit("mode", "progress", f"Failed; restoring previous mode {prev_label}...")
+                client.set_network_mode(prev)
+                ok, st = wait_for_status(
+                    client,
+                    lambda s: str(s.get("net_select", "") or "") == prev
+                    and connected_predicate(s),
+                    timeout=35.0,
+                    interval=1.5,
+                    progress=lambda m: emit("mode", "progress", m),
+                    progress_prefix="Waiting for previous mode",
+                )
+                if st:
+                    emit("mode", "status_snapshot", st)
+                msg += "; " + (
+                    "previous mode restored" if ok else "ROLLBACK NOT CONFIRMED"
+                )
+            except Exception:
+                msg += "; rollback failed"
+        emit("mode", "done", {"ok": False, "message": msg})
 
 
 def task_band_scan(client, emit, mode, band_ids, preset=None):
@@ -2312,13 +2397,13 @@ def draw_header(c, colors, state):
     # Context bar: one consistent place for tab purpose and primary keys.
     if state.tab == 0:
         ctx_label = "Overview"
-        ctx_hints = "Live link health  |  s Speed test   L Re-login   2 Bands/Presets"
+        ctx_hints = "Live health  |  s Speed test   n Network mode   L Re-login   2 Bands/Presets"
     elif state.tab == 1:
         ctx_label = "Bands & Presets"
-        ctx_hints = "Space Sel  C Common  A All  N None  t Test  T Combo  Enter Apply  B Best  U All"
+        ctx_hints = "Space Sel  C Common  A All  X Clear  t Test  T Combo  Enter Apply  B Best  n Mode"
     else:
         ctx_label = "Towers"
-        ctx_hints = "Choose a tower  |  r Scan  Enter Lock  t Test  u Unlock  m Manual"
+        ctx_hints = "Choose tower  |  r Scan  Enter Lock  t Test  u Unlock  m Manual  n Mode"
     c.put(1, 0, " " + ctx_label, colors.title)
     c.put(1, len(ctx_label) + 2, " | ", colors.dim)
     c.put(1, len(ctx_label) + 5, ctx_hints, colors.dim)
@@ -2386,6 +2471,7 @@ def draw_connection_panel(c, colors, state, y, x, h, w):
     ppp = str(st.get("ppp_status") or "--").replace("ppp_", "")
     ppp_attr = colors.good if ppp == "connected" else colors.bad
     label_w = 10
+    mode_label = network_mode_label(st)
     row = iy
     kv(c, colors, row, ix, iw, "Operator", provider, colors.bold, label_w)
     row += 1
@@ -2394,9 +2480,11 @@ def draw_connection_panel(c, colors, state, y, x, h, w):
         ix,
         [
             (fit_text("Network", label_w), colors.dim),
-            (fit_text(sc.network_type or "--", iw - label_w), colors.info),
-            (" | WAN ", colors.dim),
-            (fit_text(ppp, max(0, iw - label_w - len(sc.network_type or "--") - 7)), ppp_attr),
+            (fit_text(sc.network_type or "--", 10), colors.info),
+            (" | ", colors.dim),
+            (fit_text(mode_label, 14), colors.accent | curses.A_BOLD),
+            (" | ", colors.dim),
+            (fit_text(ppp, max(1, iw - label_w - 10 - 14 - 6)), ppp_attr),
         ],
         max_width=iw,
     )
@@ -2426,7 +2514,10 @@ def draw_connection_panel(c, colors, state, y, x, h, w):
     row += 1
     kv(c, colors, row, ix, iw, "Locks", locks_summary(st), colors.info, label_w)
     row += 1
-    if nr:
+    if str(st.get("net_select", "") or "") == "Only_LTE":
+        nr_txt = "disabled (4G Only mode)"
+        nr_attr = colors.dim
+    elif nr:
         nr_txt = nr_summary(nr) or "detected (details pending)"
         nr_attr = colors.accent
     else:
@@ -2701,7 +2792,7 @@ def visible_scroll(cursor, total, visible, old_scroll):
 
 
 def draw_presets_panel(c, colors, state, y, x, h, w):
-    draw_panel(c, colors, y, x, h, w, "Quick Presets")
+    draw_panel(c, colors, y, x, h, w, "Presets & Mode")
     ix, iy, iw = inner_geom(y, x, h, w)
     row = iy
     active = state.active_preset
@@ -2732,11 +2823,17 @@ def draw_presets_panel(c, colors, state, y, x, h, w):
     if row < y + h - 1:
         row += 1
     if row < y + h - 1:
-        for part in wrap_text("Selected bands, or common set.", iw):
-            if row >= y + h - 1:
-                break
-            c.put(row, ix, fit_text(part, iw), colors.dim)
-            row += 1
+        mode_label = network_mode_label(state.status or {})
+        c.segments(
+            row,
+            ix,
+            [
+                ("Mode  ", colors.dim),
+                (fit_text(mode_label, max(1, iw - 11)), colors.accent | curses.A_BOLD),
+                ("  [n]", colors.title),
+            ],
+            max_width=iw,
+        )
 
 
 def compact_result_label(res):
@@ -2815,7 +2912,15 @@ def draw_bands(c, colors, state):
     top_h = 10
     bottom_y = top + top_h + 1
     bottom_h = content_h - top_h - 1
-    draw_panel(c, colors, top, 0, content_h, left_w, "Bands")
+    draw_panel(
+        c,
+        colors,
+        top,
+        0,
+        content_h,
+        left_w,
+        f"Bands - {network_mode_label(state.status or {})}",
+    )
     ix, iy, iw = inner_geom(top, 0, content_h, left_w)
     columns = [
         ("Sel", 3, "left"),
@@ -3110,6 +3215,7 @@ def draw_help(c, colors):
     lines = [
         ("Global", colors.bold),
         ("  1 / 2 / 3 or Tab   Overview / Bands / Towers", 0),
+        ("  n Network mode: 1 5G/4G/3G Auto, 2 5G/4G, 3 4G Only", 0),
         ("  ? Help   q Quit   L Re-login (Overview)", 0),
         ("", 0),
         ("Overview", colors.bold),
@@ -3120,7 +3226,7 @@ def draw_help(c, colors):
         ("  P   Focus Ping: test, rank by ping + loss, auto-apply winner", 0),
         ("  D   Focus Download: test, rank by download, auto-apply winner", 0),
         ("  S   Focus Streaming: test, rank by upload, auto-apply winner", 0),
-        ("  Space select   C common   A all   N none", 0),
+        ("  Space select   C common   A all   X clear", 0),
         ("  t test singles   T test combo   Enter apply   B best   U unlock", 0),
         ("", 0),
         ("Towers", colors.bold),
@@ -3288,6 +3394,44 @@ def modal_input(stdscr, colors, state, title, prompt, masked=False, default=""):
         stdscr.timeout(200)
 
 
+def modal_network_mode(stdscr, colors, state):
+    draw_screen(stdscr, colors, state)
+    c = Canvas(stdscr)
+    current = str((state.status or {}).get("net_select", "") or "").strip()
+    lines = [
+        (f"Current mode: {network_mode_label(state.status or {})}", colors.info | curses.A_BOLD),
+        ("", 0),
+    ]
+    for idx, (value, label, desc) in enumerate(NETWORK_MODES, start=1):
+        suffix = "  (current)" if value == current else ""
+        lines.append(
+            (
+                f"[{idx}]  {fit_text(label, 14)} {desc}{suffix}",
+                colors.info if value == current else 0,
+            )
+        )
+    lines.extend([("", 0), ("Changing mode briefly reconnects WAN.", colors.dim)])
+    footer = [("", 0), ("Press 1/2/3 to apply      [Esc] Cancel", colors.title)]
+    width = min(
+        max(56, max((len(t) for t, _ in lines), default=40) + 6), c.w - 6
+    )
+    draw_dialog(c, colors, "Network Mode", lines, width, footer)
+    stdscr.refresh()
+    stdscr.timeout(-1)
+    try:
+        while True:
+            try:
+                ch = stdscr.getch()
+            except KeyboardInterrupt:
+                return None
+            if ch == 27:
+                return None
+            if ch in (ord("1"), ord("2"), ord("3")):
+                return NETWORK_MODES[int(chr(ch)) - 1][0]
+    finally:
+        stdscr.timeout(200)
+
+
 def handle_event(state, event, client):
     kind, ev, data = event
     if ev == "fatal":
@@ -3323,6 +3467,21 @@ def handle_event(state, event, client):
         state.status = data
         state.last_update = time.time()
         update_neighbors(state, data)
+        return
+    if kind == "mode":
+        if ev == "progress":
+            state.busy_progress = str(data)
+        elif ev == "done":
+            state.busy = ""
+            state.busy_progress = ""
+            if isinstance(data, dict):
+                state.set_message(
+                    data.get("message", "Network mode updated"),
+                    "good" if data.get("ok") else "bad",
+                    14.0,
+                )
+        elif ev == "error":
+            state.set_message(f"Network mode error: {data}", "bad", 12.0)
         return
     if kind == "speed":
         if ev == "progress":
@@ -3489,6 +3648,22 @@ def handle_key(stdscr, colors, state, client, worker, ch):
         if state.tab == 1:
             sync_band_cursor_to_active(state)
         return True
+    if ch in (ord("n"), ord("N")):
+        mode_value = modal_network_mode(stdscr, colors, state)
+        if mode_value:
+            label = NETWORK_MODE_LABELS.get(mode_value, mode_value)
+            current = str((state.status or {}).get("net_select", "") or "").strip()
+            if mode_value == current:
+                state.set_message(f"Network mode is already {label}", "info", 4.0)
+            else:
+                start_operation(
+                    state,
+                    worker,
+                    "mode",
+                    lambda emit, v=mode_value: task_apply_network_mode(client, emit, v),
+                    f"Switching network mode to {label}...",
+                )
+        return True
     if state.tab == 0:
         if ch in (ord("L"), ord("l")):
             pw = modal_input(
@@ -3535,7 +3710,7 @@ def handle_key(stdscr, colors, state, client, worker, ch):
         elif ch in (ord("a"), ord("A")):
             state.selected_bands = {b.band for b in bands}
             state.set_message("Selected all supported LTE bands", "info", 4.0)
-        elif ch in (ord("n"), ord("N")):
+        elif ch in (ord("x"), ord("X"), curses.KEY_BACKSPACE, 127, 8):
             state.selected_bands.clear()
         elif ch in (ord("p"), ord("P"), ord("d"), ord("D"), ord("s"), ord("S")):
             if ch in (ord("p"), ord("P")):
