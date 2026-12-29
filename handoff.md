@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 Repo: ~/nixos-btw
 Hosts:
 - desktop: intel-nvidia -> hostname `nixos-home` (i5-12400F + RTX 4060),
@@ -109,14 +109,16 @@ short and current (no resolved history; use git history and docs for that).
 - Durable history, decoded Intel CrashLog BERT records, BIOS changes, tests and
   C-state mapping: `docs/hard-lockup.md`. Repair-shop evidence pack:
   `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`).
-- Status 2026-12-28: two freezes (04:37 and 18:46) left Intel CrashLogs with
-  `UMC` (and `IERR` on 04:37); hardware/platform fault suspected, part swaps
-  still pending. `max_cstate=9` froze at 16:58 (~46 min); host
-  `hosts/intel-nvidia/default.nix` currently sets `intel_idle.max_cstate=5`
-  (allows through C10) and is being kept on 5 for observation; a 10-min idle →
-  1-s 60 W burst probe did not freeze over ~2.5 h. Keep BIOS Memory Fast Boot =
-  Auto (explicit modes broke suspend/resume). If freezes return, try
-  `max_cstate=1/2` as diagnostic workaround.
+- Status 2026-12-29: freezes on 2026-12-27 04:37 and 18:46 left Intel
+  CrashLogs with `UMC` (and `IERR` on 04:37); a 2026-12-29 morning freeze on
+  `max_cstate=5` again logged a BERT error record. Hardware/platform fault
+  suspected, part swaps still pending. `max_cstate=9` froze 2026-12-28 16:58;
+  `max_cstate=5` froze 2026-12-29 ~08:41; host
+  `hosts/intel-nvidia/default.nix` now sets `intel_idle.max_cstate=4` (C10
+  blocked; rebuild/reboot required). `max_cstate=1` was stable for 15 h 41 min;
+  a 10-min idle → 1-s 60 W burst probe did not freeze over ~2.5 h. Keep BIOS
+  Memory Fast Boot = Auto (explicit modes broke suspend/resume). If freezes
+  return, try `max_cstate=1/2` as diagnostic workaround.
 - Suspend/hibernate needs the RustDesk stop-before-sleep hook (see
   `docs/rustdesk.md`); no-hook `rtcwake` still aborts on RustDesk.
 
