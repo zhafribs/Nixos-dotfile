@@ -13,6 +13,11 @@
       After = ["graphical-session.target"];
     };
     Service = {
+      # An abrupt power loss can leave the CLI's lock file full of NUL bytes,
+      # which makes every Proton Drive CLI command fail to parse it.
+      ExecStartPre = [
+        "${pkgs.python3}/bin/python3 ${../scripts/system/proton-sync-clean-lock}"
+      ];
       ExecStart = "${pkgs.proton-drive}/bin/proton-engine --loop";
       Environment = ["PROTON_DRIVE_BIN=${pkgs.proton-drive}/bin/proton-drive"];
       Restart = "on-failure";
