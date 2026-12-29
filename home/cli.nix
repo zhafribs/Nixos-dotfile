@@ -269,6 +269,10 @@ in {
     ])
     (wrapPython "mic-toggle" ../scripts/desktop/mic-toggle [pkgs.pulseaudio])
     (wrapPython "niri-output-save" ../scripts/desktop/niri-output-save [pkgs.niri pkgs.coreutils])
+    (pkgs.writeShellScriptBin "mc888-tui" ''
+      export PATH="${pkgs.lib.makeBinPath [pkgs.curl pkgs.iputils]}:$PATH"
+      exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/system/mc888-tui "$@"
+    '')
     (wrapScript "ytmp3" ../scripts/desktop/ytmp3 [
       pkgs.yt-dlp
       pkgs.ffmpeg

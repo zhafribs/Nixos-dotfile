@@ -1,0 +1,3815 @@
+#!/usr/bin/env python3
+"""ZTE MC888 / MC888 Ultra router diagnostics TUI.
+
+Live telemetry is read-only. Band tests, band locks and cell (tower) locks are
+snapshotted and restored automatically on failure or after a test.
+"""
+from __future__ import annotations
+
+import collections
+import curses
+import hashlib
+import http.cookiejar
+import json
+import math
+import os
+import queue
+import re
+import socket
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HOST = os.environ.get("MC888_HOST", "192.168.0.1").strip() or "192.168.0.1"
+PASSWORD_FILE = Path.home() / ".config/secrets/mc888_router_password"
+PING_TARGET = "1.1.1.1"
+SPEED_DOWN_URL = "https://speed.cloudflare.com/__down?bytes={bytes}"
+SPEED_UP_URL = "https://speed.cloudflare.com/__up"
+FHD_UPLOAD_MBPS = 5.0
+ALL_LTE_MASK = 0xA3E2AB0908DF
+PRESETS = {
+    "ping": {
+        "key": "P",
+        "name": "Focus Ping",
+        "goal": "lowest ping and packet loss",
+        "apply_note": "the lowest latency/loss band wins",
+        "criteria": "lowest latency + loss first",
+    },
+    "download": {
+        "key": "D",
+        "name": "Focus Download",
+        "goal": "fastest download speed",
+        "apply_note": "the fastest download band wins",
+        "criteria": "highest download speed first",
+    },
+    "streaming": {
+        "key": "S",
+        "name": "Focus Streaming",
+        "goal": "fastest upload speed for FHD streaming",
+        "apply_note": "the fastest upload band wins (FHD target >= 5 Mbps)",
+        "criteria": "highest upload speed first, FHD >= 5 Mbps",
+    },
+}
+RANKING_LABELS = {
+    "balanced": "Balanced",
+    "ping": "Focus Ping",
+    "download": "Focus Download",
+    "streaming": "Focus Streaming",
+}
+RANKING_CRITERIA = {
+    "balanced": "60% latency/loss, 25% download, 15% upload",
+    "ping": "lowest latency + loss first",
+    "download": "highest download speed first",
+    "streaming": "highest upload speed first, FHD >= 5 Mbps",
+}
+
+
+@dataclass(frozen=True)
+class Band:
+    band: int
+    mask: int
+    dl_start: int
+    dl_end: int
+    label: str
+
+
+BANDS = [
+    Band(1, 0x000000001, 0, 599, "2100 MHz"),
+    Band(3, 0x000000004, 1200, 1949, "1800 MHz"),
+    Band(4, 0x000000008, 1950, 2399, "AWS 1700/2100"),
+    Band(5, 0x000000010, 2400, 2649, "850 MHz"),
+    Band(7, 0x000000040, 2750, 3449, "2600 MHz"),
+    Band(8, 0x000000080, 3450, 3799, "900 MHz"),
+    Band(12, 0x000000800, 5010, 5179, "700 MHz"),
+    Band(17, 0x000010000, 5730, 5849, "700 MHz"),
+    Band(20, 0x0080000, 6150, 6449, "800 MHz"),
+    Band(28, 0x8000000, 9210, 9659, "700 MHz"),
+    Band(32, 0x80000000, 9920, 10359, "1500 MHz SDL"),
+    Band(34, 0x200000000, 36200, 36349, "2000 MHz TDD"),
+    Band(38, 0x2000000000, 37750, 38249, "2600 MHz TDD"),
+    Band(39, 0x4000000000, 38250, 38649, "1900 MHz TDD"),
+    Band(40, 0x8000000000, 38650, 39649, "2300 MHz TDD"),
+    Band(41, 0x10000000000, 39650, 41589, "2600 MHz TDD"),
+]
+BAND_BY_ID = {b.band: b for b in BANDS}
+COMMON_BAND_IDS = (1, 3, 7, 8, 28)
+
+
+def to_int(value, base=10):
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    s = str(value).strip()
+    if not s:
+        return None
+    try:
+        return int(s, base)
+    except ValueError:
+        return None
+
+
+def to_float(value):
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    s = str(value).strip()
+    if not s:
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def clamp(value, lo, hi):
+    return max(lo, min(hi, value))
+
+
+def band_for_earfcn(earfcn):
+    n = to_int(earfcn)
+    if n is None:
+        return None
+    for b in BANDS:
+        if b.dl_start <= n <= b.dl_end:
+            return b.band
+    return None
+
+
+def band_for_mask(mask):
+    if mask is None:
+        return []
+    return [b.band for b in BANDS if mask & b.mask]
+
+
+def mask_for_bands(band_ids):
+    mask = 0
+    for bid in band_ids:
+        b = BAND_BY_ID.get(int(bid))
+        if b:
+            mask |= b.mask
+    return mask
+
+
+def mask_for_earfcn(earfcn):
+    bid = band_for_earfcn(earfcn)
+    if bid is None:
+        return ALL_LTE_MASK
+    return BAND_BY_ID[bid].mask
+
+
+def parse_mask(value):
+    if value is None:
+        return None
+    s = str(value).strip().lower()
+    if not s:
+        return None
+    if s.startswith("0x"):
+        s = s[2:]
+    try:
+        return int(s, 16)
+    except ValueError:
+        return None
+
+
+def hex_mask(mask):
+    return f"0x{mask:x}"
+
+
+def lock_bands_text(mask_value):
+    mask = parse_mask(mask_value)
+    if mask is None:
+        return "unknown"
+    if mask == 0:
+        return "none"
+    bands = band_for_mask(mask)
+    unknown = mask
+    for bid in bands:
+        unknown &= ~BAND_BY_ID[bid].mask
+    text = "+".join(f"B{bid}" for bid in bands) if bands else "unknown"
+    if unknown:
+        text += f" (+0x{unknown:x})"
+    return text
+
+
+def current_lte_band(status):
+    txt = str(status.get("wan_active_band", "") or "")
+    m = re.search(r"BAND\s*(\d+)", txt, re.I)
+    if m:
+        return int(m.group(1))
+    for key in ("lte_band", "lte_ca_pcell_band"):
+        v = to_int(status.get(key))
+        if v:
+            return v
+    return band_for_earfcn(status.get("wan_active_channel"))
+
+
+@dataclass
+class ServingCell:
+    network_type: str = ""
+    band: int | None = None
+    earfcn: int | None = None
+    pci: int | None = None
+    cell_id: int | None = None
+    enodeb: int | None = None
+    sector: int | None = None
+    rsrp: float | None = None
+    rsrq: float | None = None
+    snr: float | None = None
+    rssi: float | None = None
+    bandwidth: str = ""
+    tx_power: str = ""
+
+
+def serving_cell(status):
+    sc = ServingCell()
+    sc.network_type = str(status.get("network_type", "") or "")
+    sc.band = current_lte_band(status)
+    sc.earfcn = to_int(status.get("wan_active_channel"))
+    sc.pci = to_int(status.get("lte_pci"), 16)
+    sc.cell_id = to_int(status.get("cell_id"), 16)
+    if sc.cell_id is not None:
+        sc.enodeb = sc.cell_id >> 8
+        sc.sector = sc.cell_id & 0xFF
+    sc.rsrp = to_float(status.get("lte_rsrp"))
+    sc.rsrq = to_float(status.get("lte_rsrq"))
+    sc.snr = to_float(status.get("lte_snr"))
+    sc.rssi = to_float(status.get("lte_rssi")) or to_float(status.get("rssi"))
+    sc.bandwidth = str(status.get("bandwidth", "") or "").replace("MHz", "").strip()
+    sc.tx_power = str(status.get("tx_power", "") or "").strip()
+    return sc
+
+
+def parse_neighbors(raw):
+    """Parse ngbr_cell_info entries: earfcn,pci_decimal,rsrq,rsrp,rssi."""
+    cells = []
+    if not raw:
+        return cells
+    for entry in str(raw).split(";"):
+        entry = entry.strip()
+        if not entry:
+            continue
+        p = [x.strip() for x in entry.split(",")]
+        if len(p) < 5:
+            continue
+        earfcn = to_int(p[0])
+        pci = to_int(p[1], 10)
+        if pci is None:
+            pci = to_int(p[1], 16)
+        if earfcn is None or pci is None:
+            continue
+        cells.append(
+            {
+                "earfcn": earfcn,
+                "pci": pci,
+                "band": band_for_earfcn(earfcn),
+                "rsrq": to_float(p[2]),
+                "rsrp": to_float(p[3]),
+                "rssi": to_float(p[4]),
+            }
+        )
+    return cells
+
+
+def parse_scells(status):
+    raw = str(status.get("lte_multi_ca_scell_info", "") or "").strip()
+    sig_raw = str(status.get("lte_multi_ca_scell_sig_info", "") or "").strip()
+    sigs = []
+    for entry in sig_raw.split(";"):
+        entry = entry.strip()
+        if not entry:
+            continue
+        p = [x.strip() for x in entry.split(",")]
+        sigs.append(
+            {
+                "rsrp": to_float(p[0]) if len(p) > 0 else None,
+                "rsrq": to_float(p[1]) if len(p) > 1 else None,
+                "sinr": to_float(p[2]) if len(p) > 2 else None,
+                "rssi": to_float(p[3]) if len(p) > 3 else None,
+            }
+        )
+    out = []
+    i = 0
+    for entry in raw.split(";"):
+        entry = entry.strip()
+        if not entry:
+            continue
+        p = [x.strip() for x in entry.split(",")]
+        if len(p) < 6:
+            continue
+        sig = sigs[i] if i < len(sigs) else {}
+        i += 1
+        out.append(
+            {
+                "index": p[0],
+                "pci": to_int(p[1], 16),
+                "band": to_int(p[3]),
+                "earfcn": to_int(p[4]),
+                "bandwidth": p[5].replace("MHz", "").strip(),
+                "rsrp": sig.get("rsrp"),
+                "rsrq": sig.get("rsrq"),
+                "sinr": sig.get("sinr"),
+            }
+        )
+    return out
+
+
+def parse_nr(status):
+    band = str(status.get("nr5g_action_band", "") or "").strip()
+    nsa = str(status.get("nr5g_action_nsa_band", "") or "").strip()
+    channel = str(status.get("nr5g_action_channel", "") or "").strip()
+    pci = str(status.get("nr5g_pci", "") or "").strip()
+    rsrp = to_float(status.get("Z5g_rsrp"))
+    rsrq = to_float(status.get("Z5g_rsrq"))
+    sinr = to_float(status.get("Z5g_SINR"))
+    if band == "-1":
+        band = ""
+    if nsa == "-1":
+        nsa = ""
+    if channel == "-1":
+        channel = ""
+    if not band and not nsa and not channel:
+        # Stale nr5g_pci can remain after leaving 5G; ignore it.
+        return None
+    if not band:
+        band = nsa
+    return {
+        "band": band,
+        "channel": channel,
+        "pci": to_int(pci, 16) if pci else None,
+        "rsrp": rsrp,
+        "rsrq": rsrq,
+        "sinr": sinr,
+    }
+
+
+def active_bands_summary(status):
+    sc = serving_cell(status)
+    parts = []
+    if sc.band:
+        earfcn = f" EARFCN {sc.earfcn}" if sc.earfcn is not None else ""
+        bw = f" {sc.bandwidth}MHz" if sc.bandwidth else ""
+        parts.append(f"LTE B{sc.band}{earfcn}{bw}")
+    elif sc.network_type:
+        parts.append(sc.network_type)
+    else:
+        parts.append("no serving band")
+    ca = str(status.get("wan_lte_ca", "") or "")
+    scells = parse_scells(status)
+    if ca == "ca_activated":
+        parts.append("CA active")
+    elif ca and scells:
+        parts.append(f"CA {ca.replace('ca_', '')}")
+    for cell in scells:
+        if cell["band"]:
+            pci = f" PCI {cell['pci']}" if cell["pci"] is not None else ""
+            parts.append(
+                f"+ B{cell['band']}@{cell['earfcn']} {cell['bandwidth']}MHz{pci}"
+            )
+    nr = parse_nr(status)
+    if nr:
+        nr_bits = []
+        if nr["band"]:
+            nr_bits.append(f"n{nr['band'].upper().lstrip('N')}")
+        if nr["channel"]:
+            nr_bits.append(f"ARFCN {nr['channel']}")
+        if nr["pci"] is not None:
+            nr_bits.append(f"PCI {nr['pci']}")
+        parts.append("NR " + " ".join(nr_bits))
+    return " ".join(parts)
+
+
+def locks_summary(status):
+    band_lock = lock_bands_text(status.get("lte_band_lock"))
+    pci = str(status.get("lte_pci_lock", "") or "").strip()
+    earfcn = str(status.get("lte_earfcn_lock", "") or "").strip()
+    if pci and earfcn and not (pci == "1" and earfcn == "1"):
+        cell_lock = f"PCI {pci} / EARFCN {earfcn}"
+    else:
+        cell_lock = "unlocked"
+    return f"band {band_lock} | cell {cell_lock}"
+
+
+def signal_quality_label(rsrp, sinr=None):
+    if rsrp is not None:
+        if rsrp >= -80:
+            return "excellent", "good"
+        if rsrp >= -90:
+            return "good", "good"
+        if rsrp >= -100:
+            return "fair", "warn"
+        if rsrp >= -110:
+            return "poor", "warn"
+        return "weak", "bad"
+    if sinr is not None:
+        if sinr >= 20:
+            return "excellent", "good"
+        if sinr >= 13:
+            return "good", "good"
+        if sinr >= 0:
+            return "fair", "warn"
+        return "poor", "bad"
+    return "no data", "dim"
+
+
+def signal_bars(rsrp, width=10):
+    if rsrp is None:
+        return "[" + "-" * width + "]"
+    score = int(clamp((rsrp + 120) / 50.0, 0.0, 1.0) * width)
+    return "[" + "#" * score + "-" * (width - score) + "]"
+
+
+def snr_bars(snr, width=10):
+    if snr is None:
+        return "[" + "-" * width + "]"
+    score = int(clamp((snr + 5) / 30.0, 0.0, 1.0) * width)
+    return "[" + "#" * score + "-" * (width - score) + "]"
+
+
+def fhd_ok(upload_mbps):
+    return upload_mbps is not None and upload_mbps >= FHD_UPLOAD_MBPS
+
+
+def score_measurement(ping, download_mbps, upload_mbps):
+    if not ping or ping.get("recv", 0) <= 0:
+        return 0.0
+    if download_mbps is None:
+        return 0.0
+    avg = ping.get("avg_ms")
+    loss = ping.get("loss_pct", 100.0)
+    if avg is None:
+        avg = 9999.0
+    eff_latency = avg + max(0.0, loss) * 15.0
+    ping_score = clamp(1.0 - (eff_latency - 20.0) / 280.0, 0.0, 1.0)
+    down_score = clamp(
+        math.log10(1.0 + max(0.0, float(download_mbps))) / math.log10(101.0),
+        0.0,
+        1.0,
+    )
+    up_score = clamp(max(0.0, float(upload_mbps or 0.0)) / 20.0, 0.0, 1.0)
+    score = 100.0 * (0.60 * ping_score + 0.25 * down_score + 0.15 * up_score)
+    if not fhd_ok(upload_mbps):
+        score *= 0.85
+    return round(score, 1)
+
+
+def effective_latency(ping):
+    if not ping or ping.get("recv", 0) <= 0:
+        return 1e9
+    avg = ping.get("avg_ms")
+    if avg is None:
+        return 1e9
+    loss = max(0.0, float(ping.get("loss_pct", 100.0) or 0.0))
+    return float(avg) + loss * 15.0
+
+
+def rank_key(res, mode="balanced"):
+    if res.get("available") is False:
+        return (1, 0.0, 0.0, 0.0, 0.0)
+    ping = res.get("ping") or {}
+    latency = effective_latency(ping)
+    down = float(res.get("download_mbps") or 0.0)
+    up = float(res.get("upload_mbps") or 0.0)
+    if mode == "ping":
+        return (0, latency, -down, -up, 0.0)
+    if mode == "download":
+        return (0, -down, latency, -up, 0.0)
+    if mode == "streaming":
+        return (0, -up, -down, latency, 0.0)
+    return (0, -float(res.get("score", 0.0)), latency, -down, -up)
+
+
+def rank_results(results, mode="balanced"):
+    return sorted(results.values(), key=lambda res: rank_key(res, mode))
+
+
+def best_metric_text(res, mode):
+    if mode == "ping":
+        ping = res.get("ping") or {}
+        return (
+            f"ping {fmt_num(ping.get('avg_ms'), ' ms', 1)} / "
+            f"loss {fmt_num(ping.get('loss_pct'), '%', 0)}"
+        )
+    if mode == "download":
+        return f"down {float(res.get('download_mbps') or 0):.2f} Mbps"
+    if mode == "streaming":
+        return f"up {float(res.get('upload_mbps') or 0):.2f} Mbps"
+    return f"score {float(res.get('score') or 0):.1f}"
+
+
+def result_label(res):
+    if res.get("label"):
+        return res["label"]
+    return "+".join(f"B{b}" for b in res.get("bands", []))
+
+
+def fmt_num(value, suffix="", digits=1, dash="--"):
+    if value is None:
+        return dash
+    try:
+        return f"{float(value):.{digits}f}{suffix}"
+    except (TypeError, ValueError):
+        return dash
+
+
+def fmt_ping_short(ping):
+    if not ping:
+        return "--"
+    avg = ping.get("avg_ms")
+    if avg is None:
+        return "timeout"
+    loss = ping.get("loss_pct", 0.0)
+    return f"{avg:.0f}ms/{loss:.0f}%"
+
+
+def sparkline(values, width=40):
+    vals = [v for v in values if v is not None]
+    if not vals:
+        return "no samples yet"
+    chars = " .:-=+*#%@"
+    vals = vals[-width:]
+    hi = max(max(vals), 10.0)
+    out = []
+    for v in vals:
+        idx = int(clamp(v / hi, 0.0, 1.0) * (len(chars) - 1))
+        out.append(chars[idx])
+    return "".join(out)
+
+
+class RouterError(Exception):
+    pass
+
+
+class RouterAuthError(RouterError):
+    pass
+
+
+def sha256_upper(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest().upper()
+
+
+STATUS_FIELDS = [
+    "loginfo",
+    "network_type",
+    "network_provider",
+    "network_provider_fullname",
+    "wan_active_band",
+    "wan_active_channel",
+    "lte_band",
+    "lte_ca_pcell_band",
+    "lte_ca_pcell_freq",
+    "lte_ca_pcell_bandwidth",
+    "lte_ca_scell_band",
+    "lte_multi_ca_scell_info",
+    "lte_multi_ca_scell_sig_info",
+    "wan_lte_ca",
+    "lte_rsrp",
+    "lte_rsrq",
+    "lte_snr",
+    "lte_rsrp_1",
+    "lte_rsrp_2",
+    "lte_rsrp_3",
+    "lte_rsrp_4",
+    "lte_snr_1",
+    "lte_snr_2",
+    "lte_snr_3",
+    "lte_snr_4",
+    "lte_rssi",
+    "rssi",
+    "rscp",
+    "ecio",
+    "lte_pci",
+    "cell_id",
+    "wan_ipaddr",
+    "ppp_status",
+    "lte_band_lock",
+    "lte_pci_lock",
+    "lte_earfcn_lock",
+    "lte_freq_lock",
+    "ZCELLINFO_band",
+    "nr5g_action_band",
+    "nr5g_action_nsa_band",
+    "nr5g_action_channel",
+    "nr5g_pci",
+    "nr5g_cell_id",
+    "Z5g_rsrp",
+    "Z5g_rsrq",
+    "Z5g_SINR",
+    "Z5g_snr",
+    "Z5g_dlEarfcn",
+    "nr_ca_pcell_band",
+    "nr_ca_pcell_freq",
+    "nr_multi_ca_scell_info",
+    "nr5g_sa_band_lock",
+    "nr5g_nsa_band_lock",
+    "nr5g_cell_lock",
+    "bandwidth",
+    "tx_power",
+    "ngbr_cell_info",
+    "pm_sensor_ambient",
+    "pm_sensor_mdm",
+    "pm_sensor_pa1",
+    "pm_sensor_5g",
+    "realtime_rx_thrpt",
+    "realtime_tx_thrpt",
+    "realtime_rx_bytes",
+    "realtime_tx_bytes",
+    "net_select",
+    "net_select_mode",
+    "simcard_roam",
+    "signalbar",
+]
+
+
+class RouterClient:
+    def __init__(self, host, password):
+        self.host = host
+        self.password = password
+        self.base = f"http://{host}"
+        self.lock = threading.RLock()
+        self.cookies = http.cookiejar.CookieJar()
+        self.opener = None
+        self._new_opener()
+        self.logged_in = False
+        self.dev_logged_in = False
+        self.wa_inner = ""
+        self.cr_version = ""
+
+    def _new_opener(self):
+        self.cookies = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(self.cookies)
+        )
+        self.opener.addheaders = [
+            ("User-Agent", "mc888-tui/1.0"),
+            ("Referer", f"{self.base}/index.html"),
+        ]
+
+    def reset_session(self):
+        with self.lock:
+            self._new_opener()
+            self.logged_in = False
+            self.dev_logged_in = False
+
+    def _json_request(self, method, path, params=None, timeout=6.0):
+        url = self.base + path
+        data = None
+        headers = {}
+        if params:
+            if method == "GET":
+                url += "?" + urllib.parse.urlencode(params)
+            else:
+                data = urllib.parse.urlencode(params).encode("utf-8")
+                headers["Content-Type"] = (
+                    "application/x-www-form-urlencoded; charset=UTF-8"
+                )
+                headers["X-Requested-With"] = "XMLHttpRequest"
+        req = urllib.request.Request(url, data=data, headers=headers)
+        try:
+            with self.opener.open(req, timeout=timeout) as resp:
+                body = resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            raise RouterError(f"router HTTP {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+            raise RouterError(f"router unreachable: {exc}") from exc
+        try:
+            return json.loads(body)
+        except json.JSONDecodeError as exc:
+            raise RouterError("router returned non-JSON response") from exc
+
+    def raw_get(self, cmds, timeout=6.0):
+        if isinstance(cmds, (list, tuple)):
+            cmd = ",".join(cmds)
+        else:
+            cmd = str(cmds)
+        with self.lock:
+            return self._json_request(
+                "GET",
+                "/goform/goform_get_cmd_process",
+                {"cmd": cmd, "multi_data": 1, "isTest": "false"},
+                timeout=timeout,
+            )
+
+    def _ad_token(self):
+        rd = str(self.raw_get("RD").get("RD", "") or "")
+        if not self.wa_inner:
+            pre = self.raw_get(["Language", "cr_version", "wa_inner_version"])
+            self.wa_inner = str(pre.get("wa_inner_version", "") or "")
+            self.cr_version = str(pre.get("cr_version", "") or "")
+        if not rd:
+            return ""
+        return sha256_upper(sha256_upper(self.wa_inner + self.cr_version) + rd)
+
+    def raw_post(self, goform_id, params=None, need_ad=True, timeout=8.0):
+        p = {"goformId": goform_id, "isTest": "false"}
+        if params:
+            p.update(params)
+        with self.lock:
+            if need_ad:
+                ad = self._ad_token()
+                if ad:
+                    p["AD"] = ad
+            return self._json_request(
+                "POST", "/goform/goform_set_cmd_process", p, timeout=timeout
+            )
+
+    def login(self):
+        with self.lock:
+            if not self.password:
+                raise RouterAuthError("router password is missing")
+            pre = self.raw_get(["Language", "cr_version", "wa_inner_version"])
+            self.wa_inner = str(pre.get("wa_inner_version", "") or "")
+            self.cr_version = str(pre.get("cr_version", "") or "")
+            ld = str(self.raw_get("LD").get("LD", "") or "")
+            password_hash = sha256_upper(sha256_upper(self.password) + ld)
+            res = self._json_request(
+                "POST",
+                "/goform/goform_set_cmd_process",
+                {
+                    "goformId": "LOGIN",
+                    "password": password_hash,
+                    "isTest": "false",
+                },
+            )
+            code = str(res.get("result", ""))
+            if code not in ("0", "4"):
+                if code == "3":
+                    raise RouterAuthError("wrong router password (badPassword)")
+                raise RouterAuthError(f"router login failed (result {code or '?'})")
+            self.logged_in = True
+            self.dev_logged_in = False
+            try:
+                rd = str(self.raw_get("RD").get("RD", "") or "")
+                ld = str(self.raw_get("LD").get("LD", "") or "")
+                ad = sha256_upper(sha256_upper(self.wa_inner + self.cr_version) + rd)
+                dev_hash = sha256_upper(sha256_upper(self.password) + ld)
+                dev_res = self._json_request(
+                    "POST",
+                    "/goform/goform_set_cmd_process",
+                    {
+                        "goformId": "DEVELOPER_OPTION_LOGIN",
+                        "password": dev_hash,
+                        "isTest": "false",
+                        "AD": ad,
+                    },
+                )
+                self.dev_logged_in = str(dev_res.get("result", "")) == "0"
+            except RouterError:
+                self.dev_logged_in = False
+
+    def ensure_session(self, need_dev=False):
+        with self.lock:
+            if not self.logged_in:
+                self.login()
+            elif need_dev and not self.dev_logged_in:
+                self.login()
+
+    def get_status(self, timeout=6.0):
+        with self.lock:
+            if not self.logged_in:
+                self.ensure_session()
+            data = self.raw_get(STATUS_FIELDS, timeout=timeout)
+            if str(data.get("loginfo", "") or "") != "ok":
+                self.logged_in = False
+                self.login()
+                data = self.raw_get(STATUS_FIELDS, timeout=timeout)
+            return data
+
+    def set_bands(self, mask):
+        with self.lock:
+            self.ensure_session(need_dev=True)
+            params = {
+                "is_gw_band": "0",
+                "gw_band_mask": "0",
+                "is_lte_band": "1",
+                "lte_band_mask": hex_mask(mask),
+            }
+            res = self.raw_post("BAND_SELECT", params)
+            if str(res.get("result", "")) != "success":
+                self.login()
+                res = self.raw_post("BAND_SELECT", params)
+            if str(res.get("result", "")) != "success":
+                raise RouterError(f"band lock rejected: {res}")
+            return res
+
+    def unlock_cell(self):
+        with self.lock:
+            self.ensure_session(need_dev=True)
+            return self.raw_post(
+                "LTE_LOCK_CELL_SET", {"lte_pci_lock": "1", "lte_earfcn_lock": "1"}
+            )
+
+    def set_cell(self, pci, earfcn):
+        with self.lock:
+            self.ensure_session(need_dev=True)
+            return self.raw_post(
+                "LTE_LOCK_CELL_SET",
+                {"lte_pci_lock": str(int(pci)), "lte_earfcn_lock": str(int(earfcn))},
+            )
+
+    def reboot(self):
+        with self.lock:
+            try:
+                self.ensure_session(need_dev=True)
+            except RouterError:
+                pass
+            try:
+                return self.raw_post("REBOOT_DEVICE", {}, timeout=5.0)
+            except RouterError:
+                return {"result": "sent?"}
+
+    def probe_index(self, timeout=2.0):
+        try:
+            with urllib.request.urlopen(
+                f"{self.base}/index.html", timeout=timeout
+            ) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+
+
+def measure_ping(count=8, interval=0.2, target=PING_TARGET, deadline=None):
+    count = max(1, int(count))
+    if deadline is None:
+        deadline = count + 8.0
+    cmd = [
+        "ping",
+        "-n",
+        "-c",
+        str(count),
+        "-i",
+        str(interval),
+        "-W",
+        "1",
+        target,
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=deadline,
+            check=False,
+        )
+        out = (proc.stdout or "") + (proc.stderr or "")
+    except Exception as exc:
+        return {"sent": count, "recv": 0, "loss_pct": 100.0, "error": str(exc)}
+    res = {"sent": count, "recv": 0, "loss_pct": 100.0}
+    m = re.search(r"(\d+) packets transmitted, (\d+) (?:packets )?received", out)
+    if m:
+        sent = int(m.group(1))
+        recv = int(m.group(2))
+        res["sent"] = sent
+        res["recv"] = recv
+        res["loss_pct"] = round(100.0 * (1.0 - recv / max(1, sent)), 1)
+    m = re.search(r"= ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms", out)
+    if m:
+        res.update(
+            min_ms=float(m.group(1)),
+            avg_ms=float(m.group(2)),
+            max_ms=float(m.group(3)),
+            mdev_ms=float(m.group(4)),
+        )
+    return res
+
+
+def _parse_curl_metrics(stdout_metrics, exit_code):
+    parts = (stdout_metrics or "").strip().split()
+    res = {"exit": exit_code, "http": 0, "bytes": 0, "time_s": 0.0, "ttfb_s": 0.0}
+    if len(parts) >= 5:
+        try:
+            res["http"] = int(float(parts[0]))
+            res["bytes"] = int(float(parts[1]))
+            res["time_s"] = float(parts[2])
+            res["ttfb_s"] = float(parts[4])
+        except ValueError:
+            pass
+    if res["time_s"] > 0 and res["bytes"] > 0:
+        res["mbps"] = res["bytes"] * 8.0 / 1e6 / res["time_s"]
+    else:
+        res["mbps"] = 0.0
+    if exit_code == 28:
+        res["timed_out"] = True
+    return res
+
+
+def measure_download(nbytes, timeout=15):
+    fmt = "%{http_code} %{size_download} %{time_total} %{speed_download} %{time_starttransfer}"
+    cmd = [
+        "curl",
+        "-4",
+        "-sS",
+        "-m",
+        str(timeout),
+        "-o",
+        "/dev/null",
+        "-w",
+        fmt,
+        SPEED_DOWN_URL.format(bytes=nbytes),
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout + 6,
+            check=False,
+        )
+    except Exception as exc:
+        return {
+            "exit": -1,
+            "http": 0,
+            "bytes": 0,
+            "time_s": 0.0,
+            "mbps": 0.0,
+            "error": str(exc),
+        }
+    res = _parse_curl_metrics(proc.stdout, proc.returncode)
+    res["stderr"] = (proc.stderr or "").strip()[:160]
+    return res
+
+
+def measure_upload(nbytes, timeout=15):
+    fmt = "%{http_code} %{size_upload} %{time_total} %{speed_upload} %{time_starttransfer}"
+    payload = b"\0" * max(1, int(nbytes))
+    cmd = [
+        "curl",
+        "-4",
+        "-sS",
+        "-m",
+        str(timeout),
+        "-X",
+        "POST",
+        "--data-binary",
+        "@-",
+        "-o",
+        "/dev/null",
+        "-w",
+        fmt,
+        SPEED_UP_URL,
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            input=payload,
+            capture_output=True,
+            timeout=timeout + 6,
+            check=False,
+        )
+    except Exception as exc:
+        return {
+            "exit": -1,
+            "http": 0,
+            "bytes": 0,
+            "time_s": 0.0,
+            "mbps": 0.0,
+            "error": str(exc),
+        }
+    stdout = (
+        proc.stdout.decode("utf-8", "replace")
+        if isinstance(proc.stdout, bytes)
+        else (proc.stdout or "")
+    )
+    stderr = (
+        proc.stderr.decode("utf-8", "replace")
+        if isinstance(proc.stderr, bytes)
+        else (proc.stderr or "")
+    )
+    res = _parse_curl_metrics(stdout, proc.returncode)
+    res["stderr"] = stderr.strip()[:160]
+    return res
+
+
+def snapshot_from_status(client):
+    st = client.get_status()
+    return {
+        "band_mask": parse_mask(st.get("lte_band_lock")) or ALL_LTE_MASK,
+        "cell_pci": str(st.get("lte_pci_lock", "") or "").strip(),
+        "cell_earfcn": str(st.get("lte_earfcn_lock", "") or "").strip(),
+        "nr_sa": str(st.get("nr5g_sa_band_lock", "") or "").strip(),
+        "nr_nsa": str(st.get("nr5g_nsa_band_lock", "") or "").strip(),
+        "net_select": str(st.get("net_select", "") or "").strip(),
+        "timestamp": time.time(),
+    }
+
+
+def snapshot_has_cell_lock(snap):
+    if not snap:
+        return False
+    pci = str(snap.get("cell_pci", "") or "").strip()
+    earfcn = str(snap.get("cell_earfcn", "") or "").strip()
+    if not pci or not earfcn:
+        return False
+    return not (pci == "1" and earfcn == "1")
+
+
+def reboot_and_wait(client, progress=None, timeout=160.0):
+    if progress:
+        progress("sending reboot command...")
+    try:
+        client.reboot()
+    except Exception:
+        pass
+    time.sleep(4.0)
+    start = time.time()
+    deadline = start + timeout
+    last_note = 0.0
+    while time.time() < deadline:
+        elapsed = time.time() - start
+        if progress and elapsed - last_note >= 5.0:
+            progress(f"waiting for router to reboot... {elapsed:.0f}s")
+            last_note = elapsed
+        if client.probe_index(timeout=2.0):
+            try:
+                client.reset_session()
+                client.login()
+                time.sleep(1.5)
+                if client.probe_index(timeout=2.0):
+                    if progress:
+                        progress("router is back and logged in")
+                    return True
+            except RouterAuthError:
+                raise
+            except RouterError:
+                pass
+        time.sleep(2.0)
+    if progress:
+        progress(f"router did not return within {int(timeout)}s")
+    raise RouterError("router did not come back after reboot")
+
+
+def wait_for_status(
+    client,
+    predicate,
+    timeout=40.0,
+    interval=1.5,
+    progress=None,
+    progress_prefix="",
+):
+    start = time.time()
+    last = None
+    last_note = 0.0
+    while time.time() - start < timeout:
+        try:
+            st = client.get_status()
+            last = st
+            if predicate(st):
+                return True, st
+        except RouterError:
+            pass
+        elapsed = time.time() - start
+        if progress and elapsed - last_note >= 3.0:
+            progress(f"{progress_prefix} ({elapsed:.0f}s)")
+            last_note = elapsed
+        time.sleep(interval)
+    return False, last
+
+
+def connected_predicate(status, mask=None):
+    ppp = str(status.get("ppp_status", "") or "")
+    nt = str(status.get("network_type", "") or "").upper()
+    if ppp != "ppp_connected":
+        return False
+    if "LIMITED" in nt or "NO_SERVICE" in nt or "NO SERVICE" in nt:
+        return False
+    if mask is not None:
+        if parse_mask(status.get("lte_band_lock")) != mask:
+            return False
+        allowed = set(band_for_mask(mask))
+        cur = current_lte_band(status)
+        if cur is not None and allowed and cur not in allowed:
+            return False
+    return bool(status.get("wan_active_band")) or bool(status.get("network_type"))
+
+
+def wait_band_connected(client, mask, label, progress=None, timeout=32.0):
+    start = time.time()
+    last = None
+    lock_seen_at = None
+    last_note = 0.0
+    no_service_polls = 0
+    while time.time() - start < timeout:
+        try:
+            st = client.get_status()
+            last = st
+        except RouterError:
+            time.sleep(1.5)
+            continue
+        now = time.time()
+        lock = parse_mask(st.get("lte_band_lock"))
+        if lock == mask:
+            if lock_seen_at is None:
+                lock_seen_at = now
+            if connected_predicate(st, mask):
+                return True, st, "connected"
+            nt = str(st.get("network_type", "") or "").upper()
+            ppp = str(st.get("ppp_status", "") or "")
+            if (
+                now - lock_seen_at >= 10.0
+                and ppp != "ppp_connected"
+                and (not st.get("wan_active_band") or "LIMITED" in nt or "NO_SERVICE" in nt)
+            ):
+                no_service_polls += 1
+                if no_service_polls >= 2:
+                    return False, st, "no service"
+            else:
+                no_service_polls = 0
+        elapsed = now - start
+        if progress and elapsed - last_note >= 4.0:
+            progress(f"Testing {label}: waiting for attach ({elapsed:.0f}s)")
+            last_note = elapsed
+        time.sleep(1.5)
+    return False, last, "timeout"
+
+
+def wait_cell_connected(client, pci, earfcn, label, progress=None, timeout=42.0):
+    def pred(st):
+        if str(st.get("ppp_status", "") or "") != "ppp_connected":
+            return False
+        nt = str(st.get("network_type", "") or "").upper()
+        if "LIMITED" in nt or "NO_SERVICE" in nt:
+            return False
+        p = to_int(st.get("lte_pci"), 16)
+        e = to_int(st.get("wan_active_channel"))
+        return p == pci and e == earfcn
+
+    return wait_for_status(
+        client,
+        pred,
+        timeout=timeout,
+        interval=1.5,
+        progress=progress,
+        progress_prefix=f"Waiting for cell PCI {pci} / EARFCN {earfcn}",
+    )
+
+
+def check_connected_after_restore(client, progress=None, timeout=35.0):
+    return wait_for_status(
+        client,
+        lambda s: connected_predicate(s),
+        timeout=timeout,
+        interval=1.5,
+        progress=progress,
+        progress_prefix="Waiting for connection after restore",
+    )
+
+
+def restore_snapshot(client, snap, progress=None, force_reboot=False):
+    client.ensure_session(need_dev=True)
+    try:
+        client.unlock_cell()
+    except RouterError:
+        pass
+    mask = snap.get("band_mask") or ALL_LTE_MASK
+    client.set_bands(mask)
+    has_cell = snapshot_has_cell_lock(snap)
+    if has_cell:
+        if progress:
+            progress("restoring previous cell lock + rebooting...")
+        client.set_cell(int(snap["cell_pci"]), int(snap["cell_earfcn"]))
+        reboot_and_wait(client, progress)
+    elif force_reboot:
+        if progress:
+            progress("clearing cell lock + rebooting...")
+        reboot_and_wait(client, progress)
+    else:
+        if progress:
+            progress("restoring previous band lock...")
+    ok, st = check_connected_after_restore(client, progress)
+    return ok, st
+
+
+def make_measurement_record(
+    label,
+    bands,
+    mask,
+    status,
+    ping,
+    down,
+    up,
+    available=True,
+    note="",
+):
+    down_mbps = float((down or {}).get("mbps") or 0.0)
+    up_mbps = float((up or {}).get("mbps") or 0.0)
+    sc = serving_cell(status or {})
+    return {
+        "label": label,
+        "bands": list(bands),
+        "mask": mask,
+        "available": available,
+        "connected": bool(status and connected_predicate(status, mask)),
+        "active_band": status.get("wan_active_band", "") if status else "",
+        "network_type": status.get("network_type", "") if status else "",
+        "active_summary": active_bands_summary(status) if status else "",
+        "signal": {
+            "rsrp": sc.rsrp,
+            "rsrq": sc.rsrq,
+            "snr": sc.snr,
+            "rssi": sc.rssi,
+        },
+        "ping": ping or {},
+        "download_mbps": round(down_mbps, 2),
+        "upload_mbps": round(up_mbps, 2),
+        "fhd_ok": fhd_ok(up_mbps),
+        "score": score_measurement(ping, down_mbps, up_mbps) if available else 0.0,
+        "note": note,
+        "timestamp": time.time(),
+    }
+
+
+def task_monitor(client, emit):
+    try:
+        st = client.get_status()
+    except RouterAuthError as exc:
+        emit("monitor", "auth_error", str(exc))
+        return
+    except Exception as exc:
+        emit("monitor", "error", str(exc))
+        return
+    ping_wan = measure_ping(2, 0.2, PING_TARGET, deadline=5.0)
+    ping_lan = measure_ping(2, 0.2, client.host, deadline=4.0)
+    emit(
+        "monitor",
+        "state",
+        {
+            "status": st,
+            "ping_wan": ping_wan,
+            "ping_lan": ping_lan,
+            "at": time.time(),
+        },
+    )
+
+
+def task_speedtest(client, emit):
+    try:
+        emit("speed", "progress", "Pinging 1.1.1.1 (15 packets)...")
+        ping = measure_ping(15, 0.2, deadline=16.0)
+        emit("speed", "progress", "Downloading 5 MB from Cloudflare...")
+        down = measure_download(5_000_000, timeout=30)
+        emit("speed", "progress", "Uploading 2 MB to Cloudflare...")
+        up = measure_upload(2_000_000, timeout=30)
+        res = {
+            "ping": ping,
+            "download": down,
+            "upload": up,
+            "download_mbps": round(float(down.get("mbps") or 0.0), 2),
+            "upload_mbps": round(float(up.get("mbps") or 0.0), 2),
+            "fhd_ok": fhd_ok(float(up.get("mbps") or 0.0)),
+            "score": score_measurement(ping, down.get("mbps"), up.get("mbps")),
+            "timestamp": time.time(),
+        }
+        emit("speed", "result", res)
+    except Exception as exc:
+        emit("speed", "error", str(exc))
+    finally:
+        emit("speed", "done", None)
+
+
+def task_apply_bands(client, emit, mask):
+    snap = None
+    changed = False
+    try:
+        emit("bands", "progress", "Reading current config...")
+        snap = snapshot_from_status(client)
+        client.ensure_session(need_dev=True)
+        emit("bands", "progress", f"Setting band lock to {lock_bands_text(mask)}...")
+        cell_was_locked = snapshot_has_cell_lock(snap)
+        if cell_was_locked:
+            emit("bands", "progress", "Cell lock active — unlocking it for the band change...")
+            client.unlock_cell()
+        client.set_bands(mask)
+        changed = True
+        ok, st, reason = wait_band_connected(
+            client,
+            mask,
+            lock_bands_text(mask),
+            progress=lambda m: emit("bands", "progress", m),
+            timeout=35.0,
+        )
+        if ok:
+            emit("bands", "status_snapshot", st)
+            emit(
+                "bands",
+                "done",
+                {"ok": True, "message": f"Applied band lock {lock_bands_text(mask)}"},
+            )
+        else:
+            emit("bands", "progress", "New band lock did not connect; rolling back...")
+            restored, rst = restore_snapshot(
+                client,
+                snap,
+                progress=lambda m: emit("bands", "progress", m),
+                force_reboot=cell_was_locked,
+            )
+            if rst:
+                emit("bands", "status_snapshot", rst)
+            emit(
+                "bands",
+                "done",
+                {
+                    "ok": False,
+                    "message": (
+                        f"Band lock {lock_bands_text(mask)} failed ({reason}); "
+                        + ("previous config restored" if restored else "ROLLBACK NOT CONFIRMED")
+                    ),
+                },
+            )
+    except Exception as exc:
+        msg = str(exc)
+        if snap is not None and changed:
+            try:
+                restored, rst = restore_snapshot(
+                    client,
+                    snap,
+                    progress=lambda m: emit("bands", "progress", m),
+                    force_reboot=snapshot_has_cell_lock(snap),
+                )
+                if rst:
+                    emit("bands", "status_snapshot", rst)
+                msg += "; " + (
+                    "previous config restored" if restored else "ROLLBACK NOT CONFIRMED"
+                )
+            except Exception:
+                msg += "; rollback failed"
+        emit("bands", "done", {"ok": False, "message": msg})
+
+
+def task_band_scan(client, emit, mode, band_ids, preset=None):
+    snap = None
+    try:
+        emit("bands", "progress", "Snapshotting current router config...")
+        snap = snapshot_from_status(client)
+        client.ensure_session(need_dev=True)
+        if snapshot_has_cell_lock(snap):
+            emit("bands", "progress", "Unlocking cell lock for band testing...")
+        client.unlock_cell()
+        if mode == "combo":
+            ids = sorted(set(int(b) for b in band_ids))
+            mask = mask_for_bands(ids)
+            batches = [(ids, mask)]
+        else:
+            batches = [
+                ([int(b)], BAND_BY_ID[int(b)].mask)
+                for b in band_ids
+                if int(b) in BAND_BY_ID
+            ]
+        total = len(batches)
+        tested = []
+        for idx, (bands, mask) in enumerate(batches, start=1):
+            label = "+".join(f"B{b}" for b in bands)
+            emit("bands", "progress", f"Testing {label} ({idx}/{total}): switching...")
+            st = None
+            try:
+                client.set_bands(mask)
+                ok, st, reason = wait_band_connected(
+                    client,
+                    mask,
+                    label,
+                    progress=lambda m, i=idx, n=total: emit(
+                        "bands", "progress", f"({i}/{n}) {m}"
+                    ),
+                    timeout=32.0,
+                )
+            except Exception as exc:
+                ok, st, reason = False, None, str(exc)
+            if ok:
+                emit(
+                    "bands",
+                    "progress",
+                    f"Testing {label} ({idx}/{total}): measuring ping...",
+                )
+                ping = measure_ping(8, 0.2, deadline=10.0)
+                emit(
+                    "bands",
+                    "progress",
+                    f"Testing {label} ({idx}/{total}): quick speed test...",
+                )
+                down = measure_download(2_000_000, timeout=12)
+                up = measure_upload(512_000, timeout=12)
+                rec = make_measurement_record(
+                    label, bands, mask, st, ping, down, up, available=True
+                )
+                tested.append(rec)
+                emit("bands", "result", rec)
+                emit("bands", "status_snapshot", st)
+            else:
+                rec = make_measurement_record(
+                    label,
+                    bands,
+                    mask,
+                    st,
+                    None,
+                    None,
+                    None,
+                    available=False,
+                    note=reason,
+                )
+                tested.append(rec)
+                emit("bands", "result", rec)
+        if preset:
+            preset_name = PRESETS.get(preset, {}).get("name", preset)
+            ranked = rank_results({result_label(r): r for r in tested}, preset)
+            best = next((r for r in ranked if r.get("available")), None)
+            if best is None:
+                emit("bands", "progress", "No available band found; restoring previous config...")
+                restored, rst = restore_snapshot(
+                    client, snap, progress=lambda m: emit("bands", "progress", m)
+                )
+                if rst:
+                    emit("bands", "status_snapshot", rst)
+                emit(
+                    "bands",
+                    "done",
+                    {
+                        "ok": False,
+                        "preset": preset,
+                        "message": (
+                            f"{preset_name}: no selected band worked; "
+                            + ("previous config restored" if restored else "restore NOT confirmed")
+                        ),
+                    },
+                )
+                return
+            best_label = result_label(best)
+            best_mask = best["mask"]
+            emit("bands", "progress", f"{preset_name}: best is {best_label} — applying...")
+            client.set_bands(best_mask)
+            ok_best, st_best, reason_best = wait_band_connected(
+                client,
+                best_mask,
+                best_label,
+                progress=lambda m: emit("bands", "progress", m),
+                timeout=32.0,
+            )
+            if not ok_best:
+                emit("bands", "progress", "Winning band did not reconnect; restoring previous config...")
+                restored, rst = restore_snapshot(
+                    client, snap, progress=lambda m: emit("bands", "progress", m)
+                )
+                if rst:
+                    emit("bands", "status_snapshot", rst)
+                emit(
+                    "bands",
+                    "done",
+                    {
+                        "ok": False,
+                        "preset": preset,
+                        "message": (
+                            f"{preset_name}: {best_label} did not reconnect ({reason_best}); "
+                            + ("previous config restored" if restored else "ROLLBACK NOT CONFIRMED")
+                        ),
+                    },
+                )
+                return
+            lock_note = ""
+            if snapshot_has_cell_lock(snap):
+                snap_band = band_for_earfcn(snap.get("cell_earfcn"))
+                if len(best.get("bands", [])) == 1 and best["bands"][0] == snap_band:
+                    emit(
+                        "bands",
+                        "progress",
+                        f"Restoring previous tower lock PCI {snap['cell_pci']} / EARFCN {snap['cell_earfcn']} on {best_label} (reboot)...",
+                    )
+                    try:
+                        res = client.set_cell(int(snap["cell_pci"]), int(snap["cell_earfcn"]))
+                        if str(res.get("result", "")) != "success":
+                            raise RouterError(f"cell lock rejected: {res}")
+                        reboot_and_wait(client, progress=lambda m: emit("bands", "progress", m))
+                        ok_cell, st_cell = wait_cell_connected(
+                            client,
+                            int(snap["cell_pci"]),
+                            int(snap["cell_earfcn"]),
+                            best_label,
+                            progress=lambda m: emit("bands", "progress", m),
+                            timeout=42.0,
+                        )
+                        if not ok_cell:
+                            raise RouterError("tower lock did not reconnect")
+                        st_best = st_cell
+                        lock_note = f" | kept tower lock PCI {snap['cell_pci']}"
+                    except Exception:
+                        emit(
+                            "bands",
+                            "progress",
+                            "Tower lock did not reconnect; clearing it and retrying band-only...",
+                        )
+                        try:
+                            client.unlock_cell()
+                            reboot_and_wait(client, progress=lambda m: emit("bands", "progress", m))
+                            ok_fb, st_fb, _ = wait_band_connected(
+                                client,
+                                best_mask,
+                                best_label,
+                                progress=lambda m: emit("bands", "progress", m),
+                                timeout=32.0,
+                            )
+                        except Exception:
+                            ok_fb, st_fb = False, None
+                        if ok_fb:
+                            st_best = st_fb
+                            lock_note = " | tower lock cleared (could not restore)"
+                        else:
+                            restored, rst = restore_snapshot(
+                                client, snap, progress=lambda m: emit("bands", "progress", m)
+                            )
+                            if rst:
+                                emit("bands", "status_snapshot", rst)
+                            emit(
+                                "bands",
+                                "done",
+                                {
+                                    "ok": False,
+                                    "preset": preset,
+                                    "message": (
+                                        f"{preset_name}: tower lock restore failed; "
+                                        + ("previous config restored" if restored else "ROLLBACK NOT CONFIRMED")
+                                    ),
+                                },
+                            )
+                            return
+                else:
+                    lock_note = " | previous tower lock cleared"
+            if st_best:
+                emit("bands", "status_snapshot", st_best)
+            ping_best = best.get("ping") or {}
+            msg = (
+                f"{preset_name}: applied {best_label} | ping {fmt_num(ping_best.get('avg_ms'), ' ms', 1)} | "
+                f"{float(best.get('download_mbps') or 0):.2f} Mbps down | "
+                f"{float(best.get('upload_mbps') or 0):.2f} Mbps up | "
+                f"FHD {'OK' if best.get('fhd_ok') else 'LOW'}{lock_note}"
+            )
+            emit(
+                "bands",
+                "done",
+                {"ok": True, "preset": preset, "message": msg, "best_label": best_label},
+            )
+            return
+        emit("bands", "progress", "Restoring previous band/cell configuration...")
+        restored, rst = restore_snapshot(
+            client, snap, progress=lambda m: emit("bands", "progress", m)
+        )
+        if rst:
+            emit("bands", "status_snapshot", rst)
+        emit(
+            "bands",
+            "done",
+            {
+                "ok": True,
+                "message": (
+                    f"Band test finished ({total} config{'s' if total != 1 else ''}); "
+                    + ("previous config restored" if restored else "restore NOT confirmed")
+                ),
+            },
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if snap is not None:
+            try:
+                emit("bands", "progress", "Error; restoring previous config...")
+                restored, rst = restore_snapshot(
+                    client, snap, progress=lambda m: emit("bands", "progress", m)
+                )
+                if rst:
+                    emit("bands", "status_snapshot", rst)
+                msg += "; " + (
+                    "previous config restored" if restored else "restore failed"
+                )
+            except Exception:
+                msg += "; restore failed"
+        emit("bands", "done", {"ok": False, "message": msg})
+
+
+def _set_cell_and_reboot(client, pci, earfcn, emit, kind):
+    band = band_for_earfcn(earfcn)
+    band_txt = f"B{band}" if band else "auto"
+    emit(
+        kind,
+        "progress",
+        f"Setting band {band_txt} and cell lock PCI {pci} / EARFCN {earfcn}...",
+    )
+    client.ensure_session(need_dev=True)
+    client.set_bands(BAND_BY_ID[band].mask if band else ALL_LTE_MASK)
+    res = client.set_cell(pci, earfcn)
+    if str(res.get("result", "")) != "success":
+        raise RouterError(f"cell lock rejected: {res}")
+    emit(kind, "progress", "Router rebooting to apply cell lock (~30-60s)...")
+    reboot_and_wait(client, progress=lambda m: emit(kind, "progress", m))
+
+
+def task_apply_cell(client, emit, pci, earfcn):
+    snap = None
+    try:
+        emit("cells", "progress", "Reading current config...")
+        snap = snapshot_from_status(client)
+        _set_cell_and_reboot(client, pci, earfcn, emit, "cells")
+        emit("cells", "progress", "Waiting for locked cell to register...")
+        ok, st = wait_cell_connected(
+            client,
+            pci,
+            earfcn,
+            f"PCI {pci}/{earfcn}",
+            progress=lambda m: emit("cells", "progress", m),
+            timeout=42.0,
+        )
+        if ok:
+            emit("cells", "status_snapshot", st)
+            emit(
+                "cells",
+                "done",
+                {
+                    "ok": True,
+                    "message": (
+                        f"Locked to cell PCI {pci} / EARFCN {earfcn} "
+                        f"(band {band_for_earfcn(earfcn) or '?'})"
+                    ),
+                },
+            )
+            return
+        emit("cells", "progress", "Cell did not connect; rolling back previous config...")
+        restored, rst = restore_snapshot(
+            client,
+            snap,
+            progress=lambda m: emit("cells", "progress", m),
+            force_reboot=True,
+        )
+        if rst:
+            emit("cells", "status_snapshot", rst)
+        emit(
+            "cells",
+            "done",
+            {
+                "ok": False,
+                "message": (
+                    f"Cell lock PCI {pci} / EARFCN {earfcn} did not connect; "
+                    + ("previous config restored" if restored else "ROLLBACK NOT CONFIRMED")
+                ),
+            },
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if snap is not None:
+            try:
+                emit("cells", "progress", "Error; rolling back previous config...")
+                restored, rst = restore_snapshot(
+                    client,
+                    snap,
+                    progress=lambda m: emit("cells", "progress", m),
+                    force_reboot=True,
+                )
+                if rst:
+                    emit("cells", "status_snapshot", rst)
+                msg += "; " + (
+                    "previous config restored" if restored else "ROLLBACK NOT CONFIRMED"
+                )
+            except Exception:
+                msg += "; rollback failed"
+        emit("cells", "done", {"ok": False, "message": msg})
+
+
+def task_unlock_cell(client, emit):
+    try:
+        st = client.get_status()
+        pci = str(st.get("lte_pci_lock", "") or "").strip()
+        earfcn = str(st.get("lte_earfcn_lock", "") or "").strip()
+        if not pci or (pci == "1" and earfcn == "1"):
+            emit("cells", "done", {"ok": True, "message": "Cell lock is already unlocked"})
+            return
+        emit("cells", "progress", "Clearing cell lock and rebooting...")
+        res = client.unlock_cell()
+        if str(res.get("result", "")) != "success":
+            raise RouterError(f"cell unlock rejected: {res}")
+        reboot_and_wait(client, progress=lambda m: emit("cells", "progress", m))
+        emit("cells", "progress", "Waiting for network reconnection...")
+        ok, st = check_connected_after_restore(
+            client,
+            progress=lambda m: emit("cells", "progress", m),
+            timeout=42.0,
+        )
+        if st:
+            emit("cells", "status_snapshot", st)
+        emit(
+            "cells",
+            "done",
+            {
+                "ok": ok,
+                "message": (
+                    "Cell lock unlocked"
+                    if ok
+                    else "Cell lock cleared, but reconnect not confirmed"
+                ),
+            },
+        )
+    except Exception as exc:
+        emit("cells", "done", {"ok": False, "message": str(exc)})
+
+
+def task_test_cell(client, emit, pci, earfcn):
+    key = (earfcn, pci)
+    snap = None
+    changed = False
+    try:
+        emit("cells", "progress", "Reading current config...")
+        st0 = client.get_status()
+        snap = snapshot_from_status(client)
+        band = band_for_earfcn(earfcn)
+        label = f"PCI {pci}/{earfcn}" + (f" (B{band})" if band else "")
+        cur_pci = to_int(st0.get("lte_pci"), 16)
+        cur_earfcn = to_int(st0.get("wan_active_channel"))
+        if cur_pci == pci and cur_earfcn == earfcn and connected_predicate(st0):
+            emit("cells", "progress", f"Already serving {label}; measuring...")
+            st = st0
+        else:
+            emit("cells", "progress", f"Locking and rebooting to {label}...")
+            _set_cell_and_reboot(client, pci, earfcn, emit, "cells")
+            emit("cells", "progress", "Waiting for locked cell to register...")
+            ok, st = wait_cell_connected(
+                client,
+                pci,
+                earfcn,
+                label,
+                progress=lambda m: emit("cells", "progress", m),
+                timeout=42.0,
+            )
+            if not ok:
+                rec = make_measurement_record(
+                    label,
+                    [band] if band else [],
+                    mask_for_earfcn(earfcn),
+                    st,
+                    None,
+                    None,
+                    None,
+                    available=False,
+                    note="did not connect",
+                )
+                rec["pci"] = pci
+                rec["earfcn"] = earfcn
+                emit("cells", "result", rec)
+                emit(
+                    "cells",
+                    "progress",
+                    "Test failed to connect; restoring previous config...",
+                )
+                restored, rst = restore_snapshot(
+                    client,
+                    snap,
+                    progress=lambda m: emit("cells", "progress", m),
+                    force_reboot=True,
+                )
+                if rst:
+                    emit("cells", "status_snapshot", rst)
+                emit(
+                    "cells",
+                    "done",
+                    {
+                        "ok": False,
+                        "message": (
+                            f"Cell {pci}/{earfcn} did not connect; test aborted; "
+                            + (
+                                "previous config restored"
+                                if restored
+                                else "ROLLBACK NOT CONFIRMED"
+                            )
+                        ),
+                    },
+                )
+                return
+            changed = True
+        emit("cells", "progress", f"Measuring {label}: ping...")
+        ping = measure_ping(10, 0.2, deadline=12.0)
+        emit("cells", "progress", f"Measuring {label}: download/upload...")
+        down = measure_download(2_000_000, timeout=12)
+        up = measure_upload(512_000, timeout=12)
+        rec = make_measurement_record(
+            label,
+            [band] if band else [],
+            mask_for_earfcn(earfcn),
+            st,
+            ping,
+            down,
+            up,
+            available=True,
+        )
+        rec["pci"] = pci
+        rec["earfcn"] = earfcn
+        emit("cells", "result", rec)
+        if changed:
+            emit("cells", "progress", "Restoring previous config after test...")
+            restored, rst = restore_snapshot(
+                client,
+                snap,
+                progress=lambda m: emit("cells", "progress", m),
+                force_reboot=True,
+            )
+            if rst:
+                emit("cells", "status_snapshot", rst)
+            emit(
+                "cells",
+                "done",
+                {
+                    "ok": True,
+                    "message": (
+                        f"Tower test {label} done: ping {fmt_num((ping or {}).get('avg_ms'), 'ms')}, "
+                        f"down {rec['download_mbps']} Mbps, up {rec['upload_mbps']} Mbps; "
+                        + (
+                            "previous config restored"
+                            if restored
+                            else "RESTORE NOT CONFIRMED"
+                        )
+                    ),
+                },
+            )
+        else:
+            emit(
+                "cells",
+                "done",
+                {
+                    "ok": True,
+                    "message": (
+                        f"Tower test {label} done: ping {fmt_num((ping or {}).get('avg_ms'), 'ms')}, "
+                        f"down {rec['download_mbps']} Mbps, up {rec['upload_mbps']} Mbps"
+                    ),
+                },
+            )
+    except Exception as exc:
+        msg = str(exc)
+        if snap is not None:
+            try:
+                emit("cells", "progress", "Error; restoring previous config...")
+                restored, rst = restore_snapshot(
+                    client,
+                    snap,
+                    progress=lambda m: emit("cells", "progress", m),
+                    force_reboot=True,
+                )
+                if rst:
+                    emit("cells", "status_snapshot", rst)
+                msg += "; " + (
+                    "previous config restored" if restored else "ROLLBACK NOT CONFIRMED"
+                )
+            except Exception:
+                msg += "; rollback failed"
+        emit("cells", "done", {"ok": False, "message": msg})
+
+
+def task_bts_scan(client, emit, duration=18.0, interval=2.0):
+    rounds = max(1, int(duration / interval))
+    try:
+        for i in range(rounds):
+            if i:
+                time.sleep(interval)
+            emit("towers", "progress", f"BTS scan {i + 1}/{rounds} — collecting neighbor cells...")
+            try:
+                st = client.get_status()
+                emit("towers", "status_snapshot", st)
+            except RouterError as exc:
+                emit("towers", "progress", f"BTS scan {i + 1}/{rounds} — {exc}")
+        emit("towers", "done", {"ok": True, "message": f"BTS scan complete ({rounds} samples)"})
+    except Exception as exc:
+        emit("towers", "done", {"ok": False, "message": str(exc)})
+
+
+class Worker:
+    def __init__(self, events):
+        self.q = queue.Queue()
+        self.events = events
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def submit(self, kind, fn):
+        def _emit(ev_kind, event, data=None):
+            self.events.put((ev_kind, event, data))
+
+        self.q.put((kind, fn, _emit))
+
+    def _run(self):
+        while True:
+            kind, fn, emit = self.q.get()
+            try:
+                fn(emit)
+            except Exception as exc:
+                emit(kind, "fatal", str(exc))
+            finally:
+                self.q.task_done()
+
+
+class Palette:
+    def __init__(self):
+        self.enabled = False
+        self.pairs = {}
+        self.title = curses.A_BOLD
+        self.bold = curses.A_BOLD
+        self.dim = curses.A_DIM
+        self.reverse = curses.A_REVERSE
+        self.good = curses.A_NORMAL
+        self.warn = curses.A_BOLD
+        self.bad = curses.A_BOLD
+        self.info = curses.A_NORMAL
+        self.accent = curses.A_BOLD
+        self.border = curses.A_DIM
+        try:
+            if curses.has_colors():
+                curses.start_color()
+                try:
+                    curses.use_default_colors()
+                    bg = -1
+                except curses.error:
+                    bg = curses.COLOR_BLACK
+                specs = {
+                    "green": curses.COLOR_GREEN,
+                    "yellow": curses.COLOR_YELLOW,
+                    "red": curses.COLOR_RED,
+                    "cyan": curses.COLOR_CYAN,
+                    "magenta": curses.COLOR_MAGENTA,
+                    "blue": curses.COLOR_BLUE,
+                    "white": curses.COLOR_WHITE,
+                }
+                for idx, (name, fg) in enumerate(specs.items(), start=1):
+                    curses.init_pair(idx, fg, bg)
+                    self.pairs[name] = curses.color_pair(idx)
+                self.enabled = True
+                self.title = curses.A_BOLD | self.pairs["cyan"]
+                self.good = self.pairs["green"]
+                self.warn = curses.A_BOLD | self.pairs["yellow"]
+                self.bad = curses.A_BOLD | self.pairs["red"]
+                self.info = self.pairs["cyan"]
+                self.accent = self.pairs["magenta"]
+                self.border = self.pairs["blue"]
+        except curses.error:
+            self.enabled = False
+
+    def level(self, level):
+        return {
+            "good": self.good,
+            "warn": self.warn,
+            "bad": self.bad,
+            "info": self.info,
+            "dim": self.dim,
+            "bold": self.bold,
+            "accent": self.accent,
+        }.get(level, 0)
+
+
+def fit_text(text, width, align="left"):
+    s = str(text)
+    if width <= 0:
+        return ""
+    if len(s) > width:
+        s = s[: max(0, width - 1)] + "~" if width > 1 else s[:width]
+    if align == "right":
+        return s.rjust(width)
+    if align == "center":
+        return s.center(width)
+    return s.ljust(width)
+
+
+def wrap_text(text, width):
+    if width <= 1:
+        return [str(text)]
+    words = str(text).split()
+    if not words:
+        return [""]
+    lines = []
+    cur = ""
+    for word in words:
+        if not cur:
+            cur = word
+        elif len(cur) + 1 + len(word) <= width:
+            cur += " " + word
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+class Canvas:
+    def __init__(self, stdscr):
+        self.stdscr = stdscr
+        self.h, self.w = stdscr.getmaxyx()
+
+    def put(self, y, x, text, attr=0):
+        if y < 0 or y >= self.h or x < 0 or x >= self.w:
+            return
+        s = str(text).replace("\n", " ").replace("\r", " ")
+        avail = self.w - x
+        if y == self.h - 1:
+            avail -= 1
+        if avail <= 0:
+            return
+        try:
+            self.stdscr.addnstr(y, x, s, min(len(s), avail), attr)
+        except curses.error:
+            pass
+
+    def segments(self, y, x, segs, attr=0, max_width=None):
+        end = self.w if max_width is None else min(self.w, x + max_width)
+        for text, seg_attr in segs:
+            if x >= end:
+                break
+            s = str(text)
+            avail = end - x
+            if len(s) > avail:
+                s = s[:avail]
+            self.put(y, x, s, seg_attr or attr)
+            x += len(s)
+
+    def fill(self, y, x, width, attr=0):
+        if y < 0 or y >= self.h or width <= 0:
+            return
+        x = max(0, x)
+        width = min(width, self.w - x)
+        if y == self.h - 1:
+            width -= 1
+        if width <= 0:
+            return
+        try:
+            self.stdscr.addnstr(y, x, " " * width, width, attr)
+        except curses.error:
+            pass
+
+    def box(self, y, x, h, w, title="", border_attr=0, title_attr=0):
+        if h < 2 or w < 2 or y >= self.h or x >= self.w:
+            return
+        if y + h > self.h:
+            h = self.h - y
+        if x + w > self.w:
+            w = self.w - x
+        if h < 2 or w < 2:
+            return
+        ba = border_attr or curses.A_NORMAL
+        self.put(y, x, "+" + "-" * max(0, w - 2) + "+", ba)
+        self.put(y + h - 1, x, "+" + "-" * max(0, w - 2) + "+", ba)
+        for row in range(y + 1, y + h - 1):
+            self.put(row, x, "|", ba)
+            self.put(row, x + w - 1, "|", ba)
+        if title:
+            label = f" {title} "
+            if len(label) > w - 4:
+                label = f" {fit_text(title, max(0, w - 6))} "
+            self.put(y, x + 2, label, title_attr or ba)
+
+    def table_header(self, y, x, width, columns, attr, gap=2):
+        self.fill(y, x, width, attr)
+        cur = x
+        for header, col_w, align in columns:
+            if cur >= x + width:
+                break
+            cell_w = min(col_w, x + width - cur)
+            self.put(y, cur, fit_text(header, cell_w, align), attr)
+            cur += col_w + gap
+
+    def table_row(self, y, x, width, columns, cells, base_attr=0, selected=False, gap=2):
+        if selected:
+            self.fill(y, x, width, base_attr)
+        cur = x
+        for (header, col_w, align), (text, attr) in zip(columns, cells):
+            if cur >= x + width:
+                break
+            cell_w = min(col_w, x + width - cur)
+            use_attr = (base_attr | curses.A_BOLD) if selected else (attr or base_attr)
+            self.put(y, cur, fit_text(text, cell_w, align), use_attr)
+            cur += col_w + gap
+
+
+@dataclass
+class AppState:
+    password: str = ""
+    login_failed: bool = False
+    connected: bool = False
+    status: dict = field(default_factory=dict)
+    last_update: float = 0.0
+    ping_wan: dict = field(default_factory=dict)
+    ping_lan: dict = field(default_factory=dict)
+    ping_history: collections.deque = field(
+        default_factory=lambda: collections.deque(maxlen=40)
+    )
+    lan_history: collections.deque = field(
+        default_factory=lambda: collections.deque(maxlen=40)
+    )
+    neighbors: dict = field(default_factory=dict)
+    band_results: dict = field(default_factory=dict)
+    cell_results: dict = field(default_factory=dict)
+    selected_bands: set = field(default_factory=set)
+    active_preset: str = "balanced"
+    band_cursor: int = 0
+    band_cursor_touched: bool = False
+    band_scroll: int = 0
+    tower_cursor: int = 0
+    tower_scroll: int = 0
+    tab: int = 0
+    busy: str = ""
+    busy_progress: str = ""
+    message: str = ""
+    message_time: float = 0.0
+    message_level: str = "info"
+    message_duration: float = 8.0
+    last_speed: dict | None = None
+    monitor_pending: bool = False
+    last_monitor_launch: float = 0.0
+    started_at: float = field(default_factory=time.time)
+
+    def set_message(self, text, level="info", duration=8.0):
+        self.message = text
+        self.message_level = level
+        self.message_time = time.time()
+        self.message_duration = duration
+
+
+def update_neighbors(state, status):
+    now = time.time()
+    sc = serving_cell(status)
+    serving_key = None
+    if sc.pci is not None and sc.earfcn is not None:
+        serving_key = (sc.earfcn, sc.pci)
+    for cell in parse_neighbors(status.get("ngbr_cell_info")):
+        key = (cell["earfcn"], cell["pci"])
+        rec = state.neighbors.get(key)
+        if rec is None:
+            rec = {
+                "earfcn": cell["earfcn"],
+                "pci": cell["pci"],
+                "band": cell["band"],
+                "rsrp": None,
+                "rsrq": None,
+                "rssi": None,
+                "seen": 0,
+                "first_seen": now,
+                "last_seen": now,
+                "serving": False,
+                "cell_id": None,
+                "enodeb": None,
+            }
+            state.neighbors[key] = rec
+        rec["band"] = rec["band"] or cell["band"]
+        if cell["rsrp"] is not None:
+            rec["rsrp"] = cell["rsrp"]
+        if cell["rsrq"] is not None:
+            rec["rsrq"] = cell["rsrq"]
+        if cell["rssi"] is not None:
+            rec["rssi"] = cell["rssi"]
+        rec["seen"] += 1
+        rec["last_seen"] = now
+        rec["serving"] = serving_key == key
+    if serving_key is not None:
+        rec = state.neighbors.get(serving_key)
+        if rec is None:
+            rec = {
+                "earfcn": sc.earfcn,
+                "pci": sc.pci,
+                "band": sc.band,
+                "rsrp": sc.rsrp,
+                "rsrq": sc.rsrq,
+                "rssi": sc.rssi,
+                "seen": 1,
+                "first_seen": now,
+                "last_seen": now,
+                "serving": True,
+                "cell_id": sc.cell_id,
+                "enodeb": sc.enodeb,
+            }
+            state.neighbors[serving_key] = rec
+        else:
+            rec["serving"] = True
+            if sc.rsrp is not None:
+                rec["rsrp"] = sc.rsrp
+            if sc.rsrq is not None:
+                rec["rsrq"] = sc.rsrq
+            if sc.rssi is not None:
+                rec["rssi"] = sc.rssi
+            if sc.band:
+                rec["band"] = sc.band
+            rec["cell_id"] = sc.cell_id
+            rec["enodeb"] = sc.enodeb
+    for key, rec in state.neighbors.items():
+        rec["serving"] = key == serving_key
+
+
+def sorted_neighbors(state):
+    cells = list(state.neighbors.values())
+    cells.sort(
+        key=lambda c: (
+            not c.get("serving"),
+            -(c.get("rsrp") if c.get("rsrp") is not None else -999.0),
+            c.get("band") or 99,
+            c.get("earfcn") or 0,
+            c.get("pci") or 0,
+        )
+    )
+    return cells
+
+
+def short_band_freq(label):
+    mapping = {
+        "AWS 1700/2100": "1700",
+        "1500 MHz SDL": "1500",
+    }
+    if label in mapping:
+        return mapping[label]
+    return label.split()[0] if label else ""
+
+
+def event_insights(state):
+    out = []
+    st = state.status
+    if not st:
+        return [("dim", "Waiting for router data...")]
+    ppp = str(st.get("ppp_status", "") or "")
+    nt = str(st.get("network_type", "") or "")
+    if ppp and ppp != "ppp_connected":
+        out.append(("bad", f"WAN is {ppp.replace('_', ' ')} - no internet path."))
+    elif "LIMITED" in nt.upper() or "NO_SERVICE" in nt.upper():
+        out.append(("bad", f"Network: {nt}. Try another band or tower."))
+    ping = state.ping_wan or {}
+    avg = ping.get("avg_ms")
+    loss = ping.get("loss_pct")
+    if loss is not None:
+        if loss >= 20:
+            out.append(("bad", f"Packet loss {loss:.0f}% - cell likely congested."))
+        elif loss >= 3:
+            out.append(("warn", f"Packet loss {loss:.0f}% - unstable link."))
+    if avg is not None:
+        if avg <= 50 and (loss is None or loss < 3):
+            out.append(("good", f"Low latency ({avg:.0f} ms) - good for gaming/voice."))
+        elif avg >= 150:
+            out.append(("bad", f"High latency ({avg:.0f} ms) - likely congested cell."))
+        elif avg >= 80:
+            out.append(("warn", f"Elevated latency ({avg:.0f} ms)."))
+    sc = serving_cell(st)
+    if sc.rsrp is not None and sc.rsrp < -110:
+        out.append(("warn", f"Weak RSRP ({sc.rsrp:.0f} dBm); latency matters more."))
+    mode = state.active_preset or "balanced"
+    mode_name = RANKING_LABELS.get(mode, "Balanced")
+    best = rank_results(state.band_results, mode)
+    if best:
+        b = best[0]
+        cur_mask = parse_mask(st.get("lte_band_lock"))
+        metric = best_metric_text(b, mode)
+        if b.get("mask") and cur_mask != b.get("mask"):
+            out.append(
+                ("info", f"{mode_name} best: {result_label(b)} ({metric}) - press 2 then B to apply.")
+            )
+        else:
+            out.append(
+                ("good", f"Current lock matches {mode_name} best: {result_label(b)} ({metric}).")
+            )
+    speed = state.last_speed
+    if speed:
+        if speed.get("fhd_ok"):
+            out.append(("good", f"Upload {speed.get('upload_mbps')} Mbps - FHD streaming ready."))
+        else:
+            out.append(("warn", f"Upload {speed.get('upload_mbps')} Mbps - below 5 Mbps FHD target."))
+    return out
+
+
+def draw_panel(c, colors, y, x, h, w, title):
+    c.box(y, x, h, w, title, border_attr=colors.border, title_attr=colors.title)
+
+
+def inner_geom(y, x, h, w):
+    return x + 3, y + 1, w - 6
+
+
+def layout(c):
+    top = 3
+    content_h = c.h - 5
+    left_w = max(54, int((c.w - 1) * 0.58))
+    right_x = left_w + 1
+    right_w = c.w - right_x
+    return top, content_h, left_w, right_x, right_w
+
+
+def draw_header(c, colors, state):
+    title = " MC888 Router TUI "
+    c.put(0, 0, title, colors.title)
+    tabs = ["1 Overview", "2 Bands", "3 Towers"]
+    x = len(title) + 1
+    for i, tab in enumerate(tabs):
+        if i == state.tab:
+            attr = colors.reverse | curses.A_BOLD
+        else:
+            attr = colors.dim
+        c.put(0, x, f" {tab} ", attr)
+        x += len(tab) + 3
+    if state.busy:
+        status_txt, sattr = "BUSY", colors.warn
+    elif state.connected:
+        status_txt, sattr = "ONLINE", colors.good
+    elif state.login_failed:
+        status_txt, sattr = "LOGIN FAILED", colors.bad
+    else:
+        status_txt, sattr = "CONNECTING", colors.warn
+    right = f" {status_txt} | {time.strftime('%H:%M:%S')} "
+    c.put(0, max(0, c.w - len(right)), right, sattr | curses.A_BOLD)
+    # Context bar: one consistent place for tab purpose and primary keys.
+    if state.tab == 0:
+        ctx_label = "Overview"
+        ctx_hints = "Live link health  |  s Speed test   L Re-login   2 Bands/Presets"
+    elif state.tab == 1:
+        ctx_label = "Bands & Presets"
+        ctx_hints = "Space Sel  C Common  A All  N None  t Test  T Combo  Enter Apply  B Best  U All"
+    else:
+        ctx_label = "Towers"
+        ctx_hints = "Choose a tower  |  r Scan  Enter Lock  t Test  u Unlock  m Manual"
+    c.put(1, 0, " " + ctx_label, colors.title)
+    c.put(1, len(ctx_label) + 2, " | ", colors.dim)
+    c.put(1, len(ctx_label) + 5, ctx_hints, colors.dim)
+    c.put(2, 0, "-" * (c.w - 1), colors.dim)
+
+
+def draw_footer(c, colors, state):
+    msg_y = c.h - 2
+    foot_y = c.h - 1
+    if state.message and time.time() - state.message_time <= state.message_duration:
+        c.fill(msg_y, 0, c.w, 0)
+        c.put(msg_y, 1, fit_text(state.message, c.w - 2), colors.level(state.message_level) | curses.A_BOLD)
+    elif state.busy:
+        c.fill(msg_y, 0, c.w, 0)
+        c.segments(
+            msg_y,
+            1,
+            [
+                ("BUSY  ", colors.warn | curses.A_BOLD),
+                (fit_text(state.busy_progress or "working...", c.w - 8), colors.warn),
+            ],
+        )
+    else:
+        c.fill(msg_y, 0, c.w, 0)
+    c.fill(foot_y, 0, c.w, colors.reverse)
+    c.put(foot_y, 1, "1 Overview   2 Bands   3 Towers     ? Help     q Quit", colors.reverse | curses.A_BOLD)
+
+
+def draw_overview(c, colors, state):
+    top, content_h, left_w, right_x, right_w = layout(c)
+    top_h = 10
+    bottom_y = top + top_h + 1
+    bottom_h = content_h - top_h - 1
+    draw_connection_panel(c, colors, state, top, 0, top_h, left_w)
+    draw_signal_panel(c, colors, state, bottom_y, 0, bottom_h, left_w)
+    draw_ping_panel(c, colors, state, top, right_x, top_h, right_w)
+    draw_speed_panel(c, colors, state, bottom_y, right_x, bottom_h, right_w)
+
+
+def kv(c, colors, y, x, width, label, value, attr=0, label_w=10):
+    c.segments(
+        y,
+        x,
+        [(fit_text(label, label_w), colors.dim), (fit_text(str(value), width - label_w), attr)],
+        max_width=width,
+    )
+
+
+def draw_connection_panel(c, colors, state, y, x, h, w):
+    draw_panel(c, colors, y, x, h, w, "Connection")
+    st = state.status or {}
+    ix, iy, iw = inner_geom(y, x, h, w)
+    if not st:
+        msg = (
+            "Login failed. Press L on Overview to re-enter password."
+            if state.login_failed
+            else "Waiting for router data..."
+        )
+        c.put(iy + 1, ix, fit_text(msg, iw), colors.warn)
+        return
+    sc = serving_cell(st)
+    provider = str(
+        st.get("network_provider_fullname") or st.get("network_provider") or "unknown"
+    ).strip()
+    ppp = str(st.get("ppp_status") or "--").replace("ppp_", "")
+    ppp_attr = colors.good if ppp == "connected" else colors.bad
+    label_w = 10
+    row = iy
+    kv(c, colors, row, ix, iw, "Operator", provider, colors.bold, label_w)
+    row += 1
+    c.segments(
+        row,
+        ix,
+        [
+            (fit_text("Network", label_w), colors.dim),
+            (fit_text(sc.network_type or "--", iw - label_w), colors.info),
+            (" | WAN ", colors.dim),
+            (fit_text(ppp, max(0, iw - label_w - len(sc.network_type or "--") - 7)), ppp_attr),
+        ],
+        max_width=iw,
+    )
+    row += 1
+    kv(c, colors, row, ix, iw, "WAN IP", st.get("wan_ipaddr") or "--", 0, label_w)
+    row += 1
+    parts = []
+    if sc.band:
+        parts.append(f"LTE B{sc.band}")
+        if sc.earfcn is not None:
+            parts.append(f"EARFCN {sc.earfcn}")
+        if sc.bandwidth:
+            parts.append(f"{sc.bandwidth} MHz")
+    elif sc.network_type:
+        parts.append(sc.network_type)
+    ca = str(st.get("wan_lte_ca", "") or "")
+    if ca == "ca_activated":
+        parts.append("CA active")
+    nr = parse_nr(st)
+    if nr and nr.get("band"):
+        parts.append(f"5G n{nr['band'].upper().lstrip('N')}")
+    kv(c, colors, row, ix, iw, "Active", " | ".join(parts) or "--", colors.bold, label_w)
+    row += 1
+    pci_txt = f"PCI {sc.pci} (0x{sc.pci:X})" if sc.pci is not None else "PCI --"
+    enb_txt = f"eNB {sc.enodeb}" if sc.enodeb is not None else "eNB --"
+    kv(c, colors, row, ix, iw, "Cell", f"{pci_txt} | {enb_txt}", 0, label_w)
+    row += 1
+    kv(c, colors, row, ix, iw, "Locks", locks_summary(st), colors.info, label_w)
+    row += 1
+    if nr:
+        nr_txt = nr_summary(nr) or "detected (details pending)"
+        nr_attr = colors.accent
+    else:
+        nr_txt = (
+            "no carrier reported"
+            if "NSA" in sc.network_type or "ENDC" in sc.network_type.upper()
+            else "inactive"
+        )
+        nr_attr = colors.dim
+    kv(c, colors, row, ix, iw, "5G NR", nr_txt, nr_attr, label_w)
+    row += 1
+    radio_bits = []
+    if sc.bandwidth:
+        radio_bits.append(f"BW {sc.bandwidth} MHz")
+    if sc.tx_power and sc.tx_power not in ("--", "0"):
+        radio_bits.append(f"TX {sc.tx_power}")
+    if st.get("pm_sensor_mdm") not in (None, ""):
+        radio_bits.append(f"Modem {st.get('pm_sensor_mdm')}C")
+    if st.get("pm_sensor_pa1") not in (None, ""):
+        radio_bits.append(f"PA {st.get('pm_sensor_pa1')}C")
+    kv(c, colors, row, ix, iw, "Radio", " | ".join(radio_bits) or "--", 0, label_w)
+
+
+def draw_signal_panel(c, colors, state, y, x, h, w):
+    draw_panel(c, colors, y, x, h, w, "Radio Signal")
+    st = state.status or {}
+    if not st:
+        return
+    ix, iy, iw = inner_geom(y, x, h, w)
+    sc = serving_cell(st)
+    qlabel, qlevel = signal_quality_label(sc.rsrp, sc.snr)
+    qattr = colors.level(qlevel)
+    label_w = 10
+    row = iy
+    c.segments(
+        row,
+        ix,
+        [
+            (fit_text("RSRP", label_w), colors.dim),
+            (fit_text(f"{fmt_num(sc.rsrp, ' dBm', 0)}  {qlabel}", 18), qattr | curses.A_BOLD),
+            (signal_bars(sc.rsrp), qattr),
+        ],
+        max_width=iw,
+    )
+    row += 1
+    kv(c, colors, row, ix, iw, "RSRQ", f"{fmt_num(sc.rsrq, ' dB', 0)}", 0, label_w)
+    row += 1
+    c.segments(
+        row,
+        ix,
+        [
+            (fit_text("SNR", label_w), colors.dim),
+            (fit_text(f"{fmt_num(sc.snr, ' dB', 1)}", 18), qattr | curses.A_BOLD),
+            (snr_bars(sc.snr, 10), qattr),
+        ],
+        max_width=iw,
+    )
+    row += 1
+    kv(c, colors, row, ix, iw, "RSSI", fmt_num(sc.rssi, " dBm", 0), 0, label_w)
+    row += 2
+    ant_rsrp = [st.get(f"lte_rsrp_{i}") for i in range(1, 5)]
+    ant_snr = [st.get(f"lte_snr_{i}") for i in range(1, 5)]
+    rs = " / ".join(str(v) if str(v) not in ("", "None") else "--" for v in ant_rsrp)
+    sn = " / ".join(str(v) if str(v) not in ("", "None") else "--" for v in ant_snr)
+    if row < y + h - 1:
+        kv(c, colors, row, ix, iw, "Ant RSRP", rs, 0, label_w)
+        row += 1
+    if row < y + h - 1:
+        kv(c, colors, row, ix, iw, "Ant SNR", sn, 0, label_w)
+        row += 1
+    nr = parse_nr(st)
+    if nr and any(nr.get(k) is not None for k in ("rsrp", "rsrq", "sinr")) and row < y + h - 1:
+        kv(
+            c,
+            colors,
+            row,
+            ix,
+            iw,
+            "5G radio",
+            f"RSRP {fmt_num(nr['rsrp'], ' dBm', 0)} | RSRQ {fmt_num(nr['rsrq'], ' dB', 0)} | SINR {fmt_num(nr['sinr'], ' dB', 1)}",
+            colors.accent,
+            label_w,
+        )
+        row += 1
+    scells = parse_scells(st)
+    if not scells:
+        if row < y + h - 1:
+            kv(c, colors, row, ix, iw, "CA", "none", colors.dim, label_w)
+        row += 1
+    else:
+        for idx, cell in enumerate(scells):
+            if row >= y + h - 1:
+                break
+            txt = f"B{cell['band']}  EARFCN {cell['earfcn']}  {cell['bandwidth']} MHz"
+            if cell.get("rsrp") is not None:
+                txt += f"  RSRP {fmt_num(cell['rsrp'], '', 1)}"
+            kv(c, colors, row, ix, iw, "CA" if idx == 0 else "", txt, colors.info, label_w)
+            row += 1
+    if row < y + h - 1:
+        temps = []
+        for key, label in (("pm_sensor_mdm", "Modem"), ("pm_sensor_pa1", "PA")):
+            val = st.get(key)
+            if val not in (None, ""):
+                temps.append(f"{label} {val}C")
+        kv(c, colors, row, ix, iw, "Thermal", " | ".join(temps) or "--", colors.dim, label_w)
+
+
+def ping_verdict(ping):
+    if not ping:
+        return "WAITING", "dim"
+    avg = ping.get("avg_ms")
+    loss = ping.get("loss_pct") or 0
+    if avg is None or ping.get("recv", 0) == 0:
+        return "NO REPLY", "bad"
+    if loss >= 5 or avg >= 150:
+        return "POOR - congestion/loss", "bad"
+    if loss >= 3 or avg >= 80:
+        return "FAIR - elevated", "warn"
+    if avg >= 50:
+        return "GOOD", "good"
+    return "EXCELLENT - low ping", "good"
+
+
+def draw_ping_panel(c, colors, state, y, x, h, w):
+    draw_panel(c, colors, y, x, h, w, "Live Ping")
+    ix, iy, iw = inner_geom(y, x, h, w)
+    pw = state.ping_wan or {}
+    pl = state.ping_lan or {}
+    avg = pw.get("avg_ms")
+    loss = pw.get("loss_pct")
+    verdict, vlevel = ping_verdict(pw)
+    vattr = colors.level(vlevel)
+    subx = ix + 2
+    subw = iw - 2
+    row = iy
+    c.put(row, ix, "WAN 1.1.1.1", colors.bold)
+    row += 1
+    c.segments(
+        row,
+        subx,
+        [
+            ("Avg ", colors.dim),
+            (fmt_num(avg, " ms", 1), vattr | curses.A_BOLD),
+            ("  |  Jitter ", colors.dim),
+            (fmt_num(pw.get("mdev_ms"), " ms", 1), 0),
+        ],
+        max_width=subw,
+    )
+    row += 1
+    lo = fmt_num(pw.get("min_ms"), "", 0)
+    hi = fmt_num(pw.get("max_ms"), "", 0)
+    range_txt = f"{lo}-{hi} ms" if pw.get("min_ms") is not None and pw.get("max_ms") is not None else "--"
+    c.segments(
+        row,
+        subx,
+        [
+            ("Loss ", colors.dim),
+            (fmt_num(loss, "%", 0), vattr),
+            ("  |  Range ", colors.dim),
+            (range_txt, 0),
+        ],
+        max_width=subw,
+    )
+    row += 1
+    sp = sparkline(list(state.ping_history), max(8, subw - 9))
+    c.segments(row, subx, [("History ", colors.dim), (sp, vattr)], max_width=subw)
+    row += 1
+    c.put(row, ix, f"LAN {HOST}", colors.bold)
+    row += 1
+    c.segments(
+        row,
+        subx,
+        [
+            ("Avg ", colors.dim),
+            (
+                fmt_num(pl.get("avg_ms"), " ms", 1),
+                colors.good if (pl.get("avg_ms") or 999) < 20 else 0,
+            ),
+            ("  |  Loss ", colors.dim),
+            (
+                fmt_num(pl.get("loss_pct"), "%", 0),
+                colors.good if (pl.get("loss_pct") or 0) == 0 else colors.warn,
+            ),
+        ],
+        max_width=subw,
+    )
+    row += 1
+    kv(c, colors, row, ix, iw, "Verdict", verdict, vattr | curses.A_BOLD, 9)
+    row += 1
+    age = time.time() - state.last_update if state.last_update else None
+    kv(c, colors, row, ix, iw, "Updated", f"{fmt_num(age, 's ago', 0)} (auto)", colors.dim, 9)
+
+
+def draw_speed_panel(c, colors, state, y, x, h, w):
+    draw_panel(c, colors, y, x, h, w, "Speed & Advice")
+    ix, iy, iw = inner_geom(y, x, h, w)
+    label_w = 10
+    row = iy
+    sp = state.last_speed
+    if sp:
+        ts = time.strftime("%H:%M:%S", time.localtime(sp["timestamp"]))
+        ping = sp.get("ping") or {}
+        fhd = sp.get("fhd_ok")
+        kv(c, colors, row, ix, iw, "Last test", ts, 0, label_w)
+        row += 1
+        kv(c, colors, row, ix, iw, "Download", f"{sp.get('download_mbps', 0):.2f} Mbps", colors.info | curses.A_BOLD, label_w)
+        row += 1
+        c.segments(
+            row,
+            ix,
+            [
+                (fit_text("Upload", label_w), colors.dim),
+                (fit_text(f"{sp.get('upload_mbps', 0):.2f} Mbps", iw - label_w - 12), colors.info | curses.A_BOLD),
+                (f"  {'FHD OK' if fhd else 'FHD LOW'}", colors.good if fhd else colors.warn),
+            ],
+            max_width=iw,
+        )
+        row += 1
+        kv(
+            c,
+            colors,
+            row,
+            ix,
+            iw,
+            "Ping",
+            f"{fmt_num(ping.get('avg_ms'), ' ms', 1)}  |  Score {sp.get('score', 0):.1f}",
+            0,
+            label_w,
+        )
+        row += 1
+    else:
+        kv(c, colors, row, ix, iw, "Last test", "not run yet", 0, label_w)
+        row += 1
+        for part in wrap_text("Press s to run the speed test.", iw):
+            if row >= y + h - 1:
+                break
+            c.put(row, ix, fit_text(part, iw), colors.dim)
+            row += 1
+    row += 1
+    if row < y + h - 1:
+        c.put(row, ix, "Advice", colors.title)
+        row += 1
+    insights = event_insights(state)
+    for level, text in insights[:4]:
+        if row >= y + h - 1:
+            break
+        wrapped = wrap_text(text, max(4, iw - 2))
+        for j, line in enumerate(wrapped):
+            if row >= y + h - 1:
+                break
+            prefix = "- " if j == 0 else "  "
+            c.put(row, ix, fit_text(prefix + line, iw), colors.level(level))
+            row += 1
+    if row < y + h - 2:
+        row += 1
+        for part in wrap_text("Next: [2] Bands -> P Ping / D Download / S Streaming", iw):
+            if row >= y + h - 1:
+                break
+            c.put(row, ix, fit_text(part, iw), colors.dim)
+            row += 1
+
+
+def visible_scroll(cursor, total, visible, old_scroll):
+    if total <= visible:
+        return 0
+    scroll = old_scroll
+    if cursor < scroll:
+        scroll = cursor
+    elif cursor >= scroll + visible:
+        scroll = cursor - visible + 1
+    return max(0, min(scroll, max(0, total - visible)))
+
+
+def draw_presets_panel(c, colors, state, y, x, h, w):
+    draw_panel(c, colors, y, x, h, w, "Quick Presets")
+    ix, iy, iw = inner_geom(y, x, h, w)
+    row = iy
+    active = state.active_preset
+    desc_map = {
+        "ping": "Lowest ping and loss",
+        "download": "Fastest download",
+        "streaming": "Fastest upload (FHD)",
+    }
+    for mode in ("ping", "download", "streaming"):
+        if row >= y + h - 1:
+            break
+        meta = PRESETS[mode]
+        attr = colors.info if active == mode else 0
+        c.segments(
+            row,
+            ix,
+            [
+                (f"[{meta['key']}]", colors.title),
+                ("  ", 0),
+                (fit_text(meta["name"], iw - 5), attr | curses.A_BOLD),
+            ],
+            max_width=iw,
+        )
+        row += 1
+        if row < y + h - 1:
+            c.put(row, ix + 5, fit_text(desc_map[mode], iw - 5), colors.dim)
+            row += 1
+    if row < y + h - 1:
+        row += 1
+    if row < y + h - 1:
+        for part in wrap_text("Selected bands, or common set.", iw):
+            if row >= y + h - 1:
+                break
+            c.put(row, ix, fit_text(part, iw), colors.dim)
+            row += 1
+
+
+def compact_result_label(res):
+    bands = res.get("bands") or []
+    if not bands:
+        return result_label(res)
+    if len(bands) == 1:
+        return f"B{bands[0]}"
+    if len(bands) == 2:
+        return f"B{bands[0]}+{bands[1]}"
+    return f"B{bands[0]}+{len(bands) - 1}"
+
+
+def draw_results_panel(c, colors, state, y, x, h, w):
+    mode = state.active_preset or "balanced"
+    label = RANKING_LABELS.get(mode, "Balanced")
+    draw_panel(c, colors, y, x, h, w, f"Test Results - {label}")
+    ix, iy, iw = inner_geom(y, x, h, w)
+    columns = [
+        ("#", 2, "right"),
+        ("Band", 5, "left"),
+        ("Ping", 7, "right"),
+        ("Down", 5, "right"),
+        ("Up", 4, "right"),
+        ("FHD", 3, "center"),
+    ]
+    c.table_header(iy, ix, iw, columns, colors.reverse | curses.A_BOLD)
+    ranked = rank_results(state.band_results, mode)
+    row = iy + 2
+    if not ranked:
+        lines = [
+            "No tests yet.",
+            "1. Select bands on the left.",
+            "2. Press P, D, or S.",
+            "Winner is applied automatically.",
+        ]
+        for line in lines:
+            if row >= y + h - 1:
+                break
+            for part in wrap_text(line, iw):
+                if row >= y + h - 1:
+                    break
+                c.put(row, ix, fit_text(part, iw), colors.dim)
+                row += 1
+        return
+    max_rows = max(0, (y + h - 1) - row)
+    for i, res in enumerate(ranked[:max_rows]):
+        is_best = i == 0 and res.get("available")
+        attr = colors.good if is_best else 0
+        if res.get("available"):
+            cells = [
+                (str(i + 1), attr),
+                (compact_result_label(res), attr | curses.A_BOLD),
+                (fmt_ping_short(res.get("ping")), attr),
+                (f"{res.get('download_mbps', 0):.1f}", attr),
+                (f"{res.get('upload_mbps', 0):.1f}", attr),
+                ("OK" if res.get("fhd_ok") else "low", colors.good if res.get("fhd_ok") and is_best else attr),
+            ]
+        else:
+            cells = [
+                (str(i + 1), colors.dim),
+                (compact_result_label(res), colors.dim),
+                ("n/a", colors.dim),
+                ("-", colors.dim),
+                ("-", colors.dim),
+                ("-", colors.dim),
+            ]
+        c.table_row(row, ix, iw, columns, cells)
+        row += 1
+    if len(ranked) > max_rows and max_rows > 0:
+        c.put(y + h - 1, x + w - 16, f" +{len(ranked) - max_rows} more ", colors.dim)
+
+
+def draw_bands(c, colors, state):
+    top, content_h, left_w, right_x, right_w = layout(c)
+    top_h = 10
+    bottom_y = top + top_h + 1
+    bottom_h = content_h - top_h - 1
+    draw_panel(c, colors, top, 0, content_h, left_w, "Bands")
+    ix, iy, iw = inner_geom(top, 0, content_h, left_w)
+    columns = [
+        ("Sel", 3, "left"),
+        ("Band", 4, "left"),
+        ("Freq", 5, "left"),
+        ("State", 6, "left"),
+        ("Ping", 8, "right"),
+        ("Down", 5, "right"),
+        ("Up", 5, "right"),
+    ]
+    c.table_header(iy, ix, iw, columns, colors.reverse | curses.A_BOLD)
+    st = state.status or {}
+    locked_mask = parse_mask(st.get("lte_band_lock"))
+    all_mask = mask_for_bands([b.band for b in BANDS])
+    unlocked_all = locked_mask is not None and (locked_mask & all_mask) == all_mask
+    locked_bands = set() if unlocked_all or locked_mask is None else set(band_for_mask(locked_mask))
+    serv_band = current_lte_band(st)
+    row = iy + 2
+    for idx, b in enumerate(BANDS):
+        selected = b.band in state.selected_bands
+        serving = b.band == serv_band
+        locked = b.band in locked_bands
+        cursor = idx == state.band_cursor
+        if serving:
+            state_attr = colors.good | curses.A_BOLD
+            state_txt = "ACTIVE"
+        elif locked:
+            state_attr = colors.info
+            state_txt = "LOCKED"
+        else:
+            state_attr = 0
+            state_txt = ""
+        res = state.band_results.get(f"B{b.band}")
+        if res and res.get("available"):
+            ping_txt = fmt_ping_short(res.get("ping"))
+            down_txt = f"{res.get('download_mbps', 0):.1f}"
+            up_txt = f"{res.get('upload_mbps', 0):.1f}"
+        elif res:
+            ping_txt, down_txt, up_txt = "n/a", "-", "-"
+        else:
+            ping_txt, down_txt, up_txt = "-", "-", "-"
+        cells = [
+            ("[x]" if selected else "[ ]", colors.info if selected else 0),
+            (f"B{b.band}", colors.bold),
+            (short_band_freq(b.label).split()[0], 0),
+            (state_txt, state_attr),
+            (ping_txt, state_attr if serving else 0),
+            (down_txt, 0),
+            (up_txt, 0),
+        ]
+        c.table_row(
+            row,
+            ix,
+            iw,
+            columns,
+            cells,
+            base_attr=colors.reverse if cursor else 0,
+            selected=cursor,
+        )
+        row += 1
+    summary_y = row + 1
+    if summary_y < top + content_h - 1:
+        if state.selected_bands:
+            sel_ids = sorted(state.selected_bands)
+            if len(sel_ids) > 8:
+                sel_txt = " ".join(f"B{b}" for b in sel_ids[:8]) + f" +{len(sel_ids) - 8}"
+            else:
+                sel_txt = " ".join(f"B{b}" for b in sel_ids)
+            sel_val = f"{sel_txt} ({len(sel_ids)})"
+        else:
+            sel_val = "none (common set)"
+        kv(c, colors, summary_y, ix, iw, "Selected", sel_val, colors.info, 10)
+    if summary_y + 1 < top + content_h - 1:
+        kv(c, colors, summary_y + 1, ix, iw, "Lock", locks_summary(st), colors.dim, 10)
+    draw_presets_panel(c, colors, state, top, right_x, top_h, right_w)
+    draw_results_panel(c, colors, state, bottom_y, right_x, bottom_h, right_w)
+
+
+def draw_towers(c, colors, state):
+    top, content_h, left_w, right_x, right_w = layout(c)
+    top_h = 10
+    bottom_y = top + top_h + 1
+    bottom_h = content_h - top_h - 1
+    draw_panel(c, colors, top, 0, content_h, left_w, "Towers Nearby")
+    ix, iy, iw = inner_geom(top, 0, content_h, left_w)
+    columns = [
+        (" ", 1, "left"),
+        ("PCI", 3, "right"),
+        ("Band", 4, "left"),
+        ("EARFCN", 6, "right"),
+        ("RSRP", 4, "right"),
+        ("RSRQ", 4, "right"),
+        ("Ping", 8, "right"),
+        ("Down", 5, "right"),
+    ]
+    c.table_header(iy, ix, iw, columns, colors.reverse | curses.A_BOLD)
+    cells_list = sorted_neighbors(state)
+    visible = max(1, (top + content_h - 1) - (iy + 2))
+    if state.tower_cursor >= max(1, len(cells_list)):
+        state.tower_cursor = max(0, len(cells_list) - 1)
+    state.tower_scroll = visible_scroll(
+        state.tower_cursor, max(1, len(cells_list)), visible, state.tower_scroll
+    )
+    if not cells_list:
+        row = iy + 2
+        for line in wrap_text(
+            "No towers detected yet. Press r to scan for 18 seconds.", iw
+        ):
+            if row >= top + content_h - 1:
+                break
+            c.put(row, ix, fit_text(line, iw), colors.dim)
+            row += 1
+    start = state.tower_scroll
+    row = iy + 2
+    for i in range(visible):
+        idx = start + i
+        if idx >= len(cells_list):
+            break
+        cell = cells_list[idx]
+        cursor = idx == state.tower_cursor
+        serving = bool(cell.get("serving"))
+        res = state.cell_results.get((cell["earfcn"], cell["pci"]))
+        if res and res.get("available"):
+            ping_txt = fmt_ping_short(res.get("ping"))
+            down_txt = f"{res.get('download_mbps', 0):.1f}"
+        elif res:
+            ping_txt, down_txt = "failed", "-"
+        else:
+            ping_txt, down_txt = "-", "-"
+        cells = [
+            ("*" if serving else " ", (colors.good if serving else 0) | curses.A_BOLD),
+            (str(cell["pci"]), colors.bold),
+            (f"B{cell['band']}" if cell.get("band") else "?", 0),
+            (str(cell["earfcn"]), 0),
+            (fmt_num(cell.get("rsrp"), "", 0), 0),
+            (fmt_num(cell.get("rsrq"), "", 0), 0),
+            (ping_txt, 0),
+            (down_txt, 0),
+        ]
+        c.table_row(
+            row,
+            ix,
+            iw,
+            columns,
+            cells,
+            base_attr=colors.reverse if cursor else 0,
+            selected=cursor,
+        )
+        row += 1
+    if len(cells_list) > visible and visible > 0:
+        c.put(top + content_h - 1, 2, f" {start + 1}-{min(len(cells_list), start + visible)}/{len(cells_list)} ", colors.dim)
+    draw_selected_tower_panel(c, colors, state, top, right_x, top_h, right_w, cells_list)
+    draw_tower_actions_panel(c, colors, state, bottom_y, right_x, bottom_h, right_w)
+
+
+def nr_summary(nr):
+    if not nr:
+        return ""
+    parts = []
+    if nr.get("band"):
+        parts.append(f"n{nr['band'].upper().lstrip('N')}")
+    if nr.get("channel"):
+        parts.append(f"ARFCN {nr['channel']}")
+    if nr.get("pci") is not None:
+        parts.append(f"PCI {nr['pci']}")
+    if nr.get("rsrp") is not None:
+        parts.append(f"RSRP {fmt_num(nr['rsrp'], ' dBm', 0)}")
+    return " | ".join(parts)
+
+
+def draw_selected_tower_panel(c, colors, state, y, x, h, w, cells):
+    draw_panel(c, colors, y, x, h, w, "Selected Tower")
+    ix, iy, iw = inner_geom(y, x, h, w)
+    if not cells:
+        c.put(iy + 1, ix, "No tower selected. Press r to scan.", colors.dim)
+        return
+    cell = cells[state.tower_cursor]
+    key = (cell["earfcn"], cell["pci"])
+    res = state.cell_results.get(key)
+    label_w = 9
+    row = iy
+    kv(
+        c,
+        colors,
+        row,
+        ix,
+        iw,
+        "Serving",
+        f"{'yes' if cell.get('serving') else 'no'} | samples {cell.get('seen', 0)}",
+        colors.good if cell.get("serving") else 0,
+        label_w,
+    )
+    row += 1
+    kv(c, colors, row, ix, iw, "PCI", f"{cell['pci']} (0x{cell['pci']:X})", colors.bold, label_w)
+    row += 1
+    kv(
+        c,
+        colors,
+        row,
+        ix,
+        iw,
+        "Tower",
+        f"EARFCN {cell['earfcn']} | Band B{cell['band'] if cell.get('band') else '?'}",
+        0,
+        label_w,
+    )
+    row += 1
+    kv(
+        c,
+        colors,
+        row,
+        ix,
+        iw,
+        "Signal",
+        f"RSRP {fmt_num(cell.get('rsrp'), ' dBm', 0)} | RSRQ {fmt_num(cell.get('rsrq'), ' dB', 0)}",
+        0,
+        label_w,
+    )
+    row += 1
+    if cell.get("enodeb") is not None:
+        kv(c, colors, row, ix, iw, "eNodeB", f"{cell['enodeb']} | ECI 0x{cell['cell_id']:X}", 0, label_w)
+    else:
+        kv(c, colors, row, ix, iw, "eNodeB", "not advertised", colors.dim, label_w)
+    row += 1
+    if res and res.get("available"):
+        ping = res.get("ping") or {}
+        kv(
+            c,
+            colors,
+            row,
+            ix,
+            iw,
+            "Test",
+            f"Ping {fmt_num(ping.get('avg_ms'), 'ms', 0)} | Down {res.get('download_mbps', 0):.2f} Mbps",
+            colors.info,
+            label_w,
+        )
+        row += 1
+        kv(
+            c,
+            colors,
+            row,
+            ix,
+            iw,
+            "Upload",
+            f"{res.get('upload_mbps', 0):.2f} Mbps | FHD {'OK' if res.get('fhd_ok') else 'LOW'}",
+            colors.good if res.get("fhd_ok") else colors.warn,
+            label_w,
+        )
+        row += 1
+        kv(c, colors, row, ix, iw, "Score", f"{res.get('score', 0):.1f}", 0, label_w)
+    elif res:
+        kv(c, colors, row, ix, iw, "Test", res.get("note") or "failed", colors.bad, label_w)
+    else:
+        kv(c, colors, row, ix, iw, "Test", "not tested yet (press t)", colors.dim, label_w)
+
+
+def draw_tower_actions_panel(c, colors, state, y, x, h, w):
+    draw_panel(c, colors, y, x, h, w, "Tower Actions")
+    ix, iy, iw = inner_geom(y, x, h, w)
+    row = iy
+    actions = [
+        ("[r]", "Scan towers (18s)"),
+        ("[Enter]", "Lock tower (reboot)"),
+        ("[t]", "Test tower (2 reboots)"),
+        ("[u]", "Unlock tower (reboot)"),
+        ("[m]", "Manual PCI / EARFCN"),
+    ]
+    for key, desc in actions:
+        if row >= y + h - 1:
+            break
+        c.segments(
+            row,
+            ix,
+            [(fit_text(key, 8), colors.title), (fit_text(desc, iw - 8), 0)],
+            max_width=iw,
+        )
+        row += 1
+    if row < y + h - 1:
+        row += 1
+    for line in ("Cell locks need a reboot (~30-60s).", "Tests restore previous config."):
+        if row >= y + h - 1:
+            break
+        for part in wrap_text(line, iw):
+            if row >= y + h - 1:
+                break
+            c.put(row, ix, fit_text(part, iw), colors.dim)
+            row += 1
+
+
+def draw_help(c, colors):
+    lines = [
+        ("Global", colors.bold),
+        ("  1 / 2 / 3 or Tab   Overview / Bands / Towers", 0),
+        ("  ? Help   q Quit   L Re-login (Overview)", 0),
+        ("", 0),
+        ("Overview", colors.bold),
+        ("  s   Run full speed test (5 MB down / 2 MB up)", 0),
+        ("  Live ping updates automatically every ~2s.", 0),
+        ("", 0),
+        ("Bands & Presets", colors.bold),
+        ("  P   Focus Ping: test, rank by ping + loss, auto-apply winner", 0),
+        ("  D   Focus Download: test, rank by download, auto-apply winner", 0),
+        ("  S   Focus Streaming: test, rank by upload, auto-apply winner", 0),
+        ("  Space select   C common   A all   N none", 0),
+        ("  t test singles   T test combo   Enter apply   B best   U unlock", 0),
+        ("", 0),
+        ("Towers", colors.bold),
+        ("  r scan 18s   Enter lock tower   t test tower (2 reboots)", 0),
+        ("  u unlock tower   m manual PCI / EARFCN", 0),
+        ("", 0),
+        ("Safety", colors.bold),
+        ("  Tests snapshot config and restore it. Tower locks apply after reboot.", 0),
+        ("  Password: MC888_PASSWORD or ~/.config/secrets/mc888_router_password", 0),
+    ]
+    h = min(len(lines) + 2, c.h - 2)
+    w = min(max((len(t) for t, _ in lines), default=40) + 6, c.w - 4)
+    y0 = max(1, (c.h - h) // 2)
+    x0 = max(1, (c.w - w) // 2)
+    c.box(y0, x0, h, w, "Help", border_attr=colors.border, title_attr=colors.title)
+    for i, (text, attr) in enumerate(lines[: h - 2]):
+        c.put(y0 + 1 + i, x0 + 2, fit_text(text, w - 4), attr)
+
+
+def draw_screen(stdscr, colors, state):
+    try:
+        stdscr.erase()
+    except curses.error:
+        pass
+    c = Canvas(stdscr)
+    if c.h < 28 or c.w < 100:
+        c.put(0, 0, f"MC888 Router TUI needs at least 100x28 (current {c.w}x{c.h})", colors.warn)
+        c.put(2, 0, "Resize the terminal, or press q to quit.", colors.dim)
+        stdscr.refresh()
+        return c.h, c.w
+    draw_header(c, colors, state)
+    if state.tab == 0:
+        draw_overview(c, colors, state)
+    elif state.tab == 1:
+        draw_bands(c, colors, state)
+    else:
+        draw_towers(c, colors, state)
+    draw_footer(c, colors, state)
+    try:
+        stdscr.refresh()
+    except curses.error:
+        pass
+    return c.h, c.w
+
+
+def draw_dialog(c, colors, title, lines, width, footer_lines=None):
+    footer_lines = footer_lines or []
+    inner_w = width - 4
+    wrapped = []
+    for text, attr in lines:
+        for part in wrap_text(text, inner_w):
+            wrapped.append((part, attr))
+    max_body = max(1, c.h - 4 - len(footer_lines) - 2)
+    wrapped = wrapped[:max_body]
+    height = len(wrapped) + len(footer_lines) + 2
+    height = min(max(height, 4), c.h - 2)
+    y0 = max(1, (c.h - height) // 2)
+    x0 = max(1, (c.w - width) // 2)
+    for yy in range(y0, y0 + height):
+        c.fill(yy, x0, width, 0)
+    c.box(y0, x0, height, width, title, border_attr=colors.border, title_attr=colors.title)
+    inner_x = x0 + 2
+    body_rows = max(0, height - 2 - len(footer_lines))
+    row = y0 + 1
+    for part, attr in wrapped[:body_rows]:
+        c.put(row, inner_x, fit_text(part, inner_w), attr)
+        row += 1
+    if footer_lines:
+        start = y0 + 1 + body_rows
+        for i, (text, attr) in enumerate(footer_lines):
+            if start + i >= y0 + height - 1:
+                break
+            c.put(start + i, inner_x, fit_text(text, inner_w), attr)
+
+
+def modal_confirm(stdscr, colors, state, title, lines):
+    draw_screen(stdscr, colors, state)
+    c = Canvas(stdscr)
+    styled = [(line, 0) for line in lines]
+    width = min(max(56, max((len(x) for x in lines), default=40) + 4), c.w - 6)
+    footer = [("", 0), ("[Y] Confirm      [N / Esc] Cancel", colors.title)]
+    draw_dialog(c, colors, title, styled, width, footer)
+    stdscr.refresh()
+    while True:
+        try:
+            ch = stdscr.getch()
+        except KeyboardInterrupt:
+            return False
+        if ch in (ord("y"), ord("Y")):
+            return True
+        if ch in (ord("n"), ord("N"), 27, 10, 13):
+            return False
+
+
+def modal_message(stdscr, colors, state, title, lines):
+    draw_screen(stdscr, colors, state)
+    c = Canvas(stdscr)
+    styled = [(line, 0) for line in lines]
+    width = min(max(56, max((len(x) for x in lines), default=40) + 4), c.w - 6)
+    footer = [("", 0), ("Press any key to close", colors.title)]
+    draw_dialog(c, colors, title, styled, width, footer)
+    stdscr.refresh()
+    stdscr.timeout(-1)
+    try:
+        stdscr.getch()
+    finally:
+        stdscr.timeout(200)
+
+
+def modal_input(stdscr, colors, state, title, prompt, masked=False, default=""):
+    draw_screen(stdscr, colors, state)
+    c = Canvas(stdscr)
+    width = min(max(56, len(prompt) + 8), c.w - 6)
+    height = 5
+    y0 = max(1, (c.h - height) // 2)
+    x0 = max(1, (c.w - width) // 2)
+    text = list(default)
+    try:
+        curses.curs_set(1)
+    except curses.error:
+        pass
+    stdscr.timeout(-1)
+    try:
+        while True:
+            draw_screen(stdscr, colors, state)
+            c = Canvas(stdscr)
+            # Prompt row + input row + footer hint; keep exact geometry.
+            for yy in range(y0, y0 + height):
+                c.fill(yy, x0, width, 0)
+            c.box(y0, x0, height, width, title, border_attr=colors.border, title_attr=colors.title)
+            c.put(y0 + 1, x0 + 2, fit_text(prompt, width - 4), colors.dim)
+            hint_y = y0 + height - 2
+            c.put(hint_y, x0 + 2, fit_text("[Enter] Save      [Esc] Cancel", width - 4), colors.title)
+            display = ("*" * len(text)) if masked else "".join(text)
+            field_x = x0 + 2
+            field_y = y0 + 2
+            c.put(field_y, field_x, fit_text(display, width - 4), colors.bold)
+            try:
+                stdscr.move(field_y, min(field_x + len(display), c.w - 2))
+            except curses.error:
+                pass
+            stdscr.refresh()
+            try:
+                ch = stdscr.getch()
+            except KeyboardInterrupt:
+                return None
+            if ch == 27:
+                return None
+            if ch in (10, 13):
+                return "".join(text).strip()
+            if ch in (curses.KEY_BACKSPACE, 127, 8):
+                if text:
+                    text.pop()
+                continue
+            if ch == curses.KEY_DC:
+                text.clear()
+                continue
+            if 32 <= ch < 127 and len(text) < 128:
+                text.append(chr(ch))
+    finally:
+        try:
+            curses.curs_set(0)
+        except curses.error:
+            pass
+        stdscr.timeout(200)
+
+
+def handle_event(state, event, client):
+    kind, ev, data = event
+    if ev == "fatal":
+        state.set_message(f"{kind} error: {data}", "bad", 10.0)
+        if state.busy == kind:
+            state.busy = ""
+            state.busy_progress = ""
+        return
+    if kind == "monitor":
+        state.monitor_pending = False
+        if ev == "state":
+            st = data["status"]
+            state.connected = True
+            state.login_failed = False
+            state.status = st
+            state.last_update = data.get("at", time.time())
+            state.ping_wan = data.get("ping_wan") or {}
+            state.ping_lan = data.get("ping_lan") or {}
+            if state.ping_wan.get("recv", 0) > 0 and state.ping_wan.get("avg_ms") is not None:
+                state.ping_history.append(float(state.ping_wan["avg_ms"]))
+            if state.ping_lan.get("recv", 0) > 0 and state.ping_lan.get("avg_ms") is not None:
+                state.lan_history.append(float(state.ping_lan["avg_ms"]))
+            update_neighbors(state, st)
+        elif ev == "auth_error":
+            state.connected = False
+            state.login_failed = True
+            state.set_message(f"Login failed: {data} - press L on Overview to re-enter password", "bad", 30.0)
+        elif ev == "error":
+            state.connected = False
+            state.set_message(f"Router: {data}", "warn", 5.0)
+        return
+    if ev == "status_snapshot" and isinstance(data, dict):
+        state.status = data
+        state.last_update = time.time()
+        update_neighbors(state, data)
+        return
+    if kind == "speed":
+        if ev == "progress":
+            state.busy_progress = str(data)
+        elif ev == "result":
+            state.last_speed = data
+            state.set_message(
+                f"Speed test done: ping {fmt_num((data.get('ping') or {}).get('avg_ms'), ' ms')} | "
+                f"down {data.get('download_mbps')} Mbps | up {data.get('upload_mbps')} Mbps | "
+                f"FHD {'OK' if data.get('fhd_ok') else 'LOW'}",
+                "good",
+                10.0,
+            )
+        elif ev == "error":
+            state.set_message(f"Speed test error: {data}", "bad", 10.0)
+        elif ev == "done":
+            state.busy = ""
+            state.busy_progress = ""
+        return
+    if kind == "bands":
+        if ev == "progress":
+            state.busy_progress = str(data)
+        elif ev == "result" and isinstance(data, dict):
+            state.band_results[result_label(data)] = data
+            state.busy_progress = f"Recorded {result_label(data)}"
+        elif ev == "done":
+            state.busy = ""
+            state.busy_progress = ""
+            if isinstance(data, dict):
+                if data.get("preset"):
+                    state.active_preset = data["preset"]
+                state.set_message(
+                    data.get("message", "Band operation finished"),
+                    "good" if data.get("ok") else "bad",
+                    20.0 if data.get("preset") else 12.0,
+                )
+        elif ev == "error":
+            state.set_message(f"Band error: {data}", "bad", 12.0)
+        return
+    if kind == "cells":
+        if ev == "progress":
+            state.busy_progress = str(data)
+        elif ev == "result" and isinstance(data, dict):
+            key = (int(data.get("earfcn", 0)), int(data.get("pci", -1)))
+            state.cell_results[key] = data
+        elif ev == "done":
+            state.busy = ""
+            state.busy_progress = ""
+            if isinstance(data, dict):
+                state.set_message(
+                    data.get("message", "Tower operation finished"),
+                    "good" if data.get("ok") else "bad",
+                    14.0,
+                )
+        elif ev == "error":
+            state.set_message(f"Tower error: {data}", "bad", 12.0)
+        return
+    if kind == "towers":
+        if ev == "progress":
+            state.busy_progress = str(data)
+        elif ev == "done":
+            state.busy = ""
+            state.busy_progress = ""
+            if isinstance(data, dict):
+                state.set_message(
+                    data.get("message", "Tower scan finished"),
+                    "good" if data.get("ok") else "bad",
+                    8.0,
+                )
+        elif ev == "error":
+            state.busy = ""
+            state.busy_progress = ""
+            state.set_message(f"Tower scan error: {data}", "bad", 10.0)
+        return
+
+
+def start_operation(state, worker, kind, fn, label):
+    if state.busy:
+        state.set_message("Busy - wait for the current operation to finish.", "warn", 4.0)
+        return False
+    state.busy = kind
+    state.busy_progress = label
+    state.message = ""
+    worker.submit(kind, fn)
+    return True
+
+
+def start_preset(stdscr, colors, state, client, worker, preset):
+    meta = PRESETS[preset]
+    ids = sorted(state.selected_bands)
+    defaulted = not ids
+    if defaulted:
+        ids = list(COMMON_BAND_IDS)
+    label = "+".join(f"B{b}" for b in ids)
+    plural = "s" if len(ids) != 1 else ""
+    lines = [
+        f"{meta['name']}: test {len(ids)} band{plural} ({label}) and auto-apply the best for {meta['goal']}.",
+        (
+            f"No bands selected - using common LTE set {label}. "
+            if defaulted
+            else f"Using your selected bands: {label}. "
+        )
+        + "Space-select bands first to change the test set.",
+        "Winner rule: " + meta["apply_note"] + ".",
+        "Internet drops briefly while switching; previous config is restored if no band works.",
+        "Tower lock is kept only if the winning band matches it; otherwise cleared.",
+    ]
+    if not modal_confirm(stdscr, colors, state, f"Preset - {meta['name']}", lines):
+        return
+    state.selected_bands = set(ids)
+    state.active_preset = preset
+
+    def fn(emit, bands_for_test=ids, preset_name=preset):
+        task_band_scan(client, emit, "singles", bands_for_test, preset=preset_name)
+
+    start_operation(state, worker, "bands", fn, f"{meta['name']}: testing {label}...")
+
+
+def sync_band_cursor_to_active(state):
+    if state.band_cursor_touched:
+        return
+    band = current_lte_band(state.status or {})
+    if band is None:
+        return
+    for idx, b in enumerate(BANDS):
+        if b.band == band:
+            state.band_cursor = idx
+            return
+
+
+def handle_key(stdscr, colors, state, client, worker, ch):
+    if state.busy:
+        if ch in (ord("q"), ord("Q")):
+            state.set_message("Operation in progress - wait before quitting.", "warn", 4.0)
+        elif ch not in (ord("?"),):
+            state.set_message("Busy - wait for the current router operation.", "warn", 3.0)
+        return True
+    if ch == ord("?"):
+        draw_screen(stdscr, colors, state)
+        c = Canvas(stdscr)
+        draw_help(c, colors)
+        stdscr.timeout(-1)
+        try:
+            stdscr.getch()
+        finally:
+            stdscr.timeout(200)
+        return True
+    if ch in (ord("q"), ord("Q")):
+        return False
+    if ch == curses.KEY_RESIZE:
+        return True
+    if ch in (ord("1"), ord("2"), ord("3")):
+        state.tab = int(chr(ch)) - 1
+        if state.tab == 1:
+            sync_band_cursor_to_active(state)
+        return True
+    if ch == 9:
+        state.tab = (state.tab + 1) % 3
+        if state.tab == 1:
+            sync_band_cursor_to_active(state)
+        return True
+    if ch == curses.KEY_BTAB:
+        state.tab = (state.tab - 1) % 3
+        if state.tab == 1:
+            sync_band_cursor_to_active(state)
+        return True
+    if state.tab == 0:
+        if ch in (ord("L"), ord("l")):
+            pw = modal_input(
+                stdscr,
+                colors,
+                state,
+                "Router Login",
+                "Router admin password (same as developer password):",
+                masked=True,
+            )
+            if pw:
+                state.password = pw
+                client.password = pw
+                state.login_failed = False
+                client.reset_session()
+                state.set_message("Password updated - logging in...", "info", 5.0)
+                state.connected = False
+        elif ch in (ord("s"), ord("S")):
+            start_operation(
+                state,
+                worker,
+                "speed",
+                lambda emit: task_speedtest(client, emit),
+                "Starting full speed test...",
+            )
+        return True
+    if state.tab == 1:
+        bands = BANDS
+        if ch in (curses.KEY_UP, ord("k")):
+            state.band_cursor = (state.band_cursor - 1) % len(bands)
+            state.band_cursor_touched = True
+        elif ch in (curses.KEY_DOWN, ord("j")):
+            state.band_cursor = (state.band_cursor + 1) % len(bands)
+            state.band_cursor_touched = True
+        elif ch == 32:
+            bid = bands[state.band_cursor].band
+            if bid in state.selected_bands:
+                state.selected_bands.remove(bid)
+            else:
+                state.selected_bands.add(bid)
+        elif ch in (ord("c"), ord("C")):
+            state.selected_bands = set(COMMON_BAND_IDS)
+            state.set_message("Selected common LTE bands: B1 B3 B7 B8 B28", "info", 4.0)
+        elif ch in (ord("a"), ord("A")):
+            state.selected_bands = {b.band for b in bands}
+            state.set_message("Selected all supported LTE bands", "info", 4.0)
+        elif ch in (ord("n"), ord("N")):
+            state.selected_bands.clear()
+        elif ch in (ord("p"), ord("P"), ord("d"), ord("D"), ord("s"), ord("S")):
+            if ch in (ord("p"), ord("P")):
+                preset = "ping"
+            elif ch in (ord("d"), ord("D")):
+                preset = "download"
+            else:
+                preset = "streaming"
+            start_preset(stdscr, colors, state, client, worker, preset)
+        elif ch in (ord("t"), ord("T")):
+            ids = sorted(state.selected_bands)
+            if not ids:
+                ids = [bands[state.band_cursor].band]
+                state.selected_bands.add(ids[0])
+            mode = "combo" if ch == ord("T") else "singles"
+            if mode == "combo" and len(ids) == 1:
+                mode = "singles"
+            label = "+".join(f"B{b}" for b in ids)
+            if mode == "singles" and len(ids) > 1:
+                msg = f"Test {len(ids)} bands individually ({label})? Band lock changes temporarily; config is restored."
+            elif mode == "combo":
+                msg = f"Test combo {label} as one carrier-aggregation band lock? Previous config is restored."
+            else:
+                msg = f"Test {label}? Band lock changes temporarily; previous config is restored."
+            lines = [
+                msg,
+                "Internet may drop briefly while bands are tested; LAN/WiFi to router stays up.",
+                "Estimated time: up to ~1-2 minutes per band (fast when signal exists).",
+            ]
+            if modal_confirm(stdscr, colors, state, "Run Band Test", lines):
+                if mode == "combo":
+                    fn = lambda emit, b=ids: task_band_scan(client, emit, "combo", b)
+                else:
+                    fn = lambda emit, b=ids: task_band_scan(client, emit, "singles", b)
+                start_operation(state, worker, "bands", fn, f"Preparing band test for {label}...")
+        elif ch in (10, 13):
+            ids = sorted(state.selected_bands)
+            if not ids:
+                state.set_message("Select band(s) with Space first (C = common bands).", "warn", 4.0)
+                return True
+            mask = mask_for_bands(ids)
+            label = "+".join(f"B{b}" for b in ids)
+            lines = [
+                f"Apply LTE band lock: {label} ({hex_mask(mask)})?",
+                "This changes the router band lock immediately.",
+                "If it does not connect, previous band lock is restored automatically.",
+            ]
+            if modal_confirm(stdscr, colors, state, "Apply Band Lock", lines):
+                start_operation(
+                    state,
+                    worker,
+                    "bands",
+                    lambda emit, m=mask: task_apply_bands(client, emit, m),
+                    f"Applying band lock {label}...",
+                )
+        elif ch in (ord("b"), ord("B")):
+            rank_mode = state.active_preset or "balanced"
+            ranked = rank_results(state.band_results, rank_mode)
+            if not ranked:
+                state.set_message("No results yet - press P, D, S, or t to test first.", "warn", 4.0)
+                return True
+            best = ranked[0]
+            if not best.get("available"):
+                state.set_message("Top result is unavailable; choose another result.", "warn", 4.0)
+                return True
+            label = result_label(best)
+            mode_label = RANKING_LABELS.get(rank_mode, "Balanced")
+            metric = best_metric_text(best, rank_mode)
+            lines = [
+                f"Apply best for {mode_label}: {label} ({metric})?",
+                "Ranking: " + RANKING_CRITERIA.get(rank_mode, RANKING_CRITERIA["balanced"]),
+                "Previous band lock is restored automatically if it fails to connect.",
+            ]
+            if modal_confirm(stdscr, colors, state, f"Apply Best - {mode_label}", lines):
+                start_operation(
+                    state,
+                    worker,
+                    "bands",
+                    lambda emit, m=best["mask"], lbl=label: task_apply_bands(client, emit, m),
+                    f"Applying best band {label}...",
+                )
+        elif ch in (ord("u"), ord("U")):
+            if modal_confirm(
+                stdscr,
+                colors,
+                state,
+                "Unlock Band Lock",
+                ["Unlock LTE band lock (apply all LTE bands)?"],
+            ):
+                start_operation(
+                    state,
+                    worker,
+                    "bands",
+                    lambda emit: task_apply_bands(client, emit, ALL_LTE_MASK),
+                    "Applying all LTE bands...",
+                )
+        return True
+    cells = sorted_neighbors(state)
+    if ch in (curses.KEY_UP, ord("k")):
+        if cells:
+            state.tower_cursor = (state.tower_cursor - 1) % len(cells)
+    elif ch in (curses.KEY_DOWN, ord("j")):
+        if cells:
+            state.tower_cursor = (state.tower_cursor + 1) % len(cells)
+    elif ch in (ord("r"), ord("R")):
+        start_operation(
+            state,
+            worker,
+            "towers",
+            lambda emit: task_bts_scan(client, emit, 18.0, 2.0),
+            "Scanning nearby towers (18s)...",
+        )
+    elif ch in (ord("m"), ord("M")):
+        pci_s = modal_input(stdscr, colors, state, "Manual Cell Lock", "PCI decimal (0-503):")
+        if not pci_s:
+            return True
+        earfcn_s = modal_input(
+            stdscr, colors, state, "Manual Cell Lock", "EARFCN decimal (e.g. 9310 for B28):"
+        )
+        if not earfcn_s:
+            return True
+        pci = to_int(pci_s)
+        earfcn = to_int(earfcn_s)
+        if pci is None or earfcn is None or not (0 <= pci <= 503) or earfcn < 0 or earfcn > 68935:
+            modal_message(
+                stdscr,
+                colors,
+                state,
+                "Invalid Input",
+                ["PCI must be 0-503 and EARFCN 0-68935."],
+            )
+            return True
+        band = band_for_earfcn(earfcn)
+        lines = [
+            f"Lock cell PCI {pci} / EARFCN {earfcn}" + (f" (LTE B{band})" if band else " (unknown band)"),
+            "Router will reboot (~30-60s); previous config is restored if it fails to connect.",
+        ]
+        if modal_confirm(stdscr, colors, state, "Lock Cell Tower", lines):
+            start_operation(
+                state,
+                worker,
+                "cells",
+                lambda emit, p=pci, e=earfcn: task_apply_cell(client, emit, p, e),
+                f"Locking cell PCI {pci} / EARFCN {earfcn}...",
+            )
+    elif ch in (ord("u"), ord("U")):
+        if modal_confirm(
+            stdscr,
+            colors,
+            state,
+            "Unlock Cell Lock",
+            ["Unlock the LTE cell/tower lock? Router will reboot to clear it."],
+        ):
+            start_operation(
+                state,
+                worker,
+                "cells",
+                lambda emit: task_unlock_cell(client, emit),
+                "Unlocking cell lock...",
+            )
+    elif not cells:
+        return True
+    elif ch in (10, 13):
+        cell = cells[state.tower_cursor]
+        pci, earfcn = cell["pci"], cell["earfcn"]
+        lines = [
+            f"Lock to tower PCI {pci} / EARFCN {earfcn}" + (f" (LTE B{cell['band']})" if cell.get("band") else ""),
+            "Router will reboot (~30-60s) to apply the cell lock.",
+            "All devices lose internet briefly; previous config is restored if it fails to connect.",
+        ]
+        if modal_confirm(stdscr, colors, state, "Lock Tower", lines):
+            start_operation(
+                state,
+                worker,
+                "cells",
+                lambda emit, p=pci, e=earfcn: task_apply_cell(client, emit, p, e),
+                f"Locking tower PCI {pci} / EARFCN {earfcn}...",
+            )
+    elif ch in (ord("t"), ord("T")):
+        cell = cells[state.tower_cursor]
+        pci, earfcn = cell["pci"], cell["earfcn"]
+        lines = [
+            f"Test tower PCI {pci} / EARFCN {earfcn}" + (f" (LTE B{cell['band']})" if cell.get("band") else "") + "?",
+            "Locks cell, reboots, measures ping/download/upload, and restores previous config.",
+            "Uses TWO reboots (~2 minutes); internet is interrupted during the test.",
+        ]
+        if modal_confirm(stdscr, colors, state, "Test Tower", lines):
+            start_operation(
+                state,
+                worker,
+                "cells",
+                lambda emit, p=pci, e=earfcn: task_test_cell(client, emit, p, e),
+                f"Testing tower PCI {pci} / EARFCN {earfcn}...",
+            )
+    return True
+
+
+def load_password():
+    env = os.environ.get("MC888_PASSWORD")
+    if env and env.strip():
+        return env.strip()
+    try:
+        if PASSWORD_FILE.is_file():
+            text = PASSWORD_FILE.read_text().strip()
+            if text:
+                return text
+    except OSError:
+        pass
+    return None
+
+
+def main(stdscr):
+    try:
+        curses.curs_set(0)
+    except curses.error:
+        pass
+    try:
+        stdscr.keypad(True)
+    except curses.error:
+        pass
+    stdscr.timeout(200)
+    colors = Palette()
+    state = AppState()
+    events = queue.Queue()
+    worker = Worker(events)
+    password = load_password()
+    state.password = password or ""
+    client = RouterClient(HOST, state.password)
+    if not password:
+        draw_screen(stdscr, colors, state)
+        pw = modal_input(
+            stdscr,
+            colors,
+            state,
+            "Router Login",
+            f"Router admin password for {HOST}:",
+            masked=True,
+        )
+        if not pw:
+            return
+        state.password = pw
+        client.password = pw
+    next_poll = 0.0
+    while True:
+        try:
+            while True:
+                ev = events.get_nowait()
+                handle_event(state, ev, client)
+        except queue.Empty:
+            pass
+        now = time.time()
+        if (
+            not state.busy
+            and not state.monitor_pending
+            and not state.login_failed
+            and now >= next_poll
+        ):
+            state.monitor_pending = True
+            state.last_monitor_launch = now
+            worker.submit("monitor", lambda emit: task_monitor(client, emit))
+        draw_screen(stdscr, colors, state)
+        try:
+            ch = stdscr.getch()
+        except KeyboardInterrupt:
+            continue
+        if ch == -1:
+            continue
+        keep_going = handle_key(stdscr, colors, state, client, worker, ch)
+        if not keep_going:
+            break
+
+
+if __name__ == "__main__":
+    try:
+        curses.wrapper(main)
+    except KeyboardInterrupt:
+        pass

@@ -16,3 +16,4 @@ python3 tests/desktop-compress.py
 python3 scripts/desktop/niri-output-save --self-test
 bash scripts/desktop/ytmp3 --self-test
 python3 scripts/desktop/ytmp3-names --self-test
+python3 tests/mc888-tui.py
