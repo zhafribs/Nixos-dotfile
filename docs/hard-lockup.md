@@ -51,6 +51,7 @@ Evidence pack (current machine): `~/repair-evidence-20261227/`
 | 2026-12-28 | Set `intel_idle.max_cstate=5` (same exposed states as 9, through `C10`) for the C-state probe; ran 18:03–20:37 (~2 h 34 min) including a 10-min-idle → 1-s ~60 W burst with no freeze. Separately, black-screen suspend on explicit Memory Fast Boot modes was fixed by BIOS Memory Fast Boot = Auto. |
 | 2026-12-29 08:41:37 | Hard freeze on `max_cstate=5` (boot began 07:41:10); journal stops abruptly. Next boot logged a BERT error record. |
 | 2026-12-29 19:11:29 | Hard freeze on `max_cstate=4` (boot began 17:43:06, ~1 h 28 min); journal stops abruptly. Next boot logged a BERT error record. |
+| 2026-12-29 20:11:23 | Hard freeze on `max_cstate=3` (boot began 19:36:48, ~34 min); journal stops abruptly. Next boot logged a BERT error record. |
 
 ## Firmware crash logs (strongest evidence)
 
@@ -131,25 +132,26 @@ should return.
 
 ```nix
 boot.kernelParams = [
-  "intel_idle.max_cstate=3"
+  "intel_idle.max_cstate=2"
 ];
 ```
 
-This allows `POLL`, `C1E`, and `C6`; `C8` and `C10` are blocked.
+This allows `POLL` and `C1E`; `C6`, `C8`, and `C10` are blocked.
 `max_cstate=9` and `max_cstate=5` (which expose C10) froze: 9 at 16:58 on
 2026-12-28, and 5 on the morning of 2026-12-29. `max_cstate=4` (which adds `C8`)
-froze on 2026-12-29 at 19:11. `max_cstate=1` was stable for 15 h 41 min. NVMe
-APST is at the kernel default (`default_ps_max_latency_us=100000`).
-Rebuild/activate and reboot are required for `max_cstate=3` to take effect.
-Keep BIOS **Memory Fast Boot = Auto** so suspend/resume works.
+froze at 19:11, and `max_cstate=3` (which adds `C6`) froze at 20:11 on
+2026-12-29. `max_cstate=1` was stable for 15 h 41 min. NVMe APST is at the
+kernel default (`default_ps_max_latency_us=100000`). Rebuild/activate and reboot
+are required for `max_cstate=2` to take effect. Keep BIOS **Memory Fast Boot =
+Auto** so suspend/resume works.
 
 ## Open questions / next steps
 
-1. Observe with `max_cstate=3` (`C8`/`C10` blocked) + default NVMe APST for
+1. Observe with `max_cstate=2` (`C6`/`C8`/`C10` blocked) + default NVMe APST for
    several days including idle nights. If a freeze returns, capture the new BERT
    before changing anything.
-2. If stepping down (`max_cstate=2`, then `1`) prevents freezes, that points to
-   the CPU/platform idle path (CPU, board VRM/socket, or PSU); use the
+2. If stepping down to `max_cstate=1` prevents freezes, that points to the
+   CPU/platform idle path (CPU, board VRM/socket, or PSU); use the
    least-restrictive stable value temporarily.
 3. Repair shop order: known-good PSU → inspect/reseat CPU & LGA1700 socket pins
    + paste → known-good CPU → motherboard. Bring
