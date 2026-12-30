@@ -158,8 +158,22 @@ in {
         "zumik3-del/opencode-go-usage",
     ]
 
-    # Expose only the curated interactive plugin copies, not the full
-    # official/community catalogs. Plugin versions follow flake.lock:
+    # Browse and install extra plugins from the upstream Git catalogs.
+    # The local source is last so the 8 curated Nix-managed copies override
+    # catalog copies with the same plugin IDs.
+    [[plugins.source]]
+    name = "official"
+    kind = "git"
+    location = "https://github.com/noctalia-dev/official-plugins"
+    enabled = true
+
+    [[plugins.source]]
+    name = "community"
+    kind = "git"
+    location = "https://github.com/noctalia-dev/community-plugins"
+    enabled = true
+
+    # Pinned Noctalia plugins with local patches. Versions follow flake.lock:
     # `nix flake update` plus a rebuild updates them; activation mirrors them
     # into the data dir so Noctalia watches those copies instead of /nix/store.
     [[plugins.source]]
