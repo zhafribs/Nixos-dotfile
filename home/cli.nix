@@ -273,6 +273,10 @@ in {
       export PATH="${pkgs.lib.makeBinPath [pkgs.curl pkgs.iputils]}:$PATH"
       exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/system/mc888-tui "$@"
     '')
+    (pkgs.writeShellScriptBin "aw1000-tui" ''
+      export PATH="${pkgs.lib.makeBinPath [pkgs.curl pkgs.iputils]}:$PATH"
+      exec ${pkgs.python3}/bin/python3 ${config.home.homeDirectory}/nixos-btw/scripts/system/aw1000-tui "$@"
+    '')
     (wrapScript "ytmp3" ../scripts/desktop/ytmp3 [
       pkgs.yt-dlp
       pkgs.ffmpeg

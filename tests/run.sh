@@ -18,3 +18,4 @@ bash scripts/desktop/ytmp3 --self-test
 python3 scripts/desktop/ytmp3-names --self-test
 python3 scripts/system/proton-sync-clean-lock --self-test
 python3 tests/mc888-tui.py
+python3 tests/aw1000-tui.py
