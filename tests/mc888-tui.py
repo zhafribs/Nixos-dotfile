@@ -232,6 +232,54 @@ class ScoringAndStateTests(unittest.TestCase):
         lossy = {"available": True, "score": 60, "ping": {"avg_ms": 40, "loss_pct": 10, "recv": 7}, "download_mbps": 50, "upload_mbps": 10}
         self.assertEqual(m.rank_results({"clean": clean, "lossy": lossy}, "ping")[0]["ping"]["loss_pct"], 0)
 
+    def test_adaptive_download_escalates_and_caps(self):
+        calls = []
+        speeds = {5_000_000: 20.0, 20_000_000: 60.0, 60_000_000: 60.0}
+
+        def fake_download(nbytes, timeout=15):
+            calls.append(nbytes)
+            return {
+                "bytes": nbytes,
+                "time_s": 4.0,
+                "mbps": speeds.get(nbytes, 60.0),
+                "exit": 0,
+                "http": 200,
+            }
+
+        with patch.object(m, "measure_download", fake_download):
+            res = m.adaptive_download(
+                5_000_000, 100_000_000, fast_mbps=8.0, target_seconds=8.0
+            )
+        self.assertEqual(calls, [5_000_000, 20_000_000, 60_000_000])
+        self.assertEqual(res["requested_bytes"], 60_000_000)
+        self.assertEqual(res["mbps"], 60.0)
+        self.assertEqual(len(res["stages"]), 3)
+
+        calls.clear()
+
+        def very_fast_download(nbytes, timeout=15):
+            calls.append(nbytes)
+            return {"bytes": nbytes, "time_s": 1.0, "mbps": 200.0, "exit": 0, "http": 200}
+
+        with patch.object(m, "measure_download", very_fast_download):
+            res = m.adaptive_download(
+                5_000_000, 100_000_000, fast_mbps=8.0, target_seconds=8.0
+            )
+        self.assertEqual(calls, [5_000_000, 100_000_000])
+        self.assertEqual(res["requested_bytes"], 100_000_000)
+
+        calls.clear()
+
+        def slow_download(nbytes, timeout=15):
+            calls.append(nbytes)
+            return {"bytes": nbytes, "time_s": 10.0, "mbps": 4.0, "exit": 0, "http": 200}
+
+        with patch.object(m, "measure_download", slow_download):
+            res = m.adaptive_download(5_000_000, 100_000_000)
+        self.assertEqual(calls, [5_000_000])
+        self.assertEqual(res["requested_bytes"], 5_000_000)
+        self.assertEqual(len(res["stages"]), 1)
+
     def test_sparkline_and_fmt(self):
         self.assertEqual(m.fmt_num(None, " ms"), "--")
         self.assertEqual(m.fmt_num(34.56, " ms", 1), "34.6 ms")
@@ -285,7 +333,7 @@ class FakeRouter(m.RouterClient):
             cmd = str(cmds)
         self.calls.append(("GET", cmd, None))
         if cmd == "LD":
-            return {"LD": "LDTOKEN"}
+            return {"LD": "L" * 64}
         if cmd == "RD":
             return {"RD": "RDTOKEN"}
         if "wa_inner_version" in cmd:
@@ -310,7 +358,7 @@ class ClientProtocolTests(unittest.TestCase):
         login_call = next(
             p for _, _, p in c.calls if p and p.get("goformId") == "LOGIN"
         )
-        expected = m.sha256_upper(m.sha256_upper("secret") + "LDTOKEN")
+        expected = m.sha256_upper(m.sha256_upper("secret") + "L" * 64)
         self.assertEqual(login_call["password"], expected)
         dev_call = next(
             p for _, _, p in c.calls if p and p.get("goformId") == "DEVELOPER_OPTION_LOGIN"
@@ -318,7 +366,7 @@ class ClientProtocolTests(unittest.TestCase):
         expected_ad = m.sha256_upper(m.sha256_upper("INNER" + "CRV") + "RDTOKEN")
         self.assertEqual(dev_call["AD"], expected_ad)
         self.assertEqual(
-            dev_call["password"], m.sha256_upper(m.sha256_upper("secret") + "LDTOKEN")
+            dev_call["password"], m.sha256_upper(m.sha256_upper("secret") + "L" * 64)
         )
 
     def test_network_mode_labels_and_api(self):
@@ -524,7 +572,7 @@ class PresetTaskTests(unittest.TestCase):
         self.assertIn("previous tower lock cleared", done["message"])
         self.assertEqual(fake.mask, 0x4)
         self.assertEqual((fake.cell_pci, fake.cell_earfcn), ("", ""))
-        self.assertEqual(fake.reboots, 0)
+        self.assertEqual(fake.reboots, 1)  # unlock reboot before band tests
 
 
 if __name__ == "__main__":

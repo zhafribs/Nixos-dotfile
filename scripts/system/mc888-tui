@@ -739,7 +739,9 @@ class RouterClient:
             pre = self.raw_get(["Language", "cr_version", "wa_inner_version"])
             self.wa_inner = str(pre.get("wa_inner_version", "") or "")
             self.cr_version = str(pre.get("cr_version", "") or "")
-            ld = str(self.raw_get("LD").get("LD", "") or "")
+            ld = str(self.raw_get("LD").get("LD", "") or "").strip()
+            if len(ld) < 32:
+                raise RouterError("router login not ready (token missing)")
             password_hash = sha256_upper(sha256_upper(self.password) + ld)
             res = self._json_request(
                 "POST",
@@ -1014,6 +1016,68 @@ def measure_upload(nbytes, timeout=15):
     return res
 
 
+def adaptive_download(
+    initial_bytes=5_000_000,
+    max_bytes=100_000_000,
+    fast_mbps=8.0,
+    target_seconds=8.0,
+    first_timeout=30,
+    stage_timeout=60,
+    progress=None,
+):
+    """Download an initial sample, then escalate sizes while the link is fast.
+
+    Each step targets roughly target_seconds of transfer, rounded up to the next
+    5 MB and capped at max_bytes. A short transfer alone under-reports fast
+    links because TCP slow start and TLS setup dominate.
+    """
+    stages = []
+    current_size = int(initial_bytes)
+    chosen = None
+    first = True
+    while True:
+        timeout = first_timeout if first else stage_timeout
+        if progress:
+            progress(
+                f"Downloading {current_size / 1e6:g} MB"
+                + ("..." if first else " (larger stage)...")
+            )
+        result = measure_download(current_size, timeout=timeout)
+        first = False
+        complete = int(result.get("bytes") or 0) >= current_size
+        stage = {
+            "requested_bytes": current_size,
+            "bytes": int(result.get("bytes") or 0),
+            "time_s": float(result.get("time_s") or 0.0),
+            "mbps": round(float(result.get("mbps") or 0.0), 2),
+            "exit": result.get("exit"),
+            "http": result.get("http"),
+            "complete": complete,
+        }
+        stages.append(stage)
+        if complete or chosen is None:
+            chosen = dict(result)
+            chosen["requested_bytes"] = current_size
+        if not complete:
+            break
+        speed = float(result.get("mbps") or 0.0)
+        if speed < fast_mbps:
+            break
+        target_bytes = speed * 1e6 / 8.0 * target_seconds
+        next_size = int(math.ceil(target_bytes / 5_000_000.0) * 5_000_000)
+        next_size = min(next_size, int(max_bytes))
+        if next_size <= current_size:
+            break
+        if progress:
+            progress(
+                f"Fast link ({speed:.1f} Mbps) - next stage "
+                f"{next_size / 1e6:g} MB for a stable reading..."
+            )
+        current_size = next_size
+    chosen["stages"] = stages
+    return chosen
+
+
 def snapshot_from_status(client):
     st = client.get_status()
     return {
@@ -1037,31 +1101,70 @@ def snapshot_has_cell_lock(snap):
     return not (pci == "1" and earfcn == "1")
 
 
-def reboot_and_wait(client, progress=None, timeout=160.0):
+def router_uptime(client):
+    try:
+        val = client.raw_get("system_uptime", timeout=4).get("system_uptime")
+        return int(str(val).strip())
+    except Exception:
+        return None
+
+
+def wait_for_internet(client, progress=None, timeout=60.0):
+    start = time.time()
+    last_note = 0.0
+    while time.time() - start < timeout:
+        ping = measure_ping(2, 0.2, deadline=4.0)
+        if ping.get("recv", 0) > 0:
+            return True
+        elapsed = time.time() - start
+        if progress and elapsed - last_note >= 6.0:
+            progress(f"waiting for internet data path... {elapsed:.0f}s")
+            last_note = elapsed
+        time.sleep(2.0)
+    return False
+
+
+def reboot_and_wait(client, progress=None, timeout=220.0):
+    old_uptime = router_uptime(client)
     if progress:
         progress("sending reboot command...")
     try:
         client.reboot()
     except Exception:
         pass
-    time.sleep(4.0)
     start = time.time()
     deadline = start + timeout
     last_note = 0.0
+    saw_down = False
     while time.time() < deadline:
         elapsed = time.time() - start
-        if progress and elapsed - last_note >= 5.0:
-            progress(f"waiting for router to reboot... {elapsed:.0f}s")
+        if progress and elapsed - last_note >= 8.0:
+            progress(f"waiting for router reboot... {elapsed:.0f}s")
             last_note = elapsed
-        if client.probe_index(timeout=2.0):
+        if not client.probe_index(timeout=1.5):
+            saw_down = True
+        elif client.probe_index(timeout=1.5):
             try:
                 client.reset_session()
                 client.login()
-                time.sleep(1.5)
-                if client.probe_index(timeout=2.0):
-                    if progress:
-                        progress("router is back and logged in")
-                    return True
+                st = client.get_status(timeout=5.0)
+                if str(st.get("loginfo", "") or "") == "ok":
+                    up = router_uptime(client)
+                    # A live old session still reports its old uptime; only accept
+                    # a boot whose uptime is consistent with the elapsed time.
+                    new_boot = False
+                    if up is not None:
+                        new_boot = up <= elapsed + 5 and (
+                            old_uptime is None or up < old_uptime + elapsed - 5
+                        )
+                    elif saw_down:
+                        new_boot = True
+                    if new_boot:
+                        time.sleep(1.5)
+                        if client.probe_index(timeout=1.5):
+                            if progress:
+                                progress("router rebooted and logged in")
+                            return True
             except RouterAuthError:
                 raise
             except RouterError:
@@ -1210,6 +1313,9 @@ def restore_snapshot(client, snap, progress=None, force_reboot=False):
         if progress:
             progress("restoring previous band lock...")
     ok, st = check_connected_after_restore(client, progress)
+    if ok:
+        if not wait_for_internet(client, progress=progress, timeout=60.0):
+            return False, st
     return ok, st
 
 
@@ -1279,8 +1385,15 @@ def task_speedtest(client, emit):
     try:
         emit("speed", "progress", "Pinging 1.1.1.1 (15 packets)...")
         ping = measure_ping(15, 0.2, deadline=16.0)
-        emit("speed", "progress", "Downloading 5 MB from Cloudflare...")
-        down = measure_download(5_000_000, timeout=30)
+        down = adaptive_download(
+            initial_bytes=5_000_000,
+            max_bytes=100_000_000,
+            fast_mbps=8.0,
+            target_seconds=8.0,
+            first_timeout=30,
+            stage_timeout=60,
+            progress=lambda m: emit("speed", "progress", m),
+        )
         emit("speed", "progress", "Uploading 2 MB to Cloudflare...")
         up = measure_upload(2_000_000, timeout=30)
         res = {
@@ -1288,6 +1401,8 @@ def task_speedtest(client, emit):
             "download": down,
             "upload": up,
             "download_mbps": round(float(down.get("mbps") or 0.0), 2),
+            "download_size_bytes": int(down.get("requested_bytes") or 0),
+            "download_stages": down.get("stages") or [],
             "upload_mbps": round(float(up.get("mbps") or 0.0), 2),
             "fhd_ok": fhd_ok(float(up.get("mbps") or 0.0)),
             "score": score_measurement(ping, down.get("mbps"), up.get("mbps")),
@@ -1307,11 +1422,24 @@ def task_apply_bands(client, emit, mask):
         emit("bands", "progress", "Reading current config...")
         snap = snapshot_from_status(client)
         client.ensure_session(need_dev=True)
-        emit("bands", "progress", f"Setting band lock to {lock_bands_text(mask)}...")
         cell_was_locked = snapshot_has_cell_lock(snap)
         if cell_was_locked:
-            emit("bands", "progress", "Cell lock active — unlocking it for the band change...")
-            client.unlock_cell()
+            emit(
+                "bands",
+                "progress",
+                "Tower lock active - unlocking with reboot before band change...",
+            )
+            res = client.unlock_cell()
+            if str(res.get("result", "")) != "success":
+                raise RouterError(f"tower unlock rejected: {res}")
+            changed = True
+            reboot_and_wait(client, progress=lambda m: emit("bands", "progress", m))
+            ok_unlock, _ = check_connected_after_restore(
+                client, progress=lambda m: emit("bands", "progress", m), timeout=45.0
+            )
+            if not ok_unlock:
+                raise RouterError("reconnect after tower unlock failed")
+        emit("bands", "progress", f"Setting band lock to {lock_bands_text(mask)}...")
         client.set_bands(mask)
         changed = True
         ok, st, reason = wait_band_connected(
@@ -1322,11 +1450,19 @@ def task_apply_bands(client, emit, mask):
             timeout=35.0,
         )
         if ok:
+            ok = wait_for_internet(
+                client, progress=lambda m: emit("bands", "progress", m), timeout=45.0
+            )
+        if ok:
             emit("bands", "status_snapshot", st)
+            note = " (tower lock cleared)" if cell_was_locked else ""
             emit(
                 "bands",
                 "done",
-                {"ok": True, "message": f"Applied band lock {lock_bands_text(mask)}"},
+                {
+                    "ok": True,
+                    "message": f"Applied band lock {lock_bands_text(mask)}{note}",
+                },
             )
         else:
             emit("bands", "progress", "New band lock did not connect; rolling back...")
@@ -1391,7 +1527,9 @@ def task_apply_network_mode(client, emit, mode_value):
             progress=lambda m: emit("mode", "progress", m),
             progress_prefix=f"Waiting for {label} connection",
         )
-        if ok:
+        if ok and wait_for_internet(
+            client, progress=lambda m: emit("mode", "progress", m), timeout=45.0
+        ):
             emit("mode", "status_snapshot", st)
             emit(
                 "mode",
@@ -1416,6 +1554,10 @@ def task_apply_network_mode(client, emit, mode_value):
                     progress=lambda m: emit("mode", "progress", m),
                     progress_prefix="Waiting for previous mode",
                 )
+                if ok:
+                    ok = wait_for_internet(
+                        client, progress=lambda m: emit("mode", "progress", m), timeout=45.0
+                    )
                 if st:
                     emit("mode", "status_snapshot", st)
                 msg += "; " + (
@@ -1433,8 +1575,20 @@ def task_band_scan(client, emit, mode, band_ids, preset=None):
         snap = snapshot_from_status(client)
         client.ensure_session(need_dev=True)
         if snapshot_has_cell_lock(snap):
-            emit("bands", "progress", "Unlocking cell lock for band testing...")
-        client.unlock_cell()
+            emit(
+                "bands",
+                "progress",
+                "Tower lock active - unlocking with reboot before band tests...",
+            )
+            res = client.unlock_cell()
+            if str(res.get("result", "")) != "success":
+                raise RouterError(f"tower unlock rejected: {res}")
+            reboot_and_wait(client, progress=lambda m: emit("bands", "progress", m))
+            ok_unlock, _ = check_connected_after_restore(
+                client, progress=lambda m: emit("bands", "progress", m), timeout=45.0
+            )
+            if not ok_unlock:
+                raise RouterError("reconnect after tower unlock failed")
         if mode == "combo":
             ids = sorted(set(int(b) for b in band_ids))
             mask = mask_for_bands(ids)
@@ -1468,6 +1622,21 @@ def task_band_scan(client, emit, mode, band_ids, preset=None):
                 emit(
                     "bands",
                     "progress",
+                    f"Testing {label} ({idx}/{total}): waiting for data path...",
+                )
+                if not wait_for_internet(
+                    client,
+                    progress=lambda m, i=idx, n=total: emit(
+                        "bands", "progress", f"({i}/{n}) {m}"
+                    ),
+                    timeout=30.0,
+                ):
+                    ok = False
+                    reason = "no internet data path"
+            if ok:
+                emit(
+                    "bands",
+                    "progress",
                     f"Testing {label} ({idx}/{total}): measuring ping...",
                 )
                 ping = measure_ping(8, 0.2, deadline=10.0)
@@ -1476,7 +1645,20 @@ def task_band_scan(client, emit, mode, band_ids, preset=None):
                     "progress",
                     f"Testing {label} ({idx}/{total}): quick speed test...",
                 )
-                down = measure_download(2_000_000, timeout=12)
+                if preset == "download":
+                    down = adaptive_download(
+                        initial_bytes=2_000_000,
+                        max_bytes=50_000_000,
+                        fast_mbps=8.0,
+                        target_seconds=8.0,
+                        first_timeout=12,
+                        stage_timeout=45,
+                        progress=lambda m, i=idx, n=total, lbl=label: emit(
+                            "bands", "progress", f"Testing {lbl} ({i}/{n}): {m}"
+                        ),
+                    )
+                else:
+                    down = measure_download(2_000_000, timeout=12)
                 up = measure_upload(512_000, timeout=12)
                 rec = make_measurement_record(
                     label, bands, mask, st, ping, down, up, available=True
@@ -1533,6 +1715,11 @@ def task_band_scan(client, emit, mode, band_ids, preset=None):
                 progress=lambda m: emit("bands", "progress", m),
                 timeout=32.0,
             )
+            if ok_best and not wait_for_internet(
+                client, progress=lambda m: emit("bands", "progress", m), timeout=30.0
+            ):
+                ok_best = False
+                reason_best = "no internet data path"
             if not ok_best:
                 emit("bands", "progress", "Winning band did not reconnect; restoring previous config...")
                 restored, rst = restore_snapshot(
@@ -1575,7 +1762,11 @@ def task_band_scan(client, emit, mode, band_ids, preset=None):
                             progress=lambda m: emit("bands", "progress", m),
                             timeout=42.0,
                         )
-                        if not ok_cell:
+                        if not ok_cell or not wait_for_internet(
+                            client,
+                            progress=lambda m: emit("bands", "progress", m),
+                            timeout=30.0,
+                        ):
                             raise RouterError("tower lock did not reconnect")
                         st_best = st_cell
                         lock_note = f" | kept tower lock PCI {snap['cell_pci']}"
@@ -1595,6 +1786,12 @@ def task_band_scan(client, emit, mode, band_ids, preset=None):
                                 progress=lambda m: emit("bands", "progress", m),
                                 timeout=32.0,
                             )
+                            if ok_fb:
+                                ok_fb = wait_for_internet(
+                                    client,
+                                    progress=lambda m: emit("bands", "progress", m),
+                                    timeout=30.0,
+                                )
                         except Exception:
                             ok_fb, st_fb = False, None
                         if ok_fb:
@@ -1704,6 +1901,10 @@ def task_apply_cell(client, emit, pci, earfcn):
             timeout=42.0,
         )
         if ok:
+            ok = wait_for_internet(
+                client, progress=lambda m: emit("cells", "progress", m), timeout=60.0
+            )
+        if ok:
             emit("cells", "status_snapshot", st)
             emit(
                 "cells",
@@ -1717,7 +1918,7 @@ def task_apply_cell(client, emit, pci, earfcn):
                 },
             )
             return
-        emit("cells", "progress", "Cell did not connect; rolling back previous config...")
+        emit("cells", "progress", "Cell did not connect or had no data path; rolling back...")
         restored, rst = restore_snapshot(
             client,
             snap,
@@ -1777,6 +1978,10 @@ def task_unlock_cell(client, emit):
             progress=lambda m: emit("cells", "progress", m),
             timeout=42.0,
         )
+        if ok:
+            ok = wait_for_internet(
+                client, progress=lambda m: emit("cells", "progress", m), timeout=60.0
+            )
         if st:
             emit("cells", "status_snapshot", st)
         emit(
@@ -1822,6 +2027,10 @@ def task_test_cell(client, emit, pci, earfcn):
                 progress=lambda m: emit("cells", "progress", m),
                 timeout=42.0,
             )
+            if ok:
+                ok = wait_for_internet(
+                    client, progress=lambda m: emit("cells", "progress", m), timeout=60.0
+                )
             if not ok:
                 rec = make_measurement_record(
                     label,
@@ -1832,7 +2041,7 @@ def task_test_cell(client, emit, pci, earfcn):
                     None,
                     None,
                     available=False,
-                    note="did not connect",
+                    note="did not connect / no data path",
                 )
                 rec["pci"] = pci
                 rec["earfcn"] = earfcn
@@ -1856,7 +2065,7 @@ def task_test_cell(client, emit, pci, earfcn):
                     {
                         "ok": False,
                         "message": (
-                            f"Cell {pci}/{earfcn} did not connect; test aborted; "
+                            f"Cell {pci}/{earfcn} did not connect or had no data; test aborted; "
                             + (
                                 "previous config restored"
                                 if restored
@@ -2723,7 +2932,11 @@ def draw_speed_panel(c, colors, state, y, x, h, w):
         fhd = sp.get("fhd_ok")
         kv(c, colors, row, ix, iw, "Last test", ts, 0, label_w)
         row += 1
-        kv(c, colors, row, ix, iw, "Download", f"{sp.get('download_mbps', 0):.2f} Mbps", colors.info | curses.A_BOLD, label_w)
+        dl_size = int(sp.get("download_size_bytes") or 0)
+        dl_txt = f"{sp.get('download_mbps', 0):.2f} Mbps"
+        if dl_size:
+            dl_txt += f" ({max(1, round(dl_size / 1e6))} MB)"
+        kv(c, colors, row, ix, iw, "Download", dl_txt, colors.info | curses.A_BOLD, label_w)
         row += 1
         c.segments(
             row,
@@ -3219,7 +3432,7 @@ def draw_help(c, colors):
         ("  ? Help   q Quit   L Re-login (Overview)", 0),
         ("", 0),
         ("Overview", colors.bold),
-        ("  s   Run full speed test (5 MB down / 2 MB up)", 0),
+        ("  s   Run speed test (5 MB down then larger stages on fast links, up to 100 MB)", 0),
         ("  Live ping updates automatically every ~2s.", 0),
         ("", 0),
         ("Bands & Presets", colors.bold),
@@ -3395,31 +3608,51 @@ def modal_input(stdscr, colors, state, title, prompt, masked=False, default=""):
 
 
 def modal_network_mode(stdscr, colors, state):
-    draw_screen(stdscr, colors, state)
-    c = Canvas(stdscr)
     current = str((state.status or {}).get("net_select", "") or "").strip()
-    lines = [
-        (f"Current mode: {network_mode_label(state.status or {})}", colors.info | curses.A_BOLD),
-        ("", 0),
-    ]
-    for idx, (value, label, desc) in enumerate(NETWORK_MODES, start=1):
-        suffix = "  (current)" if value == current else ""
-        lines.append(
-            (
-                f"[{idx}]  {fit_text(label, 14)} {desc}{suffix}",
-                colors.info if value == current else 0,
-            )
-        )
-    lines.extend([("", 0), ("Changing mode briefly reconnects WAN.", colors.dim)])
-    footer = [("", 0), ("Press 1/2/3 to apply      [Esc] Cancel", colors.title)]
-    width = min(
-        max(56, max((len(t) for t, _ in lines), default=40) + 6), c.w - 6
+    selected = next(
+        (i for i, (value, _, _) in enumerate(NETWORK_MODES) if value == current), 0
     )
-    draw_dialog(c, colors, "Network Mode", lines, width, footer)
-    stdscr.refresh()
     stdscr.timeout(-1)
     try:
         while True:
+            draw_screen(stdscr, colors, state)
+            c = Canvas(stdscr)
+            lines = [
+                (
+                    f"Current mode: {network_mode_label(state.status or {})}",
+                    colors.info | curses.A_BOLD,
+                ),
+                ("", 0),
+            ]
+            for idx, (value, label, desc) in enumerate(NETWORK_MODES, start=1):
+                suffix = "  (current)" if value == current else ""
+                marker = ">" if (idx - 1) == selected else " "
+                attr = (
+                    colors.reverse | curses.A_BOLD
+                    if (idx - 1) == selected
+                    else (colors.info if value == current else 0)
+                )
+                lines.append(
+                    (
+                        f"{marker} [{idx}]  {fit_text(label, 14)} {desc}{suffix}",
+                        attr,
+                    )
+                )
+            lines.extend(
+                [
+                    ("", 0),
+                    ("Changing mode briefly reconnects WAN.", colors.dim),
+                ]
+            )
+            footer = [
+                ("", 0),
+                ("Arrows/jk Choose   Enter Apply   1/2/3 Quick   Esc Cancel", colors.title),
+            ]
+            width = min(
+                max(64, max((len(t) for t, _ in lines), default=40) + 6), c.w - 6
+            )
+            draw_dialog(c, colors, "Network Mode", lines, width, footer)
+            stdscr.refresh()
             try:
                 ch = stdscr.getch()
             except KeyboardInterrupt:
@@ -3428,6 +3661,12 @@ def modal_network_mode(stdscr, colors, state):
                 return None
             if ch in (ord("1"), ord("2"), ord("3")):
                 return NETWORK_MODES[int(chr(ch)) - 1][0]
+            if ch in (curses.KEY_UP, ord("k")):
+                selected = (selected - 1) % len(NETWORK_MODES)
+            elif ch in (curses.KEY_DOWN, ord("j")):
+                selected = (selected + 1) % len(NETWORK_MODES)
+            elif ch in (10, 13):
+                return NETWORK_MODES[selected][0]
     finally:
         stdscr.timeout(200)
 
@@ -3577,6 +3816,12 @@ def start_preset(stdscr, colors, state, client, worker, preset):
         ids = list(COMMON_BAND_IDS)
     label = "+".join(f"B{b}" for b in ids)
     plural = "s" if len(ids) != 1 else ""
+    tower_locked = snapshot_has_cell_lock(
+        {
+            "cell_pci": (state.status or {}).get("lte_pci_lock", ""),
+            "cell_earfcn": (state.status or {}).get("lte_earfcn_lock", ""),
+        }
+    )
     lines = [
         f"{meta['name']}: test {len(ids)} band{plural} ({label}) and auto-apply the best for {meta['goal']}.",
         (
@@ -3589,6 +3834,10 @@ def start_preset(stdscr, colors, state, client, worker, preset):
         "Internet drops briefly while switching; previous config is restored if no band works.",
         "Tower lock is kept only if the winning band matches it; otherwise cleared.",
     ]
+    if tower_locked:
+        lines.append(
+            "Tower lock active: preset will unlock + reboot first, then restore lock if winner matches."
+        )
     if not modal_confirm(stdscr, colors, state, f"Preset - {meta['name']}", lines):
         return
     state.selected_bands = set(ids)
