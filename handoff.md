@@ -113,13 +113,12 @@ short and current (no resolved history; use git history and docs for that).
   CrashLogs with `UMC` (and `IERR` on 04:37); the 2026-12-29 freezes on
   `max_cstate=5`, `4`, and `3`, plus the 2026-12-30 13:09 freeze on
   `max_cstate=2`, each again logged a BERT error record. Hardware/platform
-  fault suspected, part swaps still pending. `max_cstate=9` froze 2026-12-28
-  16:58; `max_cstate=5` froze 2026-12-29 ~08:41; `max_cstate=4` froze ~19:11;
-  `max_cstate=3` froze ~20:11; `max_cstate=2` froze 2026-12-30 ~13:09; host
-  `hosts/intel-nvidia/default.nix` now sets `intel_idle.max_cstate=1` (POLL
-  only; rebuild/reboot required). `max_cstate=1` was stable for 15 h 41 min
-  with NVMe APST off; a 10-min idle → 1-s 60 W burst probe did not freeze over
-  ~2.5 h. Keep BIOS Memory Fast Boot = Auto (explicit modes broke suspend/resume).
+  fault suspected. The PSU was replaced on 2026-12-30 evening; host
+  `hosts/intel-nvidia/default.nix` now sets `intel_idle.max_cstate=9` (all
+  states through `C10`; rebuild/reboot required) to re-test full C-states with
+  the new PSU. `max_cstate=1` was stable for 15 h 41 min with NVMe APST off and
+  is the fallback workaround if freezes return. Keep BIOS Memory Fast Boot =
+  Auto (explicit modes broke suspend/resume).
 - Suspend/hibernate needs the RustDesk stop-before-sleep hook (see
   `docs/rustdesk.md`); no-hook `rtcwake` still aborts on RustDesk.
 
