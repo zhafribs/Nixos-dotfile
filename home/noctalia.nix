@@ -158,22 +158,10 @@ in {
         "zumik3-del/opencode-go-usage",
     ]
 
-    # Browsable catalog: the pinned flake inputs, not a runtime git clone.
-    # Plugin versions follow flake.lock: `nix flake update` plus a rebuild
-    # updates them; activation mirrors the enabled plugins into the data dir
-    # so Noctalia watches those copies instead of /nix/store paths.
-    [[plugins.source]]
-    name = "official"
-    kind = "path"
-    location = "${noctalia-official-plugins}"
-    enabled = true
-
-    [[plugins.source]]
-    name = "community"
-    kind = "path"
-    location = "${noctalia-community-plugins}"
-    enabled = true
-
+    # Expose only the curated interactive plugin copies, not the full
+    # official/community catalogs. Plugin versions follow flake.lock:
+    # `nix flake update` plus a rebuild updates them; activation mirrors them
+    # into the data dir so Noctalia watches those copies instead of /nix/store.
     [[plugins.source]]
     name = "local"
     kind = "path"
