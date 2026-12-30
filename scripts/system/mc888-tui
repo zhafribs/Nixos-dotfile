@@ -2000,16 +2000,59 @@ def task_unlock_cell(client, emit):
         emit("cells", "done", {"ok": False, "message": str(exc)})
 
 
+def cell_display_label(pci, earfcn):
+    band = band_for_earfcn(earfcn)
+    return f"PCI {pci}/{earfcn}" + (f" (B{band})" if band else "")
+
+
+def make_cell_failed_record(pci, earfcn, status, note):
+    band = band_for_earfcn(earfcn)
+    rec = make_measurement_record(
+        cell_display_label(pci, earfcn),
+        [band] if band else [],
+        mask_for_earfcn(earfcn),
+        status,
+        None,
+        None,
+        None,
+        available=False,
+        note=note,
+    )
+    rec["pci"] = pci
+    rec["earfcn"] = earfcn
+    return rec
+
+
+def measure_cell_record(emit, pci, earfcn, status, label):
+    band = band_for_earfcn(earfcn)
+    emit("cells", "progress", f"Measuring {label}: ping...")
+    ping = measure_ping(10, 0.2, deadline=12.0)
+    emit("cells", "progress", f"Measuring {label}: download/upload...")
+    down = measure_download(2_000_000, timeout=12)
+    up = measure_upload(512_000, timeout=12)
+    rec = make_measurement_record(
+        label,
+        [band] if band else [],
+        mask_for_earfcn(earfcn),
+        status,
+        ping,
+        down,
+        up,
+        available=True,
+    )
+    rec["pci"] = pci
+    rec["earfcn"] = earfcn
+    return rec
+
+
 def task_test_cell(client, emit, pci, earfcn):
-    key = (earfcn, pci)
     snap = None
     changed = False
     try:
         emit("cells", "progress", "Reading current config...")
         st0 = client.get_status()
         snap = snapshot_from_status(client)
-        band = band_for_earfcn(earfcn)
-        label = f"PCI {pci}/{earfcn}" + (f" (B{band})" if band else "")
+        label = cell_display_label(pci, earfcn)
         cur_pci = to_int(st0.get("lte_pci"), 16)
         cur_earfcn = to_int(st0.get("wan_active_channel"))
         if cur_pci == pci and cur_earfcn == earfcn and connected_predicate(st0):
@@ -2032,19 +2075,9 @@ def task_test_cell(client, emit, pci, earfcn):
                     client, progress=lambda m: emit("cells", "progress", m), timeout=60.0
                 )
             if not ok:
-                rec = make_measurement_record(
-                    label,
-                    [band] if band else [],
-                    mask_for_earfcn(earfcn),
-                    st,
-                    None,
-                    None,
-                    None,
-                    available=False,
-                    note="did not connect / no data path",
+                rec = make_cell_failed_record(
+                    pci, earfcn, st, "did not connect / no data path"
                 )
-                rec["pci"] = pci
-                rec["earfcn"] = earfcn
                 emit("cells", "result", rec)
                 emit(
                     "cells",
@@ -2076,23 +2109,7 @@ def task_test_cell(client, emit, pci, earfcn):
                 )
                 return
             changed = True
-        emit("cells", "progress", f"Measuring {label}: ping...")
-        ping = measure_ping(10, 0.2, deadline=12.0)
-        emit("cells", "progress", f"Measuring {label}: download/upload...")
-        down = measure_download(2_000_000, timeout=12)
-        up = measure_upload(512_000, timeout=12)
-        rec = make_measurement_record(
-            label,
-            [band] if band else [],
-            mask_for_earfcn(earfcn),
-            st,
-            ping,
-            down,
-            up,
-            available=True,
-        )
-        rec["pci"] = pci
-        rec["earfcn"] = earfcn
+        rec = measure_cell_record(emit, pci, earfcn, st, label)
         emit("cells", "result", rec)
         if changed:
             emit("cells", "progress", "Restoring previous config after test...")
@@ -2110,7 +2127,7 @@ def task_test_cell(client, emit, pci, earfcn):
                 {
                     "ok": True,
                     "message": (
-                        f"Tower test {label} done: ping {fmt_num((ping or {}).get('avg_ms'), 'ms')}, "
+                        f"Tower test {label} done: ping {fmt_num((rec.get('ping') or {}).get('avg_ms'), 'ms')}, "
                         f"down {rec['download_mbps']} Mbps, up {rec['upload_mbps']} Mbps; "
                         + (
                             "previous config restored"
@@ -2127,7 +2144,7 @@ def task_test_cell(client, emit, pci, earfcn):
                 {
                     "ok": True,
                     "message": (
-                        f"Tower test {label} done: ping {fmt_num((ping or {}).get('avg_ms'), 'ms')}, "
+                        f"Tower test {label} done: ping {fmt_num((rec.get('ping') or {}).get('avg_ms'), 'ms')}, "
                         f"down {rec['download_mbps']} Mbps, up {rec['upload_mbps']} Mbps"
                     ),
                 },
@@ -2151,6 +2168,131 @@ def task_test_cell(client, emit, pci, earfcn):
             except Exception:
                 msg += "; rollback failed"
         emit("cells", "done", {"ok": False, "message": msg})
+
+
+def task_test_all_cells(client, emit, targets):
+    targets = list(targets)
+    total = len(targets)
+    snap = None
+    changed = False
+    results = []
+    abort_msg = ""
+    restore_detail = ""
+    restored_ok = False
+    try:
+        emit("cells", "progress", "Reading current config for all-tower test...")
+        st0 = client.get_status()
+        snap = snapshot_from_status(client)
+        for idx, (pci, earfcn) in enumerate(targets, start=1):
+            label = cell_display_label(pci, earfcn)
+
+            def scoped_emit(kind, ev, data=None, i=idx, n=total):
+                if ev == "progress":
+                    data = f"[{i}/{n}] {data}"
+                emit(kind, ev, data)
+
+            cur_pci = to_int(st0.get("lte_pci"), 16) if idx == 1 else None
+            cur_earfcn = to_int(st0.get("wan_active_channel")) if idx == 1 else None
+            already = (
+                idx == 1
+                and cur_pci == pci
+                and cur_earfcn == earfcn
+                and connected_predicate(st0)
+            )
+            if already:
+                st = st0
+                scoped_emit("cells", "progress", f"Already serving {label}; measuring...")
+            else:
+                scoped_emit("cells", "progress", f"Locking and rebooting to {label}...")
+                changed = True
+                _set_cell_and_reboot(client, pci, earfcn, scoped_emit, "cells")
+                scoped_emit("cells", "progress", "Waiting for locked cell to register...")
+                ok, st = wait_cell_connected(
+                    client,
+                    pci,
+                    earfcn,
+                    label,
+                    progress=lambda m, se=scoped_emit: se(
+                        "cells", "progress", m
+                    ),
+                    timeout=42.0,
+                )
+                if ok:
+                    ok = wait_for_internet(
+                        client,
+                        progress=lambda m, se=scoped_emit: se(
+                            "cells", "progress", m
+                        ),
+                        timeout=60.0,
+                    )
+                if not ok:
+                    rec = make_cell_failed_record(
+                        pci, earfcn, st, "did not connect / no data path"
+                    )
+                    emit("cells", "result", rec)
+                    results.append(rec)
+                    scoped_emit(
+                        "cells", "progress", "No connection; continuing to next tower..."
+                    )
+                    continue
+            rec = measure_cell_record(scoped_emit, pci, earfcn, st, label)
+            emit("cells", "result", rec)
+            results.append(rec)
+            scoped_emit(
+                "cells",
+                "progress",
+                f"Done: ping {fmt_num((rec.get('ping') or {}).get('avg_ms'), 'ms')}, "
+                f"down {rec['download_mbps']} Mbps, up {rec['upload_mbps']} Mbps",
+            )
+    except Exception as exc:
+        abort_msg = str(exc)
+    finally:
+        if snap is not None and changed:
+            emit("cells", "progress", "Restoring previous config after all-tower test...")
+            try:
+                restored, rst = restore_snapshot(
+                    client,
+                    snap,
+                    progress=lambda m: emit("cells", "progress", m),
+                    force_reboot=True,
+                )
+                if rst:
+                    emit("cells", "status_snapshot", rst)
+                restored_ok = bool(restored)
+                restore_detail = (
+                    "previous config restored"
+                    if restored
+                    else "RESTORE NOT CONFIRMED"
+                )
+            except Exception as exc:
+                restore_detail = f"ROLLBACK FAILED: {exc}"
+        elif snap is not None:
+            restored_ok = True
+            restore_detail = "previous config unchanged"
+        else:
+            restore_detail = "previous config not restored"
+    reachable = sum(1 for r in results if r.get("available"))
+    if abort_msg:
+        message = (
+            f"All-tower test stopped after {len(results)}/{total}: {abort_msg}; "
+            f"{restore_detail}"
+        )
+        emit("cells", "done", {"ok": False, "message": message})
+    else:
+        message = (
+            f"Tested all {total} towers: {reachable} reachable, "
+            f"{total - reachable} failed; {restore_detail}"
+        )
+        emit(
+            "cells",
+            "done",
+            {
+                "ok": restored_ok,
+                "message": message,
+                "tested": len(results),
+                "reachable": reachable,
+            },
+        )
 
 
 def task_bts_scan(client, emit, duration=18.0, interval=2.0):
@@ -2612,7 +2754,7 @@ def draw_header(c, colors, state):
         ctx_hints = "Space Sel  C Common  A All  X Clear  t Test  T Combo  Enter Apply  B Best  n Mode"
     else:
         ctx_label = "Towers"
-        ctx_hints = "Choose tower  |  r Scan  Enter Lock  t Test  u Unlock  m Manual  n Mode"
+        ctx_hints = "Choose  | r Scan  Enter Lock  t Test  T Test ALL  u Unlock  m Manual  n Mode"
     c.put(1, 0, " " + ctx_label, colors.title)
     c.put(1, len(ctx_label) + 2, " | ", colors.dim)
     c.put(1, len(ctx_label) + 5, ctx_hints, colors.dim)
@@ -3226,10 +3368,11 @@ def draw_towers(c, colors, state):
         ("EARFCN", 6, "right"),
         ("RSRP", 4, "right"),
         ("RSRQ", 4, "right"),
-        ("Ping", 8, "right"),
+        ("Ping", 9, "right"),
         ("Down", 5, "right"),
+        ("Up", 5, "right"),
     ]
-    c.table_header(iy, ix, iw, columns, colors.reverse | curses.A_BOLD)
+    c.table_header(iy, ix, iw, columns, colors.reverse | curses.A_BOLD, gap=1)
     cells_list = sorted_neighbors(state)
     visible = max(1, (top + content_h - 1) - (iy + 2))
     if state.tower_cursor >= max(1, len(cells_list)):
@@ -3259,10 +3402,11 @@ def draw_towers(c, colors, state):
         if res and res.get("available"):
             ping_txt = fmt_ping_short(res.get("ping"))
             down_txt = f"{res.get('download_mbps', 0):.1f}"
+            up_txt = f"{res.get('upload_mbps', 0):.1f}"
         elif res:
-            ping_txt, down_txt = "failed", "-"
+            ping_txt, down_txt, up_txt = "failed", "-", "-"
         else:
-            ping_txt, down_txt = "-", "-"
+            ping_txt, down_txt, up_txt = "-", "-", "-"
         cells = [
             ("*" if serving else " ", (colors.good if serving else 0) | curses.A_BOLD),
             (str(cell["pci"]), colors.bold),
@@ -3272,6 +3416,7 @@ def draw_towers(c, colors, state):
             (fmt_num(cell.get("rsrq"), "", 0), 0),
             (ping_txt, 0),
             (down_txt, 0),
+            (up_txt, 0),
         ]
         c.table_row(
             row,
@@ -3281,6 +3426,7 @@ def draw_towers(c, colors, state):
             cells,
             base_attr=colors.reverse if cursor else 0,
             selected=cursor,
+            gap=1,
         )
         row += 1
     if len(cells_list) > visible and visible > 0:
@@ -3399,6 +3545,7 @@ def draw_tower_actions_panel(c, colors, state, y, x, h, w):
         ("[r]", "Scan towers (18s)"),
         ("[Enter]", "Lock tower (reboot)"),
         ("[t]", "Test tower (2 reboots)"),
+        ("[T]", "Test ALL detected towers"),
         ("[u]", "Unlock tower (reboot)"),
         ("[m]", "Manual PCI / EARFCN"),
     ]
@@ -3444,6 +3591,7 @@ def draw_help(c, colors):
         ("", 0),
         ("Towers", colors.bold),
         ("  r scan 18s   Enter lock tower   t test tower (2 reboots)", 0),
+        ("  T test ALL detected towers (long; restores previous config once)", 0),
         ("  u unlock tower   m manual PCI / EARFCN", 0),
         ("", 0),
         ("Safety", colors.bold),
@@ -4121,6 +4269,7 @@ def handle_key(stdscr, colors, state, client, worker, ch):
                 "Unlocking cell lock...",
             )
     elif not cells:
+        state.set_message("No towers detected - press r to scan first.", "warn", 4.0)
         return True
     elif ch in (10, 13):
         cell = cells[state.tower_cursor]
@@ -4138,7 +4287,7 @@ def handle_key(stdscr, colors, state, client, worker, ch):
                 lambda emit, p=pci, e=earfcn: task_apply_cell(client, emit, p, e),
                 f"Locking tower PCI {pci} / EARFCN {earfcn}...",
             )
-    elif ch in (ord("t"), ord("T")):
+    elif ch == ord("t"):
         cell = cells[state.tower_cursor]
         pci, earfcn = cell["pci"], cell["earfcn"]
         lines = [
@@ -4153,6 +4302,22 @@ def handle_key(stdscr, colors, state, client, worker, ch):
                 "cells",
                 lambda emit, p=pci, e=earfcn: task_test_cell(client, emit, p, e),
                 f"Testing tower PCI {pci} / EARFCN {earfcn}...",
+            )
+    elif ch == ord("T"):
+        targets = [(cell["pci"], cell["earfcn"]) for cell in cells]
+        lines = [
+            f"Test ALL {len(targets)} detected towers (PCI / EARFCN)?",
+            "Each tower is locked, rebooted, and measured for ping/download/upload.",
+            "Uses ~1-2 minutes per tower (one reboot each), plus a final restore reboot.",
+            "Internet is interrupted; previous config and tower lock are restored once at the end.",
+        ]
+        if modal_confirm(stdscr, colors, state, "Test ALL Towers", lines):
+            start_operation(
+                state,
+                worker,
+                "cells",
+                lambda emit, ts=targets: task_test_all_cells(client, emit, ts),
+                f"Testing all {len(targets)} detected towers...",
             )
     return True
 

@@ -575,5 +575,261 @@ class PresetTaskTests(unittest.TestCase):
         self.assertEqual(fake.reboots, 1)  # unlock reboot before band tests
 
 
+class TowerBatchTests(unittest.TestCase):
+    class BatchRouter:
+        def __init__(self, reachable):
+            self.reachable = set(reachable)
+            self.mask = 0x8000000
+            self.cell_pci = "428"
+            self.cell_earfcn = "9310"
+            self.target = (428, 9310)
+            self.pending = None
+            self.reboots = 0
+
+        def get_status(self, timeout=6.0):
+            pci, earfcn = self.target
+            band = m.band_for_earfcn(earfcn)
+            st = {
+                "loginfo": "ok",
+                "net_select": "Only_LTE",
+                "lte_band_lock": m.hex_mask(self.mask),
+                "lte_pci_lock": self.cell_pci,
+                "lte_earfcn_lock": self.cell_earfcn,
+                "ngbr_cell_info": "",
+            }
+            if (pci, earfcn) in self.reachable:
+                st.update(
+                    {
+                        "network_type": "LTE",
+                        "wan_active_band": f"LTE BAND {band}",
+                        "wan_active_channel": str(earfcn),
+                        "lte_pci": format(pci, "x"),
+                        "cell_id": "ac9811e",
+                        "lte_rsrp": "-100",
+                        "lte_rsrq": "-12",
+                        "lte_snr": "3",
+                        "ppp_status": "ppp_connected",
+                        "wan_ipaddr": "100.90.0.1",
+                        "bandwidth": "20MHz",
+                    }
+                )
+            else:
+                st.update(
+                    {
+                        "network_type": "NO_SERVICE",
+                        "wan_active_band": "",
+                        "wan_active_channel": "",
+                        "lte_pci": "",
+                        "cell_id": "",
+                        "lte_rsrp": "",
+                        "lte_rsrq": "",
+                        "lte_snr": "",
+                        "ppp_status": "ppp_disconnected",
+                        "wan_ipaddr": "",
+                        "bandwidth": "",
+                    }
+                )
+            return st
+
+        def ensure_session(self, need_dev=False):
+            pass
+
+        def set_bands(self, mask):
+            self.mask = mask
+            return {"result": "success"}
+
+        def set_cell(self, pci, earfcn):
+            self.cell_pci = str(pci)
+            self.cell_earfcn = str(earfcn)
+            self.pending = (int(pci), int(earfcn))
+            return {"result": "success"}
+
+        def unlock_cell(self):
+            self.cell_pci = ""
+            self.cell_earfcn = ""
+            return {"result": "success"}
+
+    def run_batch(self, targets, reachable):
+        fake = TowerBatchTests.BatchRouter(reachable)
+        events = []
+
+        def emit(kind, ev, data=None):
+            events.append((kind, ev, data))
+
+        def fake_reboot(client, progress=None, timeout=160.0):
+            client.reboots += 1
+            if progress:
+                progress("fake reboot")
+            if client.pending is not None:
+                client.target = client.pending
+                client.pending = None
+            return True
+
+        def fast_wait(client, predicate, **kwargs):
+            st = client.get_status()
+            return (True, st) if predicate(st) else (False, st)
+
+        def fake_ping(*args, **kwargs):
+            _, earfcn = fake.target
+            ms = 30.0 if earfcn == 9310 else 55.0
+            return {
+                "sent": 10,
+                "recv": 10,
+                "loss_pct": 0.0,
+                "avg_ms": ms,
+                "min_ms": ms - 1,
+                "max_ms": ms + 1,
+                "mdev_ms": 1.0,
+            }
+
+        def fake_down(*args, **kwargs):
+            _, earfcn = fake.target
+            return {
+                "exit": 0,
+                "mbps": 20.0 if earfcn == 9310 else 5.0,
+                "bytes": 2_000_000,
+                "time_s": 0.8,
+                "http": 200,
+            }
+
+        def fake_up(*args, **kwargs):
+            _, earfcn = fake.target
+            return {
+                "exit": 0,
+                "mbps": 10.0 if earfcn == 9310 else 2.0,
+                "bytes": 512_000,
+                "time_s": 0.4,
+                "http": 200,
+            }
+
+        with patch.object(m, "reboot_and_wait", fake_reboot), patch.object(
+            m, "wait_for_status", fast_wait
+        ), patch.object(m, "measure_ping", fake_ping), patch.object(
+            m, "measure_download", fake_down
+        ), patch.object(m, "measure_upload", fake_up):
+            m.task_test_all_cells(fake, emit, targets)
+        return fake, events
+
+    def test_batch_tests_every_tower_and_restores_once(self):
+        targets = [(428, 9310), (139, 1848), (1, 500)]
+        fake, events = self.run_batch(targets, {(428, 9310), (139, 1848)})
+        results = [d for k, ev, d in events if k == "cells" and ev == "result"]
+        self.assertEqual(
+            [(r["pci"], r["earfcn"]) for r in results], targets
+        )
+        self.assertEqual(
+            [r["available"] for r in results], [True, True, False]
+        )
+        self.assertEqual(results[0]["upload_mbps"], 10.0)
+        self.assertEqual(results[1]["download_mbps"], 5.0)
+        self.assertEqual(results[1]["ping"]["avg_ms"], 55.0)
+        self.assertEqual(results[2]["note"], "did not connect / no data path")
+        done = [d for k, ev, d in events if k == "cells" and ev == "done"][-1]
+        self.assertTrue(done["ok"], done)
+        self.assertEqual(done["tested"], 3)
+        self.assertEqual(done["reachable"], 2)
+        self.assertIn("previous config restored", done["message"])
+        self.assertEqual(fake.mask, 0x8000000)
+        self.assertEqual((fake.cell_pci, fake.cell_earfcn), ("428", "9310"))
+        self.assertEqual(fake.target, (428, 9310))
+        # Two cell-lock reboot attempts + one final restore reboot.
+        self.assertEqual(fake.reboots, 3)
+        snaps = [
+            d for k, ev, d in events if k == "cells" and ev == "status_snapshot"
+        ]
+        self.assertEqual(snaps[-1]["lte_pci_lock"], "428")
+        progress = [
+            d for k, ev, d in events if k == "cells" and ev == "progress"
+        ]
+        self.assertTrue(any("[3/3]" in p for p in progress))
+        done_i = max(
+            i for i, (k, ev, _) in enumerate(events) if k == "cells" and ev == "done"
+        )
+        result_i = [
+            i
+            for i, (k, ev, _) in enumerate(events)
+            if k == "cells" and ev == "result"
+        ]
+        self.assertTrue(all(i < done_i for i in result_i))
+
+    def test_batch_single_serving_tower_skips_reboot(self):
+        fake, events = self.run_batch([(428, 9310)], {(428, 9310)})
+        done = [d for k, ev, d in events if k == "cells" and ev == "done"][-1]
+        self.assertTrue(done["ok"], done)
+        self.assertIn("previous config unchanged", done["message"])
+        self.assertEqual(fake.reboots, 0)
+
+    def test_towers_table_shows_up_and_fits_min_width(self):
+        class FakeScreen:
+            def __init__(self, h=28, w=100):
+                self.h, self.w = h, w
+                self.rows = [[" "] * w for _ in range(h)]
+
+            def getmaxyx(self):
+                return self.h, self.w
+
+            def erase(self):
+                self.rows = [[" "] * self.w for _ in range(self.h)]
+
+            def refresh(self):
+                pass
+
+            def addnstr(self, y, x, s, n, attr=0):
+                for i, ch in enumerate(str(s)[:n]):
+                    if 0 <= y < self.h and 0 <= x + i < self.w:
+                        self.rows[y][x + i] = ch
+
+            def text(self, y):
+                return "".join(self.rows[y])
+
+        class DummyColors:
+            title = bold = dim = reverse = good = warn = bad = info = accent = border = 0
+
+            def level(self, level):
+                return 0
+
+        st = {
+            "loginfo": "ok",
+            "network_type": "LTE",
+            "wan_active_band": "LTE BAND 28",
+            "wan_active_channel": "9310",
+            "lte_pci": "1ac",
+            "cell_id": "ac9811e",
+            "lte_rsrp": "-104",
+            "lte_rsrq": "-14",
+            "lte_snr": "3",
+            "ppp_status": "ppp_connected",
+            "lte_band_lock": "0x008000000",
+            "lte_pci_lock": "428",
+            "lte_earfcn_lock": "9310",
+            "ngbr_cell_info": "9310,428,-14,-104,-70;1848,139,-11,-101,-68;",
+        }
+        state = m.AppState()
+        state.tab = 2
+        state.connected = True
+        state.status = st
+        m.update_neighbors(state, st)
+        state.cell_results[(9310, 428)] = {
+            "pci": 428,
+            "earfcn": 9310,
+            "available": True,
+            "ping": {"avg_ms": 35.0, "loss_pct": 0.0},
+            "download_mbps": 12.3,
+            "upload_mbps": 4.5,
+            "fhd_ok": False,
+            "score": 60.0,
+        }
+        screen = FakeScreen()
+        m.draw_screen(screen, DummyColors(), state)
+        header = screen.text(4)
+        for col in ("PCI", "Band", "EARFCN", "RSRP", "RSRQ", "Ping", "Down", "Up"):
+            self.assertIn(col, header)
+        self.assertNotIn("~", header)
+        data_row = screen.text(6)
+        self.assertIn("428", data_row)
+        self.assertIn("12.3", data_row)
+        self.assertIn("4.5", data_row)
+
+
 if __name__ == "__main__":
     unittest.main()
