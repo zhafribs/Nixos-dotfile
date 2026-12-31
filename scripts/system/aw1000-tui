@@ -15,6 +15,7 @@ import os
 import queue
 import re
 import socket
+import ssl
 import subprocess
 import threading
 import time
@@ -60,13 +61,15 @@ FAMILY_META = {
 
 NETWORK_MODES = [
     ("NR5G", "5G SA only", "5G NR standalone (no LTE anchor)"),
-    ("NR5G:LTE", "5G NSA + LTE", "5G NR non-standalone with LTE"),
+    ("LTE:NR5G", "5G NSA + LTE", "5G NR non-standalone with LTE"),
     ("AUTO", "Auto", "Automatic 5G/4G selection"),
     ("LTE", "4G LTE only", "Disable 5G NR"),
 ]
 NETWORK_MODE_LABELS = {value: label for value, label, _ in NETWORK_MODES}
+NETWORK_MODE_LABELS["NR5G:LTE"] = "5G NSA + LTE"
 MODE_FAMILIES = {
     "NR5G": {"sa"},
+    "LTE:NR5G": {"nsa", "lte"},
     "NR5G:LTE": {"nsa", "lte"},
     "AUTO": None,
     "LTE": {"lte"},
@@ -1009,7 +1012,8 @@ class RouterClient:
     def __init__(self, host, password):
         self.host = host
         self.password = password or ""
-        self.base = f"http://{host}"
+        self.base = f"https://{host}"
+        self._ssl = ssl._create_unverified_context()
         self.lock = threading.RLock()
         self.session_id = None
         self.logged_in = False
@@ -1043,7 +1047,9 @@ class RouterClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(
+                req, timeout=timeout, context=self._ssl
+            ) as resp:
                 body = resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as exc:
             raise RouterError(f"router HTTP {exc.code}") from exc
@@ -1120,7 +1126,9 @@ class RouterClient:
 
     def probe_router(self, timeout=2.0):
         try:
-            with urllib.request.urlopen(self.base + "/cgi-bin/luci/", timeout=timeout) as resp:
+            with urllib.request.urlopen(
+                self.base + "/cgi-bin/luci/", timeout=timeout, context=self._ssl
+            ) as resp:
                 return resp.status in (200, 403)
         except urllib.error.HTTPError as exc:
             return exc.code in (200, 403)
@@ -1149,27 +1157,27 @@ class RouterClient:
 
     def get_lockband_config(self):
         try:
-            cfg = self.get_uci_config("lockband")
-            if cfg:
+            out = self.exec(
+                "/usr/bin/aw1000ctl", ["config", "lockband"], timeout=8.0
+            )
+            cfg = extract_json(out)
+            if isinstance(cfg, dict):
                 return lockband_config_defaults(cfg)
         except RouterError:
             pass
-        try:
-            return lockband_config_defaults(parse_uci(self.read_file("/etc/config/lockband")))
-        except RouterError:
-            return lockband_config_defaults()
+        return lockband_config_defaults()
 
     def get_pcilock_config(self):
         try:
-            cfg = self.get_uci_config("pcilock")
-            if cfg:
+            out = self.exec(
+                "/usr/bin/aw1000ctl", ["config", "pcilock"], timeout=8.0
+            )
+            cfg = extract_json(out)
+            if isinstance(cfg, dict):
                 return pcilock_config_defaults(cfg)
         except RouterError:
             pass
-        try:
-            return pcilock_config_defaults(parse_uci(self.read_file("/etc/config/pcilock")))
-        except RouterError:
-            return pcilock_config_defaults()
+        return pcilock_config_defaults()
 
     def get_wan_ip(self):
         try:
@@ -1197,10 +1205,10 @@ class RouterClient:
         return "--"
 
     def get_status(self, timeout=15.0):
-        out = self.exec("/usr/share/3ginfo-lite/3ginfo.sh", [], timeout=timeout)
+        out = self.exec("/usr/bin/aw1000ctl", ["status"], timeout=timeout)
         data = extract_json(out)
         if not isinstance(data, dict):
-            raise RouterError("3ginfo returned an unexpected response")
+            raise RouterError("aw1000ctl status returned an unexpected response")
         return data
 
     def get_band_info(self, force=False, max_age=10.0):
@@ -1212,7 +1220,7 @@ class RouterClient:
                 and now - self._band_info_at < max_age
             ):
                 return self._band_info
-        out = self.exec("/usr/bin/lockband.sh", ["json"], timeout=10.0)
+        out = self.exec("/usr/bin/aw1000ctl", ["band-info"], timeout=10.0)
         data = extract_json(out)
         if not isinstance(data, dict) or data.get("error"):
             raise RouterError(
@@ -1224,13 +1232,14 @@ class RouterClient:
         return data
 
     def set_bands(self, family, band_ids):
-        meta = FAMILY_META[family]
+        if family not in FAMILY_META:
+            raise RouterError(f"unknown band family: {family}")
         ids = [int(b) for b in band_ids]
         if not ids:
             raise RouterError("no bands selected")
         out = self.exec(
-            "/usr/bin/lockband.sh",
-            [meta["setcmd"], " ".join(str(b) for b in ids)],
+            "/usr/bin/aw1000ctl",
+            ["set-bands", family, *[str(b) for b in ids]],
             timeout=15.0,
         )
         if "ERROR" in out.upper():
@@ -1240,51 +1249,18 @@ class RouterClient:
         return out
 
     def set_mode_pref(self, mode, cfg=None):
-        if cfg is None:
-            cfg = self.get_lockband_config()
-        cfg = lockband_config_defaults(cfg)
-        port = cfg.get("set_port") or "/dev/ttyUSB3"
-        at_cmd = f'AT+QNWPREFCFG="mode_pref",{mode}'
         out = self.exec(
-            "/usr/bin/sms_tool",
-            ["-d", port, "at", at_cmd],
-            timeout=12.0,
+            "/usr/bin/aw1000ctl", ["set-mode", str(mode)], timeout=12.0
         )
         if "ERROR" in out.upper():
             raise RouterError(f"network mode rejected: {out.strip()[:120]}")
-        self.exec(
-            "/usr/bin/lockband-uci-save.sh",
-            [
-                port,
-                cfg.get("iface", "wwan"),
-                cfg.get("wanrestart", "1"),
-                cfg.get("modemrestart", "0"),
-                cfg.get("restartcmd", "AT+CFUN=1,1"),
-                str(mode),
-                cfg.get("usbnet", "0"),
-            ],
-            timeout=10.0,
-        )
         return out
 
     def restart_wan(self, cfg=None):
-        if cfg is None:
-            cfg = self.get_lockband_config()
-        cfg = lockband_config_defaults(cfg)
-        self.exec(
-            "/usr/bin/lockband-bg-queue.sh",
-            [
-                cfg.get("iface", "wwan"),
-                cfg.get("set_port", ""),
-                cfg.get("restartcmd", "AT+CFUN=1,1"),
-                "1",
-                "0",
-            ],
-            timeout=8.0,
-        )
+        self.exec("/usr/bin/aw1000ctl", ["restart-wan"], timeout=8.0)
 
     def cell_scan(self):
-        out = self.exec("/usr/share/3ginfo-lite/cellctl.sh", ["scan"], timeout=25.0)
+        out = self.exec("/usr/bin/aw1000ctl", ["cell-scan"], timeout=25.0)
         data = extract_json(out)
         if not isinstance(data, dict) or not data.get("ok"):
             err = data.get("error") if isinstance(data, dict) else None
@@ -1292,12 +1268,12 @@ class RouterClient:
         return data
 
     def cell_lock(self, tech, freq, pci, scs=None, band=None):
-        args = ["lock", str(tech), str(int(freq)), str(int(pci))]
+        args = ["cell-lock", str(tech), str(int(freq)), str(int(pci))]
         if tech == "nr":
             if scs is None or band is None:
                 raise RouterError("NR cell lock needs SCS and band")
             args.extend([str(int(scs)), str(int(band))])
-        out = self.exec("/usr/share/3ginfo-lite/cellctl.sh", args, timeout=40.0)
+        out = self.exec("/usr/bin/aw1000ctl", args, timeout=40.0)
         data = extract_json(out)
         if not isinstance(data, dict) or not data.get("ok"):
             err = data.get("error") if isinstance(data, dict) else None
@@ -1305,7 +1281,7 @@ class RouterClient:
         return data
 
     def cell_unlock(self):
-        out = self.exec("/usr/share/3ginfo-lite/cellctl.sh", ["unlock"], timeout=40.0)
+        out = self.exec("/usr/bin/aw1000ctl", ["cell-unlock"], timeout=40.0)
         data = extract_json(out)
         if not isinstance(data, dict) or not data.get("ok"):
             err = data.get("error") if isinstance(data, dict) else None

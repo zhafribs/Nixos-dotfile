@@ -285,7 +285,11 @@ class FakeHttpClient(m.RouterClient):
             return code, None
         if obj == "file" and method == "exec":
             cmd = params.get("command")
-            return 0, self.exec_results.get(cmd, {"code": 0, "stdout": "{}", "stderr": ""})
+            args = tuple(params.get("params") or [])
+            result = self.exec_results.get((cmd, args))
+            if result is None:
+                result = self.exec_results.get(cmd, {"code": 0, "stdout": "{}", "stderr": ""})
+            return 0, result
         if obj == "network.interface" and method == "dump":
             return 0, {"interface": [{"interface": "wwan_4", "l3_device": "wwan0_1", "ipv4-address": [{"address": "21.252.52.20"}]}]}
         return 0, {}
@@ -307,7 +311,7 @@ class ClientProtocolTests(unittest.TestCase):
 
     def test_exec_and_status(self):
         c = FakeHttpClient()
-        c.exec_results["/usr/share/3ginfo-lite/3ginfo.sh"] = {
+        c.exec_results[("/usr/bin/aw1000ctl", ("status",))] = {
             "code": 0,
             "stdout": json_dumps(SA_STATUS),
             "stderr": "",
@@ -315,7 +319,7 @@ class ClientProtocolTests(unittest.TestCase):
         st = c.get_status()
         self.assertEqual(st["operator_name"], "UM ULTRA5G")
         self.assertEqual(c.get_wan_ip(), "21.252.52.20")
-        c.exec_results["/usr/bin/lockband.sh"] = {
+        c.exec_results[("/usr/bin/aw1000ctl", ("band-info",))] = {
             "code": 0,
             "stdout": json_dumps(BAND_INFO),
             "stderr": "",
@@ -327,43 +331,29 @@ class ClientProtocolTests(unittest.TestCase):
         info3 = c.get_band_info(force=True)
         self.assertTrue(info3 is not info)
 
-    def test_uci_config_read(self):
-        class UciClient(m.RouterClient):
-            def __init__(self):
-                super().__init__("fake", "pw")
-                self.logged_in = True
-                self.session_id = "s"
-
-            def _rpc_http(self, obj, method, params, timeout=8.0, session_id=None):
-                if obj == "uci" and method == "get":
-                    if params["config"] == "lockband":
-                        return 0, {
-                            "values": {
-                                "cfg01": {
-                                    ".type": "lockband",
-                                    "iface": "wwan",
-                                    "mode_pref": "NR5G",
-                                    "set_port": "/dev/ttyUSB3",
-                                }
-                            }
-                        }
-                    if params["config"] == "pcilock":
-                        return 0, {
-                            "values": {
-                                "cfg": {
-                                    ".type": "pcilock",
-                                    "enabled": "1",
-                                    "tech": "nr",
-                                    "freq": "634080",
-                                    "pci": "74",
-                                    "scs": "30",
-                                    "band": "78",
-                                }
-                            }
-                        }
-                raise AssertionError((obj, method, params))
-
-        c = UciClient()
+    def test_aw1000ctl_config_read(self):
+        c = FakeHttpClient()
+        c.exec_results[("/usr/bin/aw1000ctl", ("config", "lockband"))] = {
+            "code": 0,
+            "stdout": json_dumps({
+                "iface": "wwan",
+                "mode_pref": "NR5G",
+                "set_port": "/dev/ttyUSB3",
+            }),
+            "stderr": "",
+        }
+        c.exec_results[("/usr/bin/aw1000ctl", ("config", "pcilock"))] = {
+            "code": 0,
+            "stdout": json_dumps({
+                "enabled": "1",
+                "tech": "nr",
+                "freq": "634080",
+                "pci": "74",
+                "scs": "30",
+                "band": "78",
+            }),
+            "stderr": "",
+        }
         lb = c.get_lockband_config()
         self.assertEqual(lb["mode_pref"], "NR5G")
         self.assertEqual(lb["set_port"], "/dev/ttyUSB3")
@@ -386,18 +376,18 @@ class ClientProtocolTests(unittest.TestCase):
         c.set_bands("sa", [78])
         self.assertEqual(
             c.exec_calls[-1],
-            ("/usr/bin/lockband.sh", ["setbands5gsa", "78"]),
+            ("/usr/bin/aw1000ctl", ["set-bands", "sa", "78"]),
         )
         c.set_mode_pref("LTE", {"set_port": "/dev/ttyUSB3", "iface": "wwan", "wanrestart": "1", "modemrestart": "0", "restartcmd": "AT+CFUN=1,1", "usbnet": "0"})
         self.assertEqual(
-            c.exec_calls[-2],
-            ("/usr/bin/sms_tool", ["-d", "/dev/ttyUSB3", "at", 'AT+QNWPREFCFG="mode_pref",LTE']),
+            c.exec_calls[-1],
+            ("/usr/bin/aw1000ctl", ["set-mode", "LTE"]),
         )
+        c.restart_wan()
         self.assertEqual(
-            c.exec_calls[-1][0],
-            "/usr/bin/lockband-uci-save.sh",
+            c.exec_calls[-1],
+            ("/usr/bin/aw1000ctl", ["restart-wan"]),
         )
-        self.assertEqual(c.exec_calls[-1][1][5], "LTE")
 
     def test_cell_commands(self):
         class CmdClient(m.RouterClient):
@@ -415,10 +405,12 @@ class ClientProtocolTests(unittest.TestCase):
         c.cell_lock("nr", 634080, 74, scs=30, band=78)
         self.assertEqual(
             c.exec_calls[-1],
-            ("/usr/share/3ginfo-lite/cellctl.sh", ["lock", "nr", "634080", "74", "30", "78"]),
+            ("/usr/bin/aw1000ctl", ["cell-lock", "nr", "634080", "74", "30", "78"]),
         )
         c.cell_unlock()
-        self.assertEqual(c.exec_calls[-1], ("/usr/share/3ginfo-lite/cellctl.sh", ["unlock"]))
+        self.assertEqual(c.exec_calls[-1], ("/usr/bin/aw1000ctl", ["cell-unlock"]))
+        c.cell_scan()
+        self.assertEqual(c.exec_calls[-1], ("/usr/bin/aw1000ctl", ["cell-scan"]))
 
 
 def json_dumps(obj):
