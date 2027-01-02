@@ -54,6 +54,10 @@ Evidence pack (current machine): `~/repair-evidence-20261227/`
 | 2026-12-29 20:11:23 | Hard freeze on `max_cstate=3` (boot began 19:36:48, ~34 min); journal stops abruptly. Next boot logged a BERT error record. |
 | 2026-12-30 13:09:00 | Hard freeze on `max_cstate=2` (boot began 2026-12-29 20:35:05, ~16 h 34 min); journal stops abruptly. Next boot logged a BERT error record. |
 | 2026-12-30 evening | New PSU installed; set `intel_idle.max_cstate=9` (all states through `C10`) for a fresh stability test. |
+| 2026-12-31 02:09:25 | Hard freeze on `max_cstate=9` with the new PSU (boot began 2026-12-30 21:02:29, ~5 h 7 min); journal stops abruptly. |
+| 2026-12-31 22:03:02 | Hard freeze on `max_cstate=9` (boot began 17:08:32, ~4 h 54 min); journal stops abruptly. Next boot logged a BERT error record. |
+| 2026-12-31 22:45:01 | Hard freeze on `max_cstate=9` (boot began 22:07:56, ~37 min); journal stops abruptly. |
+| 2026-12-31 | Switched to `intel_idle.max_cstate=1` (`POLL` only) for stability after the PSU swap did not eliminate freezes. |
 
 ## Firmware crash logs (strongest evidence)
 
@@ -134,28 +138,26 @@ should return.
 
 ```nix
 boot.kernelParams = [
-  "intel_idle.max_cstate=9"
+  "intel_idle.max_cstate=1"
 ];
 ```
 
-This is the kernel default limit and exposes all idle states on this CPU:
-`POLL`, `C1E`, `C6`, `C8`, and `C10` (`C1` is marked unusable by `intel_idle`
-on Alder Lake because C1E promotion is enabled). `max_cstate=9` froze on
-2026-12-28 at 16:58 before the PSU was replaced; `max_cstate=5`, `4`, `3`, and
-`2` also froze on 2026-12-29/30. `max_cstate=1` was stable for 15 h 41 min with
-NVMe APST off and was last active before the PSU swap. NVMe APST is at the
-kernel default (`default_ps_max_latency_us=100000`). Rebuild/activate and reboot
-are required for `max_cstate=9` to take effect. Keep BIOS **Memory Fast Boot =
-Auto** so suspend/resume works.
+This allows `POLL` only; `C1E`, `C6`, `C8`, and `C10` are blocked. The CPU
+busy-waits in `POLL` when idle, so it stayed warmer (idle ~48 °C vs ~41 °C) but
+was stable for 15 h 41 min with NVMe APST off before the PSU swap. After the
+new PSU, `max_cstate=9` still froze three times on 2026-12-31 (~5 h 7 min,
+~4 h 54 min, and ~37 min uptime), so the PSU swap did not eliminate the fault;
+now testing `max_cstate=1` for stability. NVMe APST is at the kernel default
+(`default_ps_max_latency_us=100000`). Rebuild/activate and reboot are required
+for `max_cstate=1` to take effect. Keep BIOS **Memory Fast Boot = Auto** so
+suspend/resume works.
 
 ## Open questions / next steps
 
-1. Observe with `max_cstate=9` (all states including `C10`) after the new PSU
-   swap. If a freeze returns, capture the new BERT before changing anything.
-2. If it freezes on `max_cstate=9` with the new PSU, the PSU is likely ruled out
-   and the CPU/motherboard/platform power path becomes the main suspect; keep
-   `max_cstate=1` as the temporary stability workaround while pursuing part
-   swaps.
+1. Observe with `max_cstate=1` (`POLL` only) after the new PSU swap. If a
+   freeze returns, capture the new BERT before changing anything.
+2. If `max_cstate=1` still freezes, the PSU swap is ruled out as a complete fix
+   and the CPU/motherboard/platform power path becomes the main suspect.
 3. Repair shop order: known-good PSU → inspect/reseat CPU & LGA1700 socket pins
    + paste → known-good CPU → motherboard. Bring
    `~/repair-evidence-20261227/REPAIR-SHOP-SUMMARY.md` and raw BERT files.

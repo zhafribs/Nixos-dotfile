@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 Repo: ~/nixos-btw
 Hosts:
 - desktop: intel-nvidia -> hostname `nixos-home` (i5-12400F + RTX 4060),
@@ -109,15 +109,14 @@ short and current (no resolved history; use git history and docs for that).
 - Durable history, decoded Intel CrashLog BERT records, BIOS changes, tests and
   C-state mapping: `docs/hard-lockup.md`. Repair-shop evidence pack:
   `~/repair-evidence-20261227/` (`REPAIR-SHOP-SUMMARY.md`).
-- Status 2026-12-30: freezes on 2026-12-27 04:37 and 18:46 left Intel
+- Status 2026-12-31: freezes on 2026-12-27 04:37 and 18:46 left Intel
   CrashLogs with `UMC` (and `IERR` on 04:37); the 2026-12-29 freezes on
-  `max_cstate=5`, `4`, and `3`, plus the 2026-12-30 13:09 freeze on
-  `max_cstate=2`, each again logged a BERT error record. Hardware/platform
-  fault suspected. The PSU was replaced on 2026-12-30 evening; host
-  `hosts/intel-nvidia/default.nix` now sets `intel_idle.max_cstate=9` (all
-  states through `C10`; rebuild/reboot required) to re-test full C-states with
-  the new PSU. `max_cstate=1` was stable for 15 h 41 min with NVMe APST off and
-  is the fallback workaround if freezes return. Keep BIOS Memory Fast Boot =
+  `max_cstate=5`, `4`, and `3`, the 2026-12-30 13:09 freeze on `max_cstate=2`,
+  and three 2026-12-31 freezes on `max_cstate=9` after the PSU swap (~5 h 7 min,
+  ~4 h 54 min, ~37 min) each logged BERT records where captured. Hardware/
+  platform fault suspected; PSU swap did not eliminate freezes. Host
+  `hosts/intel-nvidia/default.nix` now sets `intel_idle.max_cstate=1` (`POLL`
+  only; rebuild/reboot required) for stability. Keep BIOS Memory Fast Boot =
   Auto (explicit modes broke suspend/resume).
 - Suspend/hibernate needs the RustDesk stop-before-sleep hook (see
   `docs/rustdesk.md`); no-hook `rtcwake` still aborts on RustDesk.
