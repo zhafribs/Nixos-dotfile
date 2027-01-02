@@ -21,6 +21,19 @@
         # Match the package pushed by proton-drive's own Cachix workflow.
         proton-drive = proton-drive.packages.${final.stdenv.hostPlatform.system}.default;
 
+        # nixpkgs#607229: Python 3.14.11's Sphinx config resolves
+        # html_search_scorer relative to CWD, but sphinx-hook runs from the
+        # source root. Symlink Doc/tools so the docs build can find it.
+        python3 =
+          prev.python3
+          // {
+            doc = prev.python3.doc.overrideAttrs (_old: {
+              preBuildSphinx = ''
+                [ -e tools ] || ln -s Doc/tools tools
+              '';
+            });
+          };
+
         # GNOME#878 / MR!384: fix gvfsd-fuse crashes, deadlocks, and stale mounts.
         gvfs = prev.gvfs.overrideAttrs (oldAttrs: {
           patches =
